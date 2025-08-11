@@ -1,4 +1,10 @@
 package de.uniol.studycards.gamelogic.domain.card;
 
-public class PlayerCard {
+import de.uniol.studycards.gamelogic.domain.effect.Effect;
+
+public class PlayerCard extends Card {
+    private int energyConsumption;
+    private Effect[] cardEffect;
+
+
 }
