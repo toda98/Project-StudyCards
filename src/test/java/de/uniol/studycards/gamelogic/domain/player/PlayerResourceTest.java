@@ -13,10 +13,10 @@ class PlayerResourceTest {
     void energySubtractsAndClampsToZero() {
         Player testPlayer = new Player(
                 new ResourcePlayer(ResourceType.ENERGY, 10, 10),
-                new ResourcePlayer(ResourceType.STRESSLEVEL, 100, 0)
+                new ResourcePlayer(ResourceType.STRESS, 100, 0)
         );
 
-        testPlayer.applyToCurrentRessource(ResourceType.ENERGY, OperatorType.SUBTRACT, 12);
+        testPlayer.applyToCurrentRessource(ResourceType.ENERGY, OperatorType.SUBTRACTION, 12);
 
         assertEquals(0, testPlayer.get(ResourceType.ENERGY).getCurrent());
     }
@@ -25,22 +25,22 @@ class PlayerResourceTest {
     void stressAdditionClampsToMax() {
         Player testPlayer = new Player(
                 new ResourcePlayer(ResourceType.ENERGY, 10, 5),
-                new ResourcePlayer(ResourceType.STRESSLEVEL, 100, 99)
+                new ResourcePlayer(ResourceType.STRESS, 100, 99)
         );
 
-        testPlayer.applyToCurrentRessource(ResourceType.STRESSLEVEL, OperatorType.ADDITION, 5);
+        testPlayer.applyToCurrentRessource(ResourceType.STRESS, OperatorType.ADDITION, 5);
 
-        assertEquals(100, testPlayer.get(ResourceType.STRESSLEVEL).getCurrent());
+        assertEquals(100, testPlayer.get(ResourceType.STRESS).getCurrent());
     }
 
     @Test
     void stressOverMax(){
         Player testPlayer = new Player(
                 new ResourcePlayer(ResourceType.ENERGY, 10, 5),
-                new ResourcePlayer(ResourceType.STRESSLEVEL, 100, 99)
+                new ResourcePlayer(ResourceType.STRESS, 100, 99)
         );
 
-        testPlayer.applyToCurrentRessource(ResourceType.STRESSLEVEL, OperatorType.ADDITION, 999);
+        testPlayer.applyToCurrentRessource(ResourceType.STRESS, OperatorType.ADDITION, 999);
 
         assertTrue(testPlayer.isStressMaxed());
 
@@ -50,31 +50,31 @@ class PlayerResourceTest {
     void stressAddition(){
         Player testPlayer = new Player(
                 new ResourcePlayer(ResourceType.ENERGY, 10, 10),
-                new ResourcePlayer(ResourceType.STRESSLEVEL, 100, 50)
+                new ResourcePlayer(ResourceType.STRESS, 100, 50)
         );
 
-        testPlayer.applyToCurrentRessource(ResourceType.STRESSLEVEL, OperatorType.ADDITION, 10);
+        testPlayer.applyToCurrentRessource(ResourceType.STRESS, OperatorType.ADDITION, 10);
 
-        assertEquals(60, testPlayer.get(ResourceType.STRESSLEVEL).getCurrent());
+        assertEquals(60, testPlayer.get(ResourceType.STRESS).getCurrent());
     }
 
     @Test
     void stressSubtraction(){
         Player testPlayer = new Player(
                 new ResourcePlayer(ResourceType.ENERGY, 10, 10),
-                new ResourcePlayer(ResourceType.STRESSLEVEL, 100, 50)
+                new ResourcePlayer(ResourceType.STRESS, 100, 50)
         );
 
-        testPlayer.applyToCurrentRessource(ResourceType.STRESSLEVEL, OperatorType.SUBTRACT, 10);
+        testPlayer.applyToCurrentRessource(ResourceType.STRESS, OperatorType.SUBTRACTION, 10);
 
-        assertEquals(40, testPlayer.get(ResourceType.STRESSLEVEL).getCurrent());
+        assertEquals(40, testPlayer.get(ResourceType.STRESS).getCurrent());
     }
 
     @Test
     void energyAddition(){
         Player testPlayer = new Player(
                 new ResourcePlayer(ResourceType.ENERGY, 10, 5),
-                new ResourcePlayer(ResourceType.STRESSLEVEL, 100, 50)
+                new ResourcePlayer(ResourceType.STRESS, 100, 50)
         );
 
         testPlayer.applyToCurrentRessource(ResourceType.ENERGY, OperatorType.ADDITION, 3);
@@ -86,10 +86,10 @@ class PlayerResourceTest {
     void energySubtraction(){
         Player testPlayer = new Player(
                 new ResourcePlayer(ResourceType.ENERGY, 10, 10),
-                new ResourcePlayer(ResourceType.STRESSLEVEL, 100, 50)
+                new ResourcePlayer(ResourceType.STRESS, 100, 50)
         );
 
-        testPlayer.applyToCurrentRessource(ResourceType.ENERGY, OperatorType.SUBTRACT, 2);
+        testPlayer.applyToCurrentRessource(ResourceType.ENERGY, OperatorType.SUBTRACTION, 2);
 
         assertEquals(8, testPlayer.get(ResourceType.ENERGY).getCurrent());
     }
@@ -100,10 +100,10 @@ class PlayerResourceTest {
     void divideByZeroThrows() {
         Player testPlayer = new Player(
                 new ResourcePlayer(ResourceType.ENERGY, 10, 10),
-                new ResourcePlayer(ResourceType.STRESSLEVEL, 100, 0)
+                new ResourcePlayer(ResourceType.STRESS, 100, 0)
         );
 
         assertThrows(IllegalArgumentException.class, () ->
-                testPlayer.applyToCurrentRessource(ResourceType.ENERGY, OperatorType.DIVIDE, 0));
+                testPlayer.applyToCurrentRessource(ResourceType.ENERGY, OperatorType.DIVISION, 0));
     }
 }

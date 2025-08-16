@@ -1,11 +1,17 @@
 package de.uniol.studycards.gamelogic.domain.card;
 
-import de.uniol.studycards.gamelogic.PhaseType;
-
 abstract class Card {
-    private int cardID;
+    private String cardID;
     private String cardName;
     private String cardDescription;
-    private PhaseType[] cardPhase;
+    private CardPhaseType[] cardPhaseType;
 
+    public String getCardId() { return cardID; }
+    public void setCardId(String cardId) { this.cardID = cardId; }
+    public String getCardName() { return cardName; }
+    public void setCardName(String cardName) { this.cardName = cardName; }
+    public String getCardDescription() { return cardDescription; }
+    public void setCardDescription(String cardDescription) { this.cardDescription = cardDescription; }
+    public CardPhaseType[] getCardPhaseType() { return cardPhaseType; }
+    public void setCardPhaseType(CardPhaseType[] cardPhaseType) { this.cardPhaseType = cardPhaseType; }
 }

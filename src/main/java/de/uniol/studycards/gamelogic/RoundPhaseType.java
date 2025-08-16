@@ -1,6 +1,6 @@
 package de.uniol.studycards.gamelogic;
 
-public enum PhaseType {
+public enum RoundPhaseType {
     LECTURE_PERIOD,
     EXAMINATION_PERIOD,
     LECTURE_FREE_PERIOD,
