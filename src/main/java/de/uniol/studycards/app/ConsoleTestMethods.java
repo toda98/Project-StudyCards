@@ -19,11 +19,31 @@ public class ConsoleTestMethods {
         List<PlayerCard> allCards = gameService.getAllPlayerCards();
         System.out.println("Loaded ALL player cards: " + allCards.size());
         for (PlayerCard pc : allCards) {
+
+            int choiceGroupCount = (pc.getChoiceGroups() == null ? 0 : pc.getChoiceGroups().size());
+            int choiceOptionCount = 0;
+            if (pc.getChoiceGroups() != null) {
+                for (var g : pc.getChoiceGroups()) {
+                    if (g != null && g.getOptions() != null) {
+                        choiceOptionCount += g.getOptions().size();
+                    }
+                }
+            }
+
+            // Placeholder for delayedCount, triggerCount and conditionCount
+            int delayedCount = (pc.getDelayedEffects() == null ? 0 : pc.getDelayedEffects().size());
+            int triggerCount = (pc.getEventTriggers() == null ? 0 : pc.getEventTriggers().size());
+            int conditionCount = (pc.getConditions() == null ? 0 : pc.getConditions().size());
+
             System.out.println(
                     pc.getCardId() + " | " + pc.getCardName()
                             + " | phase=" + java.util.Arrays.toString(pc.getCardPhaseType())
                             + " | energy=" + pc.getEnergyConsumption()
                             + " | effects=" + (pc.getCardEffect() == null ? 0 : pc.getCardEffect().length)
+                            + " | choiceGroups=" + choiceGroupCount
+                            + " | choiceOptions=" + choiceOptionCount
+                            + " | delayedEffects=" + delayedCount
+                            + " | eventTriggers=" + triggerCount
             );
         }
     }

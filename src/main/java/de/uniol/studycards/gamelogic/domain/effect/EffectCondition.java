@@ -3,12 +3,12 @@ package de.uniol.studycards.gamelogic.domain.effect;
 import de.uniol.studycards.gamelogic.GameContext;
 
 public class EffectCondition {
-    private String id;
+    private String conditionId;
     private String conditionType;   // ALL_MINIBOSSES_DEFEATED, PHASE, SKILL_REQ, ...
     private String conditionParam;  // SkillName, Phase, ...
 
     public EffectCondition(String id, String conditionType, String conditionParam) {
-        this.id = id;
+        this.conditionId = id;
         this.conditionType = conditionType;
         this.conditionParam = conditionParam;
     }
