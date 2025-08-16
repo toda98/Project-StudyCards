@@ -4,6 +4,8 @@ import de.uniol.studycards.datastorage.DataRepository;
 import de.uniol.studycards.datastorage.DatabaseManager;
 import de.uniol.studycards.gamelogic.GameService;
 
+import java.io.Console;
+
 public class MainApp {
 
     // "E:/JavaProjects/studycards.db"
@@ -14,8 +16,9 @@ public class MainApp {
         DataRepository repo = new DataRepository(dbm);
         GameService gameService = new GameService(repo);
 
-        //ConsoleTestMethods.methodAllPlayerCards(gameService);
+        ConsoleTestMethods.methodAllPlayerCards(gameService);
         //ConsoleTestMethods.methodBuiildDeck(gameService);
-        ConsoleTestMethods.methodTestChoiceGroup(gameService);
+        //ConsoleTestMethods.methodTestChoiceGroup(gameService);
+        //ConsoleTestMethods.methodDebugChoiceGroups(gameService);
     }
 }

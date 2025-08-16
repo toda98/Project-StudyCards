@@ -5,12 +5,12 @@ import java.util.List;
 import java.util.Random;
 
 public class EffectChoiceGroup {
-    private final String id;
+    private final String groupId;
     private final String pickMode; // aktuell nur "ONE"
     private final List<EffectChoiceOption> options = new ArrayList<>();
 
     public EffectChoiceGroup(String id, String pickMode) {
-        this.id = id;
+        this.groupId = id;
         this.pickMode = pickMode;
     }
 
@@ -19,10 +19,16 @@ public class EffectChoiceGroup {
     }
 
     public Effect pickRandomEffect(Random rng) {
-        if (options.isEmpty()) return null;
+        if (options.isEmpty()) {
+            throw new IllegalStateException("Choice group '" + groupId + "' has no options.");
+        }
 
         double total = 0.0;
         for (EffectChoiceOption o : options) total += o.getProbability();
+
+        if (total <= 0.0) {
+            throw new IllegalStateException("Total probability <= 0 in choice group '" + groupId + "'.");
+        }
 
         double roll = rng.nextDouble() * total;
         double acc = 0.0;
@@ -35,7 +41,7 @@ public class EffectChoiceGroup {
     }
 
     // Getter & Setter
-    public String getId() { return id; }
+    public String getGroupId() { return groupId; }
     public String getPickMode() { return pickMode; }
     public List<EffectChoiceOption> getOptions() { return options; }
 }

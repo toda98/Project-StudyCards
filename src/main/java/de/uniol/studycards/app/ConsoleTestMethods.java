@@ -5,6 +5,8 @@ import de.uniol.studycards.gamelogic.GameService;
 import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.card.deck.Deck;
+import de.uniol.studycards.gamelogic.domain.effect.EffectChoiceGroup;
+import de.uniol.studycards.gamelogic.domain.effect.EffectChoiceOption;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
@@ -73,4 +75,31 @@ public class ConsoleTestMethods {
 
         System.out.println("Ergebnis über 1000 Versuche: ENERGY +1 = " + energyHits + " | STRESS +1 = " + stressHits);
     }
+
+    public static void methodDebugChoiceGroups(GameService gameService) {
+        var all = gameService.getAllPlayerCards();
+        var card = all.stream()
+                .filter(c -> "c_both_002".equals(c.getCardId()))
+                .findFirst()
+                .orElse(null);
+
+        if (card == null) {
+            System.out.println("Testkarte c_both_002 nicht gefunden.");
+            return;
+        }
+
+        System.out.println("ChoiceGroups für: " + card.getCardName());
+
+        for (EffectChoiceGroup group : card.getChoiceGroups()) {
+            System.out.println("  Gruppe: " + group.getGroupId() + " (pickMode=" + group.getPickMode() + ")");
+            for (EffectChoiceOption opt : group.getOptions()) {
+                System.out.println("    Option: " + opt.getOptionId() +
+                        " | probability=" + opt.getProbability() +
+                        " | effect=" + opt.getEffect().getAffectedResourceType() +
+                        " " + opt.getEffect().getOperatorType() +
+                        " " + opt.getEffect().getEffectValue());
+            }
+        }
+    }
+
 }
