@@ -8,7 +8,7 @@ import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import de.uniol.studycards.gamelogic.domain.skill.Skill;
 
 public class Player {
-    private String name;
+    private String playerName;
     private FieldOfStudy fieldOfStudy;
     private ResourcePlayer energy;
     private ResourcePlayer stresslevel;
@@ -44,7 +44,11 @@ public class Player {
         return false;
     }
 
-    // Getter Methods
+    public boolean isStressMaxed() {
+        return stressMaxed;
+    }
+
+    // Getter & Setter
     public ResourcePlayer get(ResourceType type) {
         return switch (type) {
             case ENERGY -> energy;
@@ -53,7 +57,19 @@ public class Player {
         };
     }
 
-    public boolean isStressMaxed() {
-        return stressMaxed;
+    public String getPlayerName() {
+        return playerName;
+    }
+
+    public void setPlayerName(String playerName) {
+        this.playerName = playerName;
+    }
+
+    public FieldOfStudy getFieldOfStudy() {
+        return fieldOfStudy;
+    }
+
+    public void setFieldOfStudy(FieldOfStudy fieldOfStudy) {
+        this.fieldOfStudy = fieldOfStudy;
     }
 }
