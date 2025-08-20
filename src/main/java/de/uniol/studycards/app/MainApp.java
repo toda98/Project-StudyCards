@@ -16,9 +16,9 @@ public class MainApp {
         DataRepository repo = new DataRepository(dbm);
         GameService gameService = new GameService(repo);
 
-        ConsoleTestMethods.methodAllPlayerCards(gameService);
+        //ConsoleTestMethods.methodAllPlayerCards(gameService);
         //ConsoleTestMethods.methodBuiildDeck(gameService);
-        //ConsoleTestMethods.methodTestChoiceGroup(gameService);
+        ConsoleTestMethods.methodTestChoiceGroup(gameService);
         //ConsoleTestMethods.methodDebugChoiceGroups(gameService);
     }
 }

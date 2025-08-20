@@ -95,7 +95,7 @@ public class CardStorage {
                    e.operator,
                    e.amount,
                    e.effect_target
-            FROM card_effect ce
+            FROM card_effect_map ce
             JOIN effect e ON e.effect_id = ce.effect_id
             WHERE ce.card_id IN (%s)
             ORDER BY ce.card_id, ce.effect_sequence
@@ -176,7 +176,7 @@ public class CardStorage {
 
         String sqlOptions = """
         SELECT choice_option_id, choice_group_id, probability, effect_id
-        FROM effect_choice_option
+        FROM effect_choice_option_map
         WHERE choice_group_id IN (%s)
         ORDER BY choice_group_id, choice_option_id
     """.formatted(placeholders(groupsById.size()));

@@ -61,9 +61,9 @@ public class ConsoleTestMethods {
 
     public static void methodTestChoiceGroup(GameService gameService) {
         var all = gameService.getAllPlayerCards();
-        var card = all.stream().filter(c -> "c_both_002".equals(c.getCardId())).findFirst().orElse(null);
+        var card = all.stream().filter(c -> "C_BOTH_002".equals(c.getCardId())).findFirst().orElse(null);
         if (card == null) {
-            System.out.println("Testkarte c_both_002 nicht gefunden.");
+            System.out.println("Testcard C_BOTH_002 not found.");
             return;
         }
         System.out.println("Teste ChoiceGroup für: " + card.getCardName());
@@ -99,12 +99,12 @@ public class ConsoleTestMethods {
     public static void methodDebugChoiceGroups(GameService gameService) {
         var all = gameService.getAllPlayerCards();
         var card = all.stream()
-                .filter(c -> "c_both_002".equals(c.getCardId()))
+                .filter(c -> "C_BOTH_002".equals(c.getCardId()))
                 .findFirst()
                 .orElse(null);
 
         if (card == null) {
-            System.out.println("Testkarte c_both_002 nicht gefunden.");
+            System.out.println("Testcard C_BOTH_002 not found.");
             return;
         }
 
