@@ -7,6 +7,8 @@ import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.card.deck.Deck;
 import de.uniol.studycards.gamelogic.domain.card.deck.DeckBuilder;
 import de.uniol.studycards.gamelogic.domain.effect.*;
+import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
+import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 
 import java.sql.SQLException;
@@ -15,6 +17,7 @@ import java.util.List;
 public class GameService implements InterfaceGameService {
     private final DataRepository repo;
     private CardCache cardCache;
+    private List<FieldOfStudy> fieldOfStudyList;
 
     public GameService(DataRepository repo) {
         this.repo = repo;
@@ -25,8 +28,11 @@ public class GameService implements InterfaceGameService {
         try {
             List<PlayerCard> all = repo.loadAllPlayerCards();
             this.cardCache = new CardCache(all);
+
+            this.fieldOfStudyList = repo.loadAllFieldOfStudy();
+
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to load player cards", e);
+            throw new RuntimeException("Failed to load data", e);
         }
     }
 
@@ -100,6 +106,20 @@ public class GameService implements InterfaceGameService {
         }
     }
 
+    public boolean chooseFieldOfStudyById(Player player, String fieldId) {
+        if (player == null || fieldId == null) return false;
+        if (fieldOfStudyList == null) return false;
+
+        FieldOfStudy selected = fieldOfStudyList.stream()
+                .filter(fos -> fos.getFieldOfStudyId().equals(fieldId))
+                .findFirst()
+                .orElse(null);
+        if (selected == null) return false;
+
+        player.setFieldOfStudy(selected);
+        return true;
+    }
+
 
     // Getter & Setter
     public List<PlayerCard> getAllPlayerCards() {
@@ -108,5 +128,9 @@ public class GameService implements InterfaceGameService {
 
     public List<PlayerCard> getPlayerCardsForPhase(CardPhaseType phase) {
         return cardCache.getByPhase(phase);
+    }
+
+    public List<FieldOfStudy> getAllFieldOfStudy() {
+        return fieldOfStudyList == null ? List.of() : List.copyOf(fieldOfStudyList);
     }
 }

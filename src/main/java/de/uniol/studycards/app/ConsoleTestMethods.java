@@ -7,11 +7,13 @@ import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.card.deck.Deck;
 import de.uniol.studycards.gamelogic.domain.effect.EffectChoiceGroup;
 import de.uniol.studycards.gamelogic.domain.effect.EffectChoiceOption;
+import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 
 import java.util.List;
+import java.util.Scanner;
 
 public class ConsoleTestMethods {
 
@@ -122,4 +124,33 @@ public class ConsoleTestMethods {
         }
     }
 
+
+    public static void methodChooseFieldOfStudy(GameService gameService) {
+        List<FieldOfStudy> fos = gameService.getAllFieldOfStudy();
+        if (fos.isEmpty()) {
+            System.out.println("No field of study found.");
+            return;
+        }
+
+        System.out.println("Verfügbare Studienfächer: ID - Studiengang");
+        for (FieldOfStudy f : fos) {
+            System.out.println(" - " + f.getFieldOfStudyId() + " : " + f.getFieldOfStudyName());
+        }
+
+        Player player = new Player(
+                new ResourcePlayer(ResourceType.ENERGY, 10, 0),
+                new ResourcePlayer(ResourceType.STRESS, 100, 0)
+        );
+
+        System.out.print("Bitte gib die ID eines Studienfachs ein: ");
+        try (Scanner sc = new Scanner(System.in)) {
+            String pick = sc.nextLine().trim();
+            boolean ok = gameService.chooseFieldOfStudyById(player, pick);
+            if (ok) {
+                System.out.println("Gewählt: " + player.getFieldOfStudy());
+            } else {
+                System.out.println("Ungültige ID.");
+            }
+        }
+    }
 }

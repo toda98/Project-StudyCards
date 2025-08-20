@@ -18,7 +18,8 @@ public class MainApp {
 
         //ConsoleTestMethods.methodAllPlayerCards(gameService);
         //ConsoleTestMethods.methodBuiildDeck(gameService);
-        ConsoleTestMethods.methodTestChoiceGroup(gameService);
+        //ConsoleTestMethods.methodTestChoiceGroup(gameService);
         //ConsoleTestMethods.methodDebugChoiceGroups(gameService);
+        ConsoleTestMethods.methodChooseFieldOfStudy(gameService);
     }
 }
