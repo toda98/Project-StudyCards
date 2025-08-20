@@ -26,24 +26,29 @@ public class Player {
         ResourcePlayer affectedResource = get(type);
         switch (op) {
             case ADDITION   -> affectedResource.increaseBy( value);
-            case SUBTRACT   -> affectedResource.increaseBy(-value);
-            case MULTIPLY   -> affectedResource.setCurrent(affectedResource.getCurrent() * value);
-            case DIVIDE     -> {
+            case SUBTRACTION   -> affectedResource.increaseBy(-value);
+            case MULTIPLICATION   -> affectedResource.setCurrent(affectedResource.getCurrent() * value);
+            case DIVISION     -> {
                 if (value == 0) throw new IllegalArgumentException("Division by zero");
                 affectedResource.setCurrent(affectedResource.getCurrent() / value);
             }
         }
 
-        if (type == ResourceType.STRESSLEVEL && affectedResource.getCurrent() >= affectedResource.getMax()) {
+        if (type == ResourceType.STRESS && affectedResource.getCurrent() >= affectedResource.getMax()) {
             stressMaxed = true;
         }
+    }
+
+    public boolean hasSkill(String skillName) {
+        // Check in skillSet, if skill is there
+        return false;
     }
 
     // Getter Methods
     public ResourcePlayer get(ResourceType type) {
         return switch (type) {
             case ENERGY -> energy;
-            case STRESSLEVEL -> stresslevel;
+            case STRESS -> stresslevel;
             default -> throw new IllegalArgumentException("Not a player resource: " + type);
         };
     }

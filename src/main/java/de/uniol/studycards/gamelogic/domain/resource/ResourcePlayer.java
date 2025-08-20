@@ -9,7 +9,7 @@ public class ResourcePlayer extends Resource {
         this.resourceType = resourceType;
     }
 
-    // Getter Methods
+    // Getter & Setter
     public ResourceType getResourceType() {
         return resourceType;
     }

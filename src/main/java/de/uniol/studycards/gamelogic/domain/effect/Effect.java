@@ -8,6 +8,8 @@ public class Effect {
     private final OperatorType operatorType;
     private final int effectValue;
 
+    private EffectTarget effectTarget;
+
     public Effect(ResourceType affectedResourceType, OperatorType operatorType, int effectValue) {
         this.affectedResourceType = affectedResourceType;
         this.operatorType = operatorType;
@@ -19,5 +21,13 @@ public class Effect {
         //System.out.println("Invalid resource type: " + affectedResourceType);
 
     }
+
+    // Getter & Setter
+    public ResourceType getAffectedResourceType() { return affectedResourceType; }
+    public OperatorType getOperatorType() { return operatorType; }
+    public int getEffectValue() { return effectValue; }
+
+    public EffectTarget getEffectTarget() { return effectTarget; }
+    public void setEffectTarget(EffectTarget effectTarget) { this.effectTarget = effectTarget; }
 
 }
