@@ -132,7 +132,7 @@ public class ConsoleTestMethods {
             return;
         }
 
-        System.out.println("Verfügbare Studienfächer: ID - Studiengang");
+        System.out.println("Verfügbare Studienfächer: ID : Studiengang");
         for (FieldOfStudy f : fos) {
             System.out.println(" - " + f.getFieldOfStudyId() + " : " + f.getFieldOfStudyName());
         }
