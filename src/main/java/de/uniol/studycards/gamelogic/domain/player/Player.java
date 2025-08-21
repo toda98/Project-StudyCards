@@ -48,6 +48,12 @@ public class Player {
         return stressMaxed;
     }
 
+    public void addSkillPoints(String skillId, int delta) {
+        Skill skill = getSkillById(skillId);
+        if (skill == null) throw new IllegalStateException("Skill not found on player: " + skillId);
+        skill.add(delta);
+    }
+
     // Getter & Setter
     public ResourcePlayer get(ResourceType type) {
         return switch (type) {
@@ -60,16 +66,25 @@ public class Player {
     public String getPlayerName() {
         return playerName;
     }
-
     public void setPlayerName(String playerName) {
         this.playerName = playerName;
     }
-
     public FieldOfStudy getFieldOfStudy() {
         return fieldOfStudy;
     }
-
     public void setFieldOfStudy(FieldOfStudy fieldOfStudy) {
         this.fieldOfStudy = fieldOfStudy;
     }
+    public void setSkillSet(Skill[] skills) { this.skillSet = skills; }
+    public Skill[] getSkillSet() { return skillSet; }
+    public void setCharacteristicSet(Characteristic[] cs) { this.characteristicSet = cs; }
+    public Characteristic[] getCharacteristicSet() { return characteristicSet; }
+
+    public Skill getSkillById(String id) {
+        if (skillSet == null) return null;
+        for (Skill skills : skillSet) if (skills.getSkillId().equals(id)) return skills;
+        return null;
+    }
+
+
 }
