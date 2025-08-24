@@ -7,7 +7,20 @@ import de.uniol.studycards.gamelogic.domain.effect.OperatorType;
 import java.sql.*;
 import java.util.*;
 
+/**
+ * Read-only storage for characteristics and their skill-bonus mappings.
+ * Uses the provided {@link Connection} as-is; opening/closing and transaction
+ * control (commit/rollback) are the caller's responsibility.
+ */
 public class CharacteristicStorage {
+
+    /**
+     * Loads all characteristics ordered by name.
+     *
+     * @param c open JDBC connection (not closed here)
+     * @return list of {@link Characteristic}
+     * @throws SQLException if the query fails
+     */
     public List<Characteristic> loadAllCharacteristics(Connection c) throws SQLException {
         String sql = """
             SELECT character_trait_id, name, description
@@ -29,6 +42,17 @@ public class CharacteristicStorage {
         return list;
     }
 
+    /**
+     * Loads all skill-bonus mappings for a given characteristic.
+     * <p><em>Note:</em> {@code operator} must match {@link OperatorType} names exactly
+     * (e.g., {@code "ADDITION"}). {@code value_max} and {@code increments} may be {@code NULL}
+     * and are read via {@link ResultSet#getObject(String)}.</p>
+     *
+     * @param c                open JDBC connection (not closed here)
+     * @param characteristicId characteristic identifier to filter by
+     * @return list of {@link CharTraitSkillBonus} for the characteristic
+     * @throws SQLException if the query fails
+     */
     public List<CharTraitSkillBonus> loadCharTraitSkillBonuses(Connection c, String characteristicId) throws SQLException {
         String sql = """
             SELECT character_trait_id, skill_id, operator, value_min, value_max, increments

@@ -1,5 +1,6 @@
 package de.uniol.studycards.gamelogic.domain.characteristic;
 
+/** Immutable metadata for a characteristic: id, display name, and description. */
 public class Characteristic {
     private final String characteristicId;
     private final String characteristicName;

@@ -7,6 +7,7 @@ import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import de.uniol.studycards.gamelogic.domain.skill.Skill;
 
+/** Player aggregate holding resources, skills, field of study, and flags. */
 public class Player {
     private String playerName;
     private FieldOfStudy fieldOfStudy;
@@ -22,6 +23,11 @@ public class Player {
         this.stresslevel = stresslevel;
     }
 
+    /**
+     * Applies an operator with a value to the specified player resource.
+     * Throws {@link IllegalArgumentException} on division by zero.
+     * Sets {@code stressMaxed} if STRESS reaches its maximum.
+     */
     public void applyToCurrentRessource(ResourceType type, OperatorType op, int value) {
         ResourcePlayer affectedResource = get(type);
         switch (op) {
@@ -34,6 +40,7 @@ public class Player {
             }
         }
 
+        // Flag when stress hits or exceeds max
         if (type == ResourceType.STRESS && affectedResource.getCurrent() >= affectedResource.getMax()) {
             stressMaxed = true;
         }
@@ -48,6 +55,10 @@ public class Player {
         return stressMaxed;
     }
 
+    /**
+     * Adds points to the given skill by id.
+     * Throws {@link IllegalStateException} if the skill is not present on the player.
+     */
     public void addSkillPoints(String skillId, int delta) {
         Skill skill = getSkillById(skillId);
         if (skill == null) throw new IllegalStateException("Skill not found on player: " + skillId);
@@ -55,6 +66,10 @@ public class Player {
     }
 
     // Getter & Setter
+    /**
+     * Returns the resource instance for the given type.
+     * Throws {@link IllegalArgumentException} for non-player resource types.
+     */
     public ResourcePlayer get(ResourceType type) {
         return switch (type) {
             case ENERGY -> energy;

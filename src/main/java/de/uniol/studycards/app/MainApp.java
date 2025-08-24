@@ -4,24 +4,37 @@ import de.uniol.studycards.datastorage.DataRepository;
 import de.uniol.studycards.datastorage.DatabaseManager;
 import de.uniol.studycards.gamelogic.service.GameService;
 
+/**
+ * Application entry point for manual console testing of the game logic.
+ * Wires the repository and service and then runs selected console demo methods.
+ *
+ * <p><strong>Note:</strong> The database path is currently hard-coded.
+ * Externalize it via program arguments, environment variables, or a config file for production use.</p>
+ */
 public class MainApp {
 
-    // "E:/JavaProjects/studycards.db"
+    /** In-memory player identifier used as the key for the star-selection cache inside GameService. */
     private static String dummy = "dummy";
 
+    /**
+     * Bootstraps the data layer and game service, then executes console demos.
+     * Adjust the database path and toggle the demo calls as needed.
+     */
+    // "E:/JavaProjects/studycards.db"
     public static void main(String[] args) {
         DatabaseManager dbm = new DatabaseManager("E:/JavaProjects/studycards.db");
 
         DataRepository repo = new DataRepository(dbm);
         GameService gameService = new GameService(repo);
 
-        //ConsoleTestMethods.methodAllPlayerCards(gameService);
-        //ConsoleTestMethods.methodBuiildDeck(gameService);
-        //ConsoleTestMethods.methodTestChoiceGroup(gameService);
-        //ConsoleTestMethods.methodDebugChoiceGroups(gameService);
         //ConsoleTestMethods.methodChooseFieldOfStudy(gameService);
         ConsoleTestMethods.methodRateCharacteristics(gameService, dummy);
         ConsoleTestMethods.methodApplyTraitStarsToPlayer(gameService, dummy);
         ConsoleTestMethods.methodPreviewDeltasGrouped(gameService, dummy);
+
+        //ConsoleTestMethods.methodAllPlayerCards(gameService);
+        //ConsoleTestMethods.methodBuiildDeck(gameService);
+        //ConsoleTestMethods.methodTestChoiceGroup(gameService);
+        //ConsoleTestMethods.methodDebugChoiceGroups(gameService);
     }
 }

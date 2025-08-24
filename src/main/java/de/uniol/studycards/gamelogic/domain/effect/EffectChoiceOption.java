@@ -1,5 +1,12 @@
 package de.uniol.studycards.gamelogic.domain.effect;
 
+/**
+ * Single weighted option inside an {@link EffectChoiceGroup}.
+ * <p>
+ * {@code probability} is a weight (does not need to be normalized).
+ * {@code effect} may be {@code null} if the option represents “no effect”.
+ * </p>
+ */
 public class EffectChoiceOption {
     private String optionId;
     private double probability;

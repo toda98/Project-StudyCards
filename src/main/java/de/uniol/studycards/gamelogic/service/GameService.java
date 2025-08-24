@@ -4,13 +4,13 @@ import de.uniol.studycards.datastorage.DataRepository;
 import de.uniol.studycards.gamelogic.GameContext;
 import de.uniol.studycards.gamelogic.InterfaceGameService;
 import de.uniol.studycards.gamelogic.cache.CardCache;
+import de.uniol.studycards.gamelogic.common.Clamp;
 import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.card.deck.Deck;
 import de.uniol.studycards.gamelogic.domain.card.deck.DeckBuilder;
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
-import de.uniol.studycards.gamelogic.domain.characteristic.CharacteristicRating;
 import de.uniol.studycards.gamelogic.domain.effect.*;
 import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
 import de.uniol.studycards.gamelogic.domain.player.Player;
@@ -21,6 +21,19 @@ import de.uniol.studycards.gamelogic.domain.skill.SkillType;
 import java.sql.SQLException;
 import java.util.*;
 
+
+/**
+ * Facade for gameplay operations used by the UI layer.
+ * <p>
+ * Design notes:
+ * <ul>
+ *   <li><strong>Read-only DB:</strong> all data is read via {@link DataRepository}; no writes.</li>
+ *   <li><strong>Caching:</strong> cards and fields of study are cached in memory;
+ *       player-specific star selections are kept in {@code characteristicStarsCache}.</li>
+ *   <li><strong>Bonuses:</strong> trait→skill bonus mappings are loaded lazily on first use.</li>
+ *   <li><strong>Stars:</strong> valid range is {@code 0..3}; {@code 0} means “not selected” and is ignored.</li>
+ * </ul>
+ */
 public class GameService implements InterfaceGameService {
     private final DataRepository repo;
     private CardCache cardCache;
@@ -29,15 +42,25 @@ public class GameService implements InterfaceGameService {
     private final Map<String, Map<String,Integer>> characteristicStarsCache = new HashMap<>();
     private Map<String, List<CharTraitSkillBonus>> bonusByCharTrait;
 
+    /**
+     * Creates the service and initializes in-memory caches from the repository.
+     * @throws RuntimeException if initial loading fails
+     */
     public GameService(DataRepository repo) {
         this.repo = repo;
         initCache();
     }
 
+    /** Returns all characteristics from the repository. */
     public List<Characteristic> listCharacteristics() throws SQLException {
         return repo.loadAllCharacteristics();
     }
 
+    /**
+     * Loads cards and fields of study into in-memory caches.
+     * Called from the constructor; re-run only if a full refresh is needed.
+     * @throws RuntimeException if any SQL error occurs
+     */
     private void initCache() {
         try {
             List<PlayerCard> all = repo.loadAllPlayerCards();
@@ -50,6 +73,16 @@ public class GameService implements InterfaceGameService {
         }
     }
 
+    /**
+     * Builds a shuffled deck for the given phase from the cached card pool.
+     * @param phase phase filter for the card pool
+     * @param seed  RNG seed for deterministic shuffles
+     * @param deckSize number of cards in the deck
+     * @param handSize hand size to use
+     * @param maxEnergy currently unused in deck building (reserved for future rules)
+     * @param allowDuplicates whether duplicates are allowed in the deck
+     * @return shuffled deck
+     */
     public Deck buildDeckForPhase(CardPhaseType phase, long seed, int deckSize, int handSize, int maxEnergy, boolean allowDuplicates) {
         List<PlayerCard> pool = cardCache.getByPhase(phase);
 
@@ -60,6 +93,12 @@ public class GameService implements InterfaceGameService {
                 .buildShuffled();
     }
 
+    /**
+     * Plays a card in the given context:
+     * checks conditions, resolves choice groups and effects (restricted to player resources for now),
+     * schedules delayed effects, and evaluates event triggers.
+     * <p><em>Implementation note:</em> Non-player effects are skipped until the module system is in place.</p>
+     */
     public void playCard(PlayerCard card, GameContext ctx) {
         for (EffectCondition cond : card.getConditions()) {
          if (!cond.isSatisfied(ctx)) {
@@ -108,6 +147,10 @@ public class GameService implements InterfaceGameService {
         }
     }
 
+    /**
+     * Applies the effect only if it targets a player resource (ENERGY or STRESS).
+     * Non-player effects are currently skipped.
+     */
     // Only for now, because module logic with learn progress is not implemented
     private void applyIfPlayerEffect(Effect eff, GameContext ctx) {
         if (eff == null) return;
@@ -120,6 +163,10 @@ public class GameService implements InterfaceGameService {
         }
     }
 
+    /**
+     * Selects the player's field of study by ID using the cached list.
+     * @return {@code true} if a matching field was found and set
+     */
     public boolean chooseFieldOfStudyById(Player player, String fieldId) {
         if (player == null || fieldId == null) return false;
         if (fieldOfStudyList == null) return false;
@@ -134,6 +181,13 @@ public class GameService implements InterfaceGameService {
         return true;
     }
 
+    /**
+     * Computes skill deltas from the cached star ratings and applies them to the given player.
+     * Skill values are clamped inside the {@code Player/Skill} logic.
+     *
+     * @return a map of {@code skillId → applied delta}
+     * @throws SQLException if bonus mappings could not be loaded
+     */
     public Map<String,Integer> finalizeCharacteristicsAndApply(String playerId, Player player) throws SQLException {
         Map<String,Integer> deltas = previewSkillDeltas(playerId);
         for (var e : deltas.entrySet()) {
@@ -142,10 +196,22 @@ public class GameService implements InterfaceGameService {
         return deltas;
     }
 
+    /** Ensures trait→skill bonuses are loaded into memory (lazy load). */
     private void ensureBonusesLoaded() throws SQLException {
         if (bonusByCharTrait == null) bonusByCharTrait = repo.loadAllCharTraitSkillBonuses();
     }
 
+    /**
+     * Computes the skill deltas for the given player based on in-memory star selections.
+     * <ul>
+     *   <li>Stars {@code 0} are ignored.</li>
+     *   <li>Per mapping, stars are clamped via {@code CharTraitSkillBonus.clamp(stars)}.</li>
+     *   <li>Only ADDITION/SUBTRACTION are applied; other operators are ignored here.</li>
+     * </ul>
+     *
+     * @return map of {@code skillId → delta} (can be negative)
+     * @throws SQLException if bonus mappings could not be loaded
+     */
     public Map<String,Integer> previewSkillDeltas(String playerId) throws SQLException {
         ensureBonusesLoaded();
         Map<String,Integer> deltas = new HashMap<>();
@@ -157,35 +223,35 @@ public class GameService implements InterfaceGameService {
             if (stars <= 0) continue; // 0 = nicht gewählt
 
             for (CharTraitSkillBonus b : bonusByCharTrait.getOrDefault(traitId, List.of())) {
-                int max = (b.valueMax != null ? b.valueMax : 3);
-                int clampedStars = Math.max(b.valueMin, Math.min(max, stars));
-                int perStar = (b.increments != null && b.increments > 0) ? b.increments : 1;
+                int clampedStars = b.clamp(stars);
+                int deltaPerStar  = b.perStar();
+                int delta = clampedStars * deltaPerStar;
 
-                int delta = clampedStars * perStar;
-                if (b.operator == OperatorType.SUBTRACTION) delta = -delta;
-                if (b.operator == OperatorType.ADDITION) {
-                    deltas.merge(b.skillId, delta, Integer::sum);
-                } else if (b.operator == OperatorType.SUBTRACTION) {
-                    deltas.merge(b.skillId, delta, Integer::sum);
-                } else {
-                    // MULTIPLIKATION/DIVISION mit Sternen hier bewusst ignoriert
+                switch (b.operator) {
+                    case ADDITION    -> deltas.merge(b.skillId,  delta, Integer::sum);
+                    case SUBTRACTION -> deltas.merge(b.skillId, -delta, Integer::sum);
+                    default -> { /* Mult/Div hier bewusst ignoriert */ }
                 }
             }
         }
         return deltas;
     }
 
+    /** Lightweight DTO for previewing deltas alongside skill metadata. */
     public static final class SkillPreview {
         public final Skill skill;
         public final int delta;
         public SkillPreview(Skill skill, int delta) { this.skill = skill; this.delta = delta; }
     }
 
+    /**
+     * Groups the computed deltas by {@link SkillType} for UI consumption.
+     * Skills without deltas are omitted in this view.
+     */
     public Map<SkillType, List<SkillPreview>> previewSkillDeltasGrouped(String playerId) throws SQLException {
         Map<String,Integer> deltas = previewSkillDeltas(playerId);
         List<Skill> all = getAllSkills();
 
-        // Index nach ID
         Map<String, Skill> byId = new HashMap<>();
         for (Skill s : all) byId.put(s.getSkillId(), s);
 
@@ -196,7 +262,6 @@ public class GameService implements InterfaceGameService {
             grouped.computeIfAbsent(s.getType(), k -> new ArrayList<>())
                     .add(new SkillPreview(s, e.getValue()));
         }
-        // auch Skills ohne Delta (0) anzeigen? → hier weggelassen; bei Bedarf ergänzen
         return grouped;
     }
 
@@ -217,18 +282,24 @@ public class GameService implements InterfaceGameService {
         return repo.loadAllSkills();
     }
 
+    /**
+     * Stores a star rating in the in-memory cache (clamped to {@code 0..3}).
+     * {@code 0} means “not selected”.
+     */
     public void setCharacteristicStarsInCache(String playerId, String characteristicId, int stars) {
-        int clamped = Math.max(0, Math.min(3, stars)); // 0..3; 0 = nicht gewählt
+        int clamped = Clamp.clampToRange(stars, 0, 3); // 0..3; 0 = nicht gewählt
         characteristicStarsCache
                 .computeIfAbsent(playerId, k -> new HashMap<>())
                 .put(characteristicId, clamped);
     }
 
+    /** Returns an unmodifiable view of the current star ratings for a player. */
     public Map<String,Integer> getCharacteristicStarsForPlayer(String playerId) {
         return Collections.unmodifiableMap(
                 characteristicStarsCache.getOrDefault(playerId, Map.of()));
     }
 
+    /** Groups all known skills by {@link SkillType}. */
     public Map<SkillType, List<Skill>> getSkillsGroupedByType() throws SQLException {
         List<Skill> all = getAllSkills();
         Map<SkillType, List<Skill>> grouped = new EnumMap<>(SkillType.class);

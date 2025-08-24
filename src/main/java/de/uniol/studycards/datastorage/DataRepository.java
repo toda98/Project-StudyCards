@@ -7,7 +7,6 @@ import de.uniol.studycards.datastorage.storage.SkillStorage;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
-import de.uniol.studycards.gamelogic.domain.characteristic.CharacteristicRating;
 import de.uniol.studycards.gamelogic.domain.effect.OperatorType;
 import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
 import de.uniol.studycards.gamelogic.domain.skill.Skill;
@@ -21,6 +20,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Read-only repository that composes storage classes and exposes
+ * convenience methods to load domain aggregates.
+ * <p>
+ * Each method opens a new JDBC connection via {@link DatabaseManager},
+ * performs one or more read queries, commits the transaction, and
+ * closes the connection (try-with-resources). No writes are performed.
+ * </p>
+ */
 public class DataRepository {
     private final DatabaseManager db;
     private final CardStorage cardStorage;
@@ -28,6 +36,9 @@ public class DataRepository {
     private final CharacteristicStorage characteristicStorage;
     private final SkillStorage skillStorage;
 
+    /**
+     * Creates a repository backed by the given database manager.
+     */
     public DataRepository(DatabaseManager db) {
         this.db = db;
         this.cardStorage = new CardStorage();
@@ -36,6 +47,12 @@ public class DataRepository {
         this.skillStorage = new SkillStorage();
     }
 
+    /**
+     * Loads all player cards and attaches effects and choice groups.
+     *
+     * @return list of fully populated {@link PlayerCard} objects
+     * @throws SQLException if any read operation fails
+     */
     public List<PlayerCard> loadAllPlayerCards() throws SQLException {
         try (Connection dbConnection = db.getConnection()) {
             List<PlayerCard> playerCards = cardStorage.loadPlayerCardsBasic(dbConnection);
@@ -46,6 +63,12 @@ public class DataRepository {
         }
     }
 
+    /**
+     * Loads all fields of study ordered by name.
+     *
+     * @return list of {@link FieldOfStudy}
+     * @throws SQLException if the query fails
+     */
     public List<FieldOfStudy> loadAllFieldOfStudy() throws SQLException {
         try (Connection dbConnection = db.getConnection()) {
             List<FieldOfStudy> list = fieldOfStudyStorage.loadFieldOfStudy(dbConnection);
@@ -54,6 +77,12 @@ public class DataRepository {
         }
     }
 
+    /**
+     * Loads all characteristics.
+     *
+     * @return list of {@link Characteristic}
+     * @throws SQLException if the query fails
+     */
     public List<Characteristic> loadAllCharacteristics() throws SQLException {
         try (Connection c = db.getConnection()) {
             List<Characteristic> list = characteristicStorage.loadAllCharacteristics(c);
@@ -62,6 +91,18 @@ public class DataRepository {
         }
     }
 
+    /**
+     * Loads the complete mapping of characteristic → skill bonuses.
+     * <p>
+     * The returned map is keyed by {@code characteristic_id}. Database values
+     * for {@code operator} must match {@link OperatorType} names.
+     * Nullable columns ({@code value_max}, {@code increments}) are read via
+     * {@link ResultSet#getObject(String)} to preserve nulls.
+     * </p>
+     *
+     * @return map of characteristicId → list of {@link CharTraitSkillBonus}
+     * @throws SQLException if the query fails
+     */
     public Map<String, List<CharTraitSkillBonus>> loadAllCharTraitSkillBonuses() throws SQLException {
         try (Connection c = db.getConnection()) {
             String sql = """
@@ -88,6 +129,12 @@ public class DataRepository {
         }
     }
 
+    /**
+     * Loads all skills joined with their types.
+     *
+     * @return list of {@link Skill}
+     * @throws SQLException if the query fails
+     */
     public List<Skill> loadAllSkills() throws SQLException {
         try (Connection c = db.getConnection()) {
             List<Skill> list = skillStorage.loadAllSkills(c);

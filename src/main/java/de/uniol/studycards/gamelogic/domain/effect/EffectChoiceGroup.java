@@ -4,6 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+/**
+ * Weighted choice group for effects. Currently supports pick mode "ONE":
+ * selects exactly one option based on its probability.
+ */
 public class EffectChoiceGroup {
     private final String groupId;
     private final String pickMode; // aktuell nur "ONE"
@@ -14,10 +18,15 @@ public class EffectChoiceGroup {
         this.pickMode = pickMode;
     }
 
+    /** No options if {@code option} is {@code null}. */
     public void addOption(EffectChoiceOption option) {
         if (option != null) options.add(option);
     }
 
+    /**
+     * Picks one effect using weighted random selection (roulette wheel).
+     * @throws IllegalStateException if there are no options or total probability <= 0
+     */
     public Effect pickRandomEffect(Random rng) {
         if (options.isEmpty()) {
             throw new IllegalStateException("Choice group '" + groupId + "' has no options.");
