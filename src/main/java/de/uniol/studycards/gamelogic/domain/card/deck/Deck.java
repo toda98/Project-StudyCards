@@ -65,7 +65,7 @@ public class Deck {
     }
 
 
-    public int deckSize() {
+    public int size() {
         return cards.size();
     }
 

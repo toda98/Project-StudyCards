@@ -309,4 +309,56 @@ public class GameService implements InterfaceGameService {
         return grouped;
     }
 
+    /**
+     * Returns subject-specific skills for the given field of study.
+     * Returns an empty list if {@code fieldId} is null/blank.
+     *
+     * @param fieldId field_of_study_id
+     * @return subject-specific skills
+     * @throws SQLException on database errors
+     */
+    public List<Skill> getSubjectSpecificSkillsForFieldOfStudy(String fieldId) throws SQLException {
+        if (fieldId == null || fieldId.isBlank()) return List.of();
+        return repo.loadSubjectSpecificSkillsForFieldOfStudy(fieldId);
+    }
+
+    /**
+     * Returns interdisciplinary skills plus subject-specific skills for the field.
+     * Returns an empty list if {@code fieldId} is null/blank.
+     *
+     * @param fieldId field_of_study_id
+     * @return combined list of relevant skills
+     * @throws SQLException on database errors
+     */
+    public List<Skill> getSkillsForFieldOfStudyIncludingInterdisciplinary(String fieldId) throws SQLException {
+        if (fieldId == null || fieldId.isBlank()) return List.of();
+        return repo.loadSkillsForFieldOfStudyIncludingInterdisciplinary(fieldId);
+    }
+
+    /**
+     * Returns subject-specific skills for the player's field of study.
+     * Returns an empty list if the player or its field is not set.
+     *
+     * @param p player
+     * @return subject-specific skills for the player's field
+     * @throws SQLException on database errors
+     */
+    public List<Skill> getSubjectSpecificSkillsForPlayer(Player p) throws SQLException {
+        if (p == null || p.getFieldOfStudy() == null) return List.of();
+        return getSubjectSpecificSkillsForFieldOfStudy(p.getFieldOfStudy().getFieldOfStudyId());
+    }
+
+    /**
+     * Returns interdisciplinary plus subject-specific skills for the player's field.
+     * Falls back to all skills if the player or its field is not set.
+     *
+     * @param p player
+     * @return relevant skills for the player
+     * @throws SQLException on database errors
+     */
+    public List<Skill> getSkillsForPlayer(Player p) throws SQLException {
+        if (p == null || p.getFieldOfStudy() == null) return getAllSkills(); // Fallback
+        return getSkillsForFieldOfStudyIncludingInterdisciplinary(p.getFieldOfStudy().getFieldOfStudyId());
+    }
+
 }

@@ -16,17 +16,45 @@ import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 
 import java.sql.SQLException;
-import java.util.List;
-import java.util.Map;
-import java.util.Scanner;
+import java.util.*;
 
 public class ConsoleTestMethods {
+
+    // Merkt sich die zuletzt gewählte Studiengang-ID für Folgemethoden
+    private static String SELECTED_FIELD_ID = null;
+
+    // Ein gemeinsamer Scanner für alle Methoden. NIEMALS schließen.
+    private static final java.util.Scanner IN = new java.util.Scanner(System.in);
+
+    private static String prompt(String message) {
+        System.out.print(message);
+        if (!IN.hasNextLine()) throw new IllegalStateException("Keine Konsoleneingabe verfügbar");
+        return IN.nextLine().trim();
+    }
+
+    private static int promptIntInRange(String message, int min, int max) {
+        while (true) {
+            System.out.print(message);
+            if (!IN.hasNextLine()) throw new IllegalStateException("Keine Konsoleneingabe verfügbar");
+            String s = IN.nextLine().trim();
+            if (s.isEmpty()) s = "0";
+            try {
+                int v = Integer.parseInt(s);
+                if (v < min || v > max) {
+                    System.out.println("Bitte eine Zahl zwischen " + min + " und " + max + " eingeben.");
+                    continue;
+                }
+                return v;
+            } catch (NumberFormatException ex) {
+                System.out.println("Ungültig, bitte eine Ganzzahl eingeben.");
+            }
+        }
+    }
 
     public static void methodAllPlayerCards(GameService gameService) {
         List<PlayerCard> allCards = gameService.getAllPlayerCards();
         System.out.println("Loaded ALL player cards: " + allCards.size());
         for (PlayerCard pc : allCards) {
-
             int choiceGroupCount = (pc.getChoiceGroups() == null ? 0 : pc.getChoiceGroups().size());
             int choiceOptionCount = 0;
             if (pc.getChoiceGroups() != null) {
@@ -36,8 +64,6 @@ public class ConsoleTestMethods {
                     }
                 }
             }
-
-            // Placeholder for delayedCount, triggerCount and conditionCount
             int delayedCount = (pc.getDelayedEffects() == null ? 0 : pc.getDelayedEffects().size());
             int triggerCount = (pc.getEventTriggers() == null ? 0 : pc.getEventTriggers().size());
             int conditionCount = (pc.getConditions() == null ? 0 : pc.getConditions().size());
@@ -57,7 +83,6 @@ public class ConsoleTestMethods {
 
     public static void methodBuiildDeck(GameService gameService) {
         Deck deck = gameService.buildDeckForPhase(CardPhaseType.LECTURE, 42L, 20, 6, 2, false);
-
         System.out.println("Deck gebaut mit " + deck.size() + " Karten");
         System.out.println("Handgröße: " + deck.getHandSize());
 
@@ -78,13 +103,12 @@ public class ConsoleTestMethods {
         ResourcePlayer energy = new ResourcePlayer(ResourceType.ENERGY, 10, 0);
         ResourcePlayer stress = new ResourcePlayer(ResourceType.STRESS, 100, 0);
         Player player = new Player(energy, stress);
-//      GameContext ctx = new GameContext(player, 1234L); // For same results
-        GameContext ctx = new GameContext(player, System.currentTimeMillis()); // For different results
+        GameContext ctx = new GameContext(player, System.currentTimeMillis());
 
         int energyHits = 0;
         int stressHits = 0;
 
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 1000; i++) {
             int eBefore = player.get(ResourceType.ENERGY).getCurrent();
             int sBefore = player.get(ResourceType.STRESS).getCurrent();
 
@@ -129,7 +153,6 @@ public class ConsoleTestMethods {
         }
     }
 
-
     public static void methodChooseFieldOfStudy(GameService gameService) {
         List<FieldOfStudy> fos = gameService.getAllFieldOfStudy();
         if (fos.isEmpty()) {
@@ -142,20 +165,20 @@ public class ConsoleTestMethods {
             System.out.println(" - " + f.getFieldOfStudyId() + " : " + f.getFieldOfStudyName());
         }
 
+        // Lokaler Player NUR für die Auswahl/Anzeige (wird nicht global weitergereicht)
         Player player = new Player(
                 new ResourcePlayer(ResourceType.ENERGY, 10, 0),
                 new ResourcePlayer(ResourceType.STRESS, 100, 0)
         );
 
-        System.out.print("Bitte gib die ID eines Studienfachs ein: ");
-        try (Scanner sc = new Scanner(System.in)) {
-            String pick = sc.nextLine().trim();
-            boolean ok = gameService.chooseFieldOfStudyById(player, pick);
-            if (ok) {
-                System.out.println("Gewählt: " + player.getFieldOfStudy());
-            } else {
-                System.out.println("Ungültige ID.");
-            }
+        String pick = prompt("Bitte gib die ID eines Studienfachs ein: ");
+        boolean ok = gameService.chooseFieldOfStudyById(player, pick);
+        if (ok) {
+            System.out.println("Gewählt: " + player.getFieldOfStudy());
+            // Feld speichern, damit andere Methoden filtern können:
+            SELECTED_FIELD_ID = player.getFieldOfStudy().getFieldOfStudyId();
+        } else {
+            System.out.println("Ungültige ID.");
         }
     }
 
@@ -168,25 +191,10 @@ public class ConsoleTestMethods {
             }
 
             System.out.println("Bewerte Eigenschaften (0..3 Sterne, 0 = nicht gewählt):");
-            try (Scanner sc = new Scanner(System.in)) {
-                for (Characteristic t : traits) {
-                    while (true) {
-                        System.out.print(" - " + t.getCharacteristicName() + " (" + t.getCharacteristicId() + "): ");
-                        String line = sc.nextLine().trim();
-                        if (line.isEmpty()) line = "0";
-                        try {
-                            int stars = Integer.parseInt(line);
-                            if (stars < 0 || stars > 3) {
-                                System.out.println("Bitte 0..3 eingeben.");
-                                continue;
-                            }
-                            gameService.setCharacteristicStarsInCache(playerId, t.getCharacteristicId(), stars);
-                            break;
-                        } catch (NumberFormatException ex) {
-                            System.out.println("Ungültig, bitte Zahl 0..3.");
-                        }
-                    }
-                }
+            for (Characteristic t : traits) {
+                String msg = " - " + t.getCharacteristicName() + " (" + t.getCharacteristicId() + "): ";
+                int stars = promptIntInRange(msg, 0, 3);
+                gameService.setCharacteristicStarsInCache(playerId, t.getCharacteristicId(), stars);
             }
 
             System.out.println("Auswahl gespeichert (Cache): " + gameService.getCharacteristicStarsForPlayer(playerId));
@@ -212,16 +220,31 @@ public class ConsoleTestMethods {
                     new ResourcePlayer(ResourceType.STRESS, 100, 0)
             );
 
-            List<Skill> allSkills = gameService.getAllSkills();
-            player.setSkillSet(allSkills.toArray(new Skill[0]));
+            // 1) Deltas vorab berechnen (nur Vorschau, noch nichts angewendet)
+            Map<String,Integer> previewDeltas = gameService.previewSkillDeltas(playerId);
 
-            Map<String,Integer> deltas = gameService.finalizeCharacteristicsAndApply(playerId, player);
+            // 2) Gefilterte Skills laden (fachspezifisch + interdisziplinär) oder Fallback alle
+            List<Skill> skills;
+            if (SELECTED_FIELD_ID != null && !SELECTED_FIELD_ID.isBlank()) {
+                skills = gameService.getSkillsForFieldOfStudyIncludingInterdisciplinary(SELECTED_FIELD_ID);
+            } else {
+                skills = gameService.getAllSkills(); // Fallback ohne Studiengang
+            }
+
+            // 3) Fehlende Skills aus den Deltas nachziehen
+            skills = ensureSkillsForDeltas(gameService, skills, previewDeltas);
+
+            // 4) Dem Player setzen
+            player.setSkillSet(skills.toArray(new Skill[0]));
+
+            // 5) Anwenden (berechnet Deltas intern erneut, ist ok und robust)
+            Map<String,Integer> applied = gameService.finalizeCharacteristicsAndApply(playerId, player);
 
             System.out.println("\nAngewandte Änderungen:");
-            if (deltas.isEmpty()) {
+            if (applied.isEmpty()) {
                 System.out.println(" (keine)");
             } else {
-                for (Map.Entry<String,Integer> e : deltas.entrySet()) {
+                for (Map.Entry<String,Integer> e : applied.entrySet()) {
                     var s = player.getSkillById(e.getKey());
                     String name = (s != null ? s.getSkillName() : e.getKey());
                     System.out.println(" - " + name + " (" + e.getKey() + "): "
@@ -234,25 +257,59 @@ public class ConsoleTestMethods {
         }
     }
 
-    public static void methodPreviewDeltasGrouped(GameService gameService, String playerId) {
+    private static List<Skill> ensureSkillsForDeltas(GameService gameService,
+                                                     List<Skill> base,
+                                                     Map<String,Integer> deltas) throws SQLException {
+        if (deltas == null || deltas.isEmpty()) return base;
+
+        Map<String, Skill> baseById = new java.util.HashMap<>();
+        for (Skill s : base) baseById.put(s.getSkillId(), s);
+
+        // Einmal alle Skills laden und als Lookup nutzen
+        List<Skill> all = gameService.getAllSkills();
+        Map<String, Skill> allById = new java.util.HashMap<>();
+        for (Skill s : all) allById.put(s.getSkillId(), s);
+
+        List<Skill> expanded = new java.util.ArrayList<>(base);
+        for (String skillId : deltas.keySet()) {
+            if (!baseById.containsKey(skillId)) {
+                Skill s = allById.get(skillId);
+                if (s != null) {
+                    expanded.add(s);
+                } else {
+                    System.out.println("[Warn] Delta verweist auf unbekannte Skill-ID: " + skillId);
+                }
+            }
+        }
+        return expanded;
+    }
+
+    public static void methodPreviewSkillsGrouped(GameService gameService, String playerId) {
         try {
             Map<String, Integer> deltas = gameService.previewSkillDeltas(playerId);
-            List<Skill> allSkills = gameService.getAllSkills();
 
-            Map<SkillType, List<Skill>> grouped = new java.util.EnumMap<>(SkillType.class);
+            // Skills abhängig vom gewählten Studiengang laden (fachspezifisch + interdisziplinär)
+            List<Skill> allSkills;
+            if (SELECTED_FIELD_ID != null && !SELECTED_FIELD_ID.isBlank()) {
+                allSkills = gameService.getSkillsForFieldOfStudyIncludingInterdisciplinary(SELECTED_FIELD_ID);
+            } else {
+                allSkills = gameService.getAllSkills(); // Fallback
+            }
+
+            Map<SkillType, List<Skill>> grouped = new EnumMap<>(SkillType.class);
             for (Skill s : allSkills) {
-                grouped.computeIfAbsent(s.getType(), k -> new java.util.ArrayList<>()).add(s);
+                grouped.computeIfAbsent(s.getType(), k -> new ArrayList<>()).add(s);
             }
 
             for (SkillType type : SkillType.values()) {
                 System.out.println("\n=== " + type + " ===");
-                List<Skill> skills = grouped.getOrDefault(type, java.util.List.of());
+                List<Skill> skills = grouped.getOrDefault(type, List.of());
                 if (skills.isEmpty()) {
                     System.out.println("(keine Skills vorhanden)");
                     continue;
                 }
 
-                skills.sort(java.util.Comparator.comparing(Skill::getSkillName));
+                skills.sort(Comparator.comparing(Skill::getSkillName));
 
                 System.out.printf("%-28s | %6s | %6s%n", "Skill", "Delta", "Neu?");
                 System.out.println("------------------------------+--------+------");
@@ -261,9 +318,8 @@ public class ConsoleTestMethods {
                     System.out.printf("%-28s | %+6d |   n/a%n", s.getSkillName(), delta);
                 }
             }
-        } catch (java.sql.SQLException e) {
+        } catch (SQLException e) {
             System.err.println("DB-Fehler: " + e.getMessage());
         }
     }
-
 }

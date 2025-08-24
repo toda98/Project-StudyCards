@@ -142,4 +142,36 @@ public class DataRepository {
             return list;
         }
     }
+
+    /**
+     * Convenience wrapper to load subject-specific skills for a field of study.
+     * Opens, commits, and closes its own connection.
+     *
+     * @param fieldId field_of_study_id
+     * @return list of subject-specific skills
+     * @throws SQLException on database errors
+     */
+    public List<Skill> loadSubjectSpecificSkillsForFieldOfStudy(String fieldId) throws SQLException {
+        try (Connection c = db.getConnection()) {
+            List<Skill> list = skillStorage.loadSubjectSpecificSkillsForFieldOfStudy(c, fieldId);
+            c.commit();
+            return list;
+        }
+    }
+
+    /**
+     * Convenience wrapper to load interdisciplinary plus subject-specific skills for a field.
+     * Opens, commits, and closes its own connection.
+     *
+     * @param fieldId field_of_study_id
+     * @return relevant skills for the field (interdisciplinary + subject-specific)
+     * @throws SQLException on database errors
+     */
+    public List<Skill> loadSkillsForFieldOfStudyIncludingInterdisciplinary(String fieldId) throws SQLException {
+        try (Connection c = db.getConnection()) {
+            List<Skill> list = skillStorage.loadSkillsForFieldOfStudyIncludingInterdisciplinary(c, fieldId);
+            c.commit();
+            return list;
+        }
+    }
 }

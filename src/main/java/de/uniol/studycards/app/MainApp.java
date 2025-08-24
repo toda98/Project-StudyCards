@@ -27,14 +27,16 @@ public class MainApp {
         DataRepository repo = new DataRepository(dbm);
         GameService gameService = new GameService(repo);
 
-        //ConsoleTestMethods.methodChooseFieldOfStudy(gameService);
+        ConsoleTestMethods.methodChooseFieldOfStudy(gameService);
+
         ConsoleTestMethods.methodRateCharacteristics(gameService, dummy);
         ConsoleTestMethods.methodApplyTraitStarsToPlayer(gameService, dummy);
-        ConsoleTestMethods.methodPreviewDeltasGrouped(gameService, dummy);
+        ConsoleTestMethods.methodPreviewSkillsGrouped(gameService, dummy);
 
         //ConsoleTestMethods.methodAllPlayerCards(gameService);
         //ConsoleTestMethods.methodBuiildDeck(gameService);
-        //ConsoleTestMethods.methodTestChoiceGroup(gameService);
+
         //ConsoleTestMethods.methodDebugChoiceGroups(gameService);
+        //ConsoleTestMethods.methodTestChoiceGroup(gameService);
     }
 }
