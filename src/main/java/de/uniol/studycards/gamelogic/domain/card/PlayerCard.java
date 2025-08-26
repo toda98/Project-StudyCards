@@ -5,6 +5,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * Concrete card type playable by the user.
+ * Holds energy cost, immediate effects, optional choice groups,
+ * pre-play conditions, delayed effects, and event triggers.
+ * Returned lists are unmodifiable views.
+ */
 public class PlayerCard extends Card {
     private int energyConsumption;
     private Effect[] cardEffect;

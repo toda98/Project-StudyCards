@@ -1,5 +1,6 @@
 package de.uniol.studycards.datastorage.storage;
 
+import de.uniol.studycards.gamelogic.common.OperatorType;
 import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.effect.*;
@@ -8,7 +9,23 @@ import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import java.sql.*;
 import java.util.*;
 
+/**
+ * Read-only storage for card data. Loads base card rows and attaches effects
+ * and choice groups from mapping tables. The provided {@link Connection} is used
+ * as-is; transaction boundaries (commit/rollback) are the caller's responsibility.
+ */
 public class CardStorage {
+
+    /**
+     * Loads basic player-card metadata (id, name, description, phase, energy).
+     * Filters {@code card_type = 'PLAYERCARD'} and orders by {@code card_id}.
+     * <p><em>Note:</em> A DB value of {@code BOTH} is mapped to
+     * {@code [LECTURE, EXAM]}; {@code energy_cost} NULL is treated as 0.</p>
+     *
+     * @param connection open JDBC connection (not closed here)
+     * @return list of basic {@link PlayerCard} instances
+     * @throws SQLException if the query fails
+     */
     public List<PlayerCard> loadPlayerCardsBasic(Connection connection) throws SQLException {
         String sql = """
             SELECT card_id, name, description, card_phase, energy_cost
@@ -43,8 +60,15 @@ public class CardStorage {
         return result;
     }
 
+    /** Builds a comma-separated {@code ?}-placeholder list for IN-clauses. */
     private static String placeholders(int n) { return String.join(",", Collections.nCopies(n, "?")); }
 
+    /**
+     * Loads {@link Effect} rows by ID and returns them keyed by effect_id.
+     * Returns an empty map if {@code effectIds} is null/empty.
+     *
+     * @throws SQLException if the query fails
+     */
     private Map<String, Effect> loadEffectsByIds(Connection c, List<String> effectIds) throws SQLException {
         if (effectIds == null || effectIds.isEmpty()) return Collections.emptyMap();
 
@@ -81,6 +105,14 @@ public class CardStorage {
         return map;
     }
 
+    /**
+     * Loads effects for the given cards and attaches them in sequence order.
+     * Uses {@code card_effect_map} joined with {@code effect}. Missing targets are ignored.
+     *
+     * @param connection open JDBC connection (not closed here)
+     * @param playerCards cards to enrich; must be non-null
+     * @throws SQLException if the query fails
+     */
     public void loadAndAttachEffects(Connection connection, List<PlayerCard> playerCards) throws SQLException {
         if (playerCards.isEmpty()) return;
 
@@ -134,6 +166,14 @@ public class CardStorage {
         }
     }
 
+    /**
+     * Loads choice groups and options for the given cards and attaches them.
+     * Effects referenced by options are resolved via {@link #loadEffectsByIds(Connection, List)}.
+     *
+     * @param connection open JDBC connection (not closed here)
+     * @param playerCards cards to enrich; must be non-null
+     * @throws SQLException if any query fails
+     */
     public void loadAndAttachChoiceGroups(Connection connection, List<PlayerCard> playerCards) throws SQLException {
         if (playerCards.isEmpty()) return;
 
@@ -218,6 +258,7 @@ public class CardStorage {
 
     }
 
+    /** Internal row holder for choice options. */
     private static class ChoiceRow {
         final String optionId;
         final String groupId;
@@ -232,7 +273,11 @@ public class CardStorage {
         }
     }
 
-
+    /**
+     * Maps DB operator strings to {@link OperatorType}.
+     *
+     * @throws IllegalArgumentException if the operator string is unknown
+     */
     private static OperatorType mapOperator(String dbOperator) {
         if ("ADDITION".equals(dbOperator)) return OperatorType.ADDITION;
         if ("SUBTRACTION".equals(dbOperator)) return OperatorType.SUBTRACTION;

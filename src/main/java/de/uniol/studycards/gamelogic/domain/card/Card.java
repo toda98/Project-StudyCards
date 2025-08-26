@@ -1,5 +1,10 @@
 package de.uniol.studycards.gamelogic.domain.card;
 
+/**
+ * Base type for cards, holding common metadata:
+ * identifier, display name, description, and applicable phases.
+ * Intended to be extended by concrete card types.
+ */
 abstract class Card {
     private String cardID;
     private String cardName;
