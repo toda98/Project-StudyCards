@@ -1,7 +1,7 @@
 package de.uniol.studycards.gamelogic.domain.characteristic;
 
 import de.uniol.studycards.gamelogic.common.Clamp;
-import de.uniol.studycards.gamelogic.domain.effect.OperatorType;
+import de.uniol.studycards.gamelogic.common.OperatorType;
 
 /**
  * Mapping from a characteristic to a skill bonus.

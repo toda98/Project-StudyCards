@@ -1,4 +1,4 @@
-package de.uniol.studycards.gamelogic.domain.effect;
+package de.uniol.studycards.gamelogic.common;
 
 public enum OperatorType {
     ADDITION,

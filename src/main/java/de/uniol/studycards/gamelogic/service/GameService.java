@@ -190,13 +190,13 @@ public class GameService implements InterfaceGameService {
      */
     public Map<String,Integer> finalizeCharacteristicsAndApply(String playerId, Player player) throws SQLException {
         Map<String,Integer> deltas = previewSkillDeltas(playerId);
-        for (var e : deltas.entrySet()) {
+        for (Map.Entry<String,Integer> e : deltas.entrySet()) {
             player.addSkillPoints(e.getKey(), e.getValue());
         }
         return deltas;
     }
 
-    /** Ensures trait→skill bonuses are loaded into memory (lazy load). */
+    /** Ensures trait→skill bonuses are loaded into memory. */
     private void ensureBonusesLoaded() throws SQLException {
         if (bonusByCharTrait == null) bonusByCharTrait = repo.loadAllCharTraitSkillBonuses();
     }
@@ -217,7 +217,7 @@ public class GameService implements InterfaceGameService {
         Map<String,Integer> deltas = new HashMap<>();
         Map<String,Integer> ratings = characteristicStarsCache.getOrDefault(playerId, Map.of());
 
-        for (var e : ratings.entrySet()) {
+        for (Map.Entry<String,Integer> e : ratings.entrySet()) {
             String traitId = e.getKey();
             int stars = e.getValue();
             if (stars <= 0) continue; // 0 = nicht gewählt
@@ -256,7 +256,7 @@ public class GameService implements InterfaceGameService {
         for (Skill s : all) byId.put(s.getSkillId(), s);
 
         Map<SkillType, List<SkillPreview>> grouped = new EnumMap<>(SkillType.class);
-        for (var e : deltas.entrySet()) {
+        for (Map.Entry<String,Integer> e : deltas.entrySet()) {
             Skill s = byId.get(e.getKey());
             if (s == null) continue;
             grouped.computeIfAbsent(s.getType(), k -> new ArrayList<>())
@@ -359,6 +359,26 @@ public class GameService implements InterfaceGameService {
     public List<Skill> getSkillsForPlayer(Player p) throws SQLException {
         if (p == null || p.getFieldOfStudy() == null) return getAllSkills(); // Fallback
         return getSkillsForFieldOfStudyIncludingInterdisciplinary(p.getFieldOfStudy().getFieldOfStudyId());
+    }
+
+    /**
+     * Returns the cached skill–bonus mappings for the given characteristic.
+     * <p>
+     * Ensures the bonus mapping cache is initialized from the database on first use.
+     * The returned list is <em>unmodifiable</em>; attempts to modify it will throw
+     * {@link java.lang.UnsupportedOperationException}.
+     * </p>
+     *
+     * @param characteristicId the characteristic identifier (e.g. {@code character_trait_id});
+     *                         if {@code null} or unknown, an empty list is returned
+     * @return an unmodifiable list of {@link CharTraitSkillBonus}; never {@code null}
+     * @throws SQLException if loading the bonus mappings from the database fails
+     * @see CharTraitSkillBonus
+     */
+    public List<CharTraitSkillBonus> getBonusesForCharacteristic(String characteristicId) throws SQLException {
+        ensureBonusesLoaded();
+        List<CharTraitSkillBonus> list = bonusByCharTrait.getOrDefault(characteristicId, List.of());
+        return List.copyOf(list);
     }
 
 }

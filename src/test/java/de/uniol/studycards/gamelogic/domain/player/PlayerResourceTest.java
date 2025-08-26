@@ -1,6 +1,6 @@
 package de.uniol.studycards.gamelogic.domain.player;
 
-import de.uniol.studycards.gamelogic.domain.effect.OperatorType;
+import de.uniol.studycards.gamelogic.common.OperatorType;
 import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import org.junit.jupiter.api.Test;

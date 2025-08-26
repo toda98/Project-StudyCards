@@ -1,7 +1,9 @@
 package de.uniol.studycards.app;
 
 import de.uniol.studycards.gamelogic.GameContext;
+import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
+import de.uniol.studycards.gamelogic.common.OperatorType;
 import de.uniol.studycards.gamelogic.domain.skill.Skill;
 import de.uniol.studycards.gamelogic.domain.skill.SkillType;
 import de.uniol.studycards.gamelogic.service.GameService;
@@ -24,7 +26,7 @@ public class ConsoleTestMethods {
     private static String SELECTED_FIELD_ID = null;
 
     // Ein gemeinsamer Scanner für alle Methoden. NIEMALS schließen.
-    private static final java.util.Scanner IN = new java.util.Scanner(System.in);
+    private static final Scanner IN = new Scanner(System.in);
 
     private static String prompt(String message) {
         System.out.print(message);
@@ -57,20 +59,22 @@ public class ConsoleTestMethods {
         for (PlayerCard pc : allCards) {
             int choiceGroupCount = (pc.getChoiceGroups() == null ? 0 : pc.getChoiceGroups().size());
             int choiceOptionCount = 0;
+
             if (pc.getChoiceGroups() != null) {
-                for (var g : pc.getChoiceGroups()) {
-                    if (g != null && g.getOptions() != null) {
+                for (EffectChoiceGroup g : pc.getChoiceGroups()) {
+
                         choiceOptionCount += g.getOptions().size();
-                    }
+
                 }
             }
+
             int delayedCount = (pc.getDelayedEffects() == null ? 0 : pc.getDelayedEffects().size());
             int triggerCount = (pc.getEventTriggers() == null ? 0 : pc.getEventTriggers().size());
             int conditionCount = (pc.getConditions() == null ? 0 : pc.getConditions().size());
 
             System.out.println(
                     pc.getCardId() + " | " + pc.getCardName()
-                            + " | phase=" + java.util.Arrays.toString(pc.getCardPhaseType())
+                            + " | phase=" + Arrays.toString(pc.getCardPhaseType())
                             + " | energy=" + pc.getEnergyConsumption()
                             + " | effects=" + (pc.getCardEffect() == null ? 0 : pc.getCardEffect().length)
                             + " | choiceGroups=" + choiceGroupCount
@@ -79,6 +83,7 @@ public class ConsoleTestMethods {
                             + " | eventTriggers=" + triggerCount
             );
         }
+        System.out.println("\n========================================================================================================\n");
     }
 
     public static void methodBuiildDeck(GameService gameService) {
@@ -89,11 +94,12 @@ public class ConsoleTestMethods {
         List<PlayerCard> hand = deck.drawHand();
         System.out.println("Gezogene Handkarten:");
         hand.forEach(c -> System.out.println(" - " + c.getCardName()));
+        System.out.println("\n========================================================================================================\n");
     }
 
     public static void methodTestChoiceGroup(GameService gameService) {
-        var all = gameService.getAllPlayerCards();
-        var card = all.stream().filter(c -> "C_BOTH_002".equals(c.getCardId())).findFirst().orElse(null);
+        List<PlayerCard> all = gameService.getAllPlayerCards();
+        PlayerCard card = all.stream().filter(c -> "C_BOTH_002".equals(c.getCardId())).findFirst().orElse(null);
         if (card == null) {
             System.out.println("Testcard C_BOTH_002 not found.");
             return;
@@ -103,12 +109,14 @@ public class ConsoleTestMethods {
         ResourcePlayer energy = new ResourcePlayer(ResourceType.ENERGY, 10, 0);
         ResourcePlayer stress = new ResourcePlayer(ResourceType.STRESS, 100, 0);
         Player player = new Player(energy, stress);
+
+        // used currentTime for random distribution
         GameContext ctx = new GameContext(player, System.currentTimeMillis());
 
         int energyHits = 0;
         int stressHits = 0;
 
-        for (int i = 0; i < 1000; i++) {
+        for (int i = 0; i < 5; i++) {
             int eBefore = player.get(ResourceType.ENERGY).getCurrent();
             int sBefore = player.get(ResourceType.STRESS).getCurrent();
 
@@ -124,12 +132,13 @@ public class ConsoleTestMethods {
             player.get(ResourceType.STRESS).setCurrent(0);
         }
 
-        System.out.println("Ergebnis über 1000 Versuche: ENERGY +1 = " + energyHits + " | STRESS +1 = " + stressHits);
+        System.out.println("Ergebnis über 5 Versuche: ENERGY +1 = " + energyHits + " | STRESS +1 = " + stressHits);
+        System.out.println("\n========================================================================================================\n");
     }
 
     public static void methodDebugChoiceGroups(GameService gameService) {
-        var all = gameService.getAllPlayerCards();
-        var card = all.stream()
+        List<PlayerCard> all = gameService.getAllPlayerCards();
+        PlayerCard card = all.stream()
                 .filter(c -> "C_BOTH_002".equals(c.getCardId()))
                 .findFirst()
                 .orElse(null);
@@ -151,6 +160,7 @@ public class ConsoleTestMethods {
                         " " + opt.getEffect().getEffectValue());
             }
         }
+        System.out.println("\n========================================================================================================");
     }
 
     public static void methodChooseFieldOfStudy(GameService gameService) {
@@ -180,6 +190,8 @@ public class ConsoleTestMethods {
         } else {
             System.out.println("Ungültige ID.");
         }
+
+        System.out.println("\n========================================================================================================\n");
     }
 
     public static void methodRateCharacteristics(GameService gameService, String playerId) {
@@ -197,7 +209,7 @@ public class ConsoleTestMethods {
                 gameService.setCharacteristicStarsInCache(playerId, t.getCharacteristicId(), stars);
             }
 
-            System.out.println("Auswahl gespeichert (Cache): " + gameService.getCharacteristicStarsForPlayer(playerId));
+            System.out.println("\nAuswahl gespeichert (Cache): " + gameService.getCharacteristicStarsForPlayer(playerId));
 
             Map<String,Integer> preview = gameService.previewSkillDeltas(playerId);
             if (preview.isEmpty()) {
@@ -211,6 +223,7 @@ public class ConsoleTestMethods {
         } catch (SQLException e) {
             System.err.println("DB-Fehler: " + e.getMessage());
         }
+        System.out.println("\n========================================================================================================");
     }
 
     public static void methodApplyTraitStarsToPlayer(GameService gameService, String playerId) {
@@ -245,7 +258,7 @@ public class ConsoleTestMethods {
                 System.out.println(" (keine)");
             } else {
                 for (Map.Entry<String,Integer> e : applied.entrySet()) {
-                    var s = player.getSkillById(e.getKey());
+                    Skill s = player.getSkillById(e.getKey());
                     String name = (s != null ? s.getSkillName() : e.getKey());
                     System.out.println(" - " + name + " (" + e.getKey() + "): "
                             + (e.getValue() >= 0 ? "+" : "") + e.getValue()
@@ -255,6 +268,7 @@ public class ConsoleTestMethods {
         } catch (SQLException e) {
             System.err.println("DB-Fehler: " + e.getMessage());
         }
+        System.out.println("\n========================================================================================================");
     }
 
     private static List<Skill> ensureSkillsForDeltas(GameService gameService,
@@ -262,15 +276,15 @@ public class ConsoleTestMethods {
                                                      Map<String,Integer> deltas) throws SQLException {
         if (deltas == null || deltas.isEmpty()) return base;
 
-        Map<String, Skill> baseById = new java.util.HashMap<>();
+        Map<String, Skill> baseById = new HashMap<>();
         for (Skill s : base) baseById.put(s.getSkillId(), s);
 
         // Einmal alle Skills laden und als Lookup nutzen
         List<Skill> all = gameService.getAllSkills();
-        Map<String, Skill> allById = new java.util.HashMap<>();
+        Map<String, Skill> allById = new HashMap<>();
         for (Skill s : all) allById.put(s.getSkillId(), s);
 
-        List<Skill> expanded = new java.util.ArrayList<>(base);
+        List<Skill> expanded = new ArrayList<>(base);
         for (String skillId : deltas.keySet()) {
             if (!baseById.containsKey(skillId)) {
                 Skill s = allById.get(skillId);
@@ -321,5 +335,91 @@ public class ConsoleTestMethods {
         } catch (SQLException e) {
             System.err.println("DB-Fehler: " + e.getMessage());
         }
+        System.out.println("\n========================================================================================================");
+    }
+
+    public static void methodShowTraitSkillInfluences(GameService gameService) {
+        try {
+            // 1) Eigenschaften laden
+            List<Characteristic> traits = gameService.getAllCharacteristics();
+            if (traits.isEmpty()) {
+                System.out.println("Keine Charaktereigenschaften gefunden.");
+                return;
+            }
+
+            // 2) Skill-Namen + optionaler Studiengangsfilter vorbereiten (allowedSkillIds effektiv final!)
+            final List<Skill> skillsForNames;
+            final Set<String> allowedSkillIds;
+
+            if (SELECTED_FIELD_ID != null && !SELECTED_FIELD_ID.isBlank()) {
+                skillsForNames = gameService.getSkillsForFieldOfStudyIncludingInterdisciplinary(SELECTED_FIELD_ID);
+                Set<String> tmp = new HashSet<>();
+                for (Skill s : skillsForNames) tmp.add(s.getSkillId());
+                allowedSkillIds = Collections.unmodifiableSet(tmp);
+
+                System.out.println("Filter aktiv: Studiengang = " + SELECTED_FIELD_ID
+                        + " (" + skillsForNames.size() + " relevante Skills)");
+            } else {
+                skillsForNames = gameService.getAllSkills();
+                allowedSkillIds = null;
+                System.out.println("Kein Studiengang-Filter aktiv (zeige alle Skills).");
+            }
+
+            Map<String, Skill> skillById = new HashMap<>();
+            for (Skill s : skillsForNames) skillById.put(s.getSkillId(), s);
+
+            System.out.println("\n=== Einfluss der Charaktereigenschaften auf Skills (aus Mapping) ===");
+
+            // 3) Pro Eigenschaft die Regeln ausgeben
+            for (Characteristic t : traits) {
+                // IMMER mutable Kopie erzeugen, bevor wir filtern/sortieren:
+                List<CharTraitSkillBonus> rules =
+                        new ArrayList<>(gameService.getBonusesForCharacteristic(t.getCharacteristicId()));
+
+                // Optional: auf Studiengangs-relevante Skill-IDs filtern
+                if (allowedSkillIds != null && !rules.isEmpty()) {
+                    rules.removeIf(r -> !allowedSkillIds.contains(r.skillId));
+                }
+
+                System.out.println("\n" + t.getCharacteristicName() + " (" + t.getCharacteristicId() + "):");
+                if (rules.isEmpty()) {
+                    System.out.println("  (keine Zuordnung" + (allowedSkillIds != null ? " im aktuellen Filter" : "") + ")");
+                    continue;
+                }
+
+                // Sortierung nach Skillname (Fallback: ID)
+                rules.sort((a, b) -> {
+                    Skill sa = skillById.get(a.skillId);
+                    Skill sb = skillById.get(b.skillId);
+                    String na = (sa != null ? sa.getSkillName() : a.skillId);
+                    String nb = (sb != null ? sb.getSkillName() : b.skillId);
+                    return na.compareToIgnoreCase(nb);
+                });
+
+                for (CharTraitSkillBonus r : rules) {
+                    Skill sk = skillById.get(r.skillId);
+                    String skName = (sk != null ? sk.getSkillName() : r.skillId);
+
+                    int min = r.valueMin;
+                    int max = (r.valueMax != null ? r.valueMax : 3);
+                    int per = r.perStar();
+
+                    int oneStar = r.clamp(1);
+                    int sample = oneStar * per;
+                    if (r.operator == OperatorType.SUBTRACTION) {
+                        sample = -sample;
+                    }
+                    boolean ignored = (r.operator == OperatorType.MULTIPLICATION
+                            || r.operator == OperatorType.DIVISION);
+
+                    System.out.printf("  - %-28s (%s): op=%s, stars[%d..%d], perStar=%d, sample@1★=%+d%s%n",
+                            skName, r.skillId, r.operator.name(), min, max, per, sample,
+                            ignored ? "  [Hinweis: Mult/Div wird aktuell nicht angewendet]" : "");
+                }
+            }
+        } catch (java.sql.SQLException ex) {
+            System.err.println("DB-Fehler: " + ex.getMessage());
+        }
+        System.out.println("\n========================================================================================================");
     }
 }

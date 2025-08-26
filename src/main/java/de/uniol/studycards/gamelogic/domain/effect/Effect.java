@@ -1,5 +1,6 @@
 package de.uniol.studycards.gamelogic.domain.effect;
 
+import de.uniol.studycards.gamelogic.common.OperatorType;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 

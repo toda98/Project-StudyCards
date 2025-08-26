@@ -2,7 +2,7 @@ package de.uniol.studycards.datastorage.storage;
 
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
-import de.uniol.studycards.gamelogic.domain.effect.OperatorType;
+import de.uniol.studycards.gamelogic.common.OperatorType;
 
 import java.sql.*;
 import java.util.*;
