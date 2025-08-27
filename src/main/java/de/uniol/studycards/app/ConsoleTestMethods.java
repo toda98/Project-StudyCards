@@ -1,5 +1,6 @@
 package de.uniol.studycards.app;
 
+import de.uniol.studycards.datastorage.storage.CurriculumStorage;
 import de.uniol.studycards.gamelogic.GameContext;
 import de.uniol.studycards.gamelogic.common.GameParameters;
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
@@ -99,7 +100,7 @@ public class ConsoleTestMethods {
     }
 
     public static void methodCreatePlayerWithParams(GameService gameService) {
-        var p = gameService.createDefaultPlayerFromParams();
+        Player p = gameService.createDefaultPlayerFromParams();
         System.out.println("Player init gemäß GameParameters:");
         System.out.println("  ENERGY: current = " + p.get(ResourceType.ENERGY).getCurrent()
                 + " / max = " + p.get(ResourceType.ENERGY).getMax());
@@ -153,8 +154,8 @@ public class ConsoleTestMethods {
     }
 
     public static void methodDebugDeckPool(GameService gameService) {
-        var params = gameService.getGameParameters();
-        var pool = gameService.getAllPlayerCards().stream()
+        GameParameters params = gameService.getGameParameters();
+        List<PlayerCard> pool = gameService.getAllPlayerCards().stream()
                 .filter(c -> Arrays.asList(c.getCardPhaseType()).contains(CardPhaseType.LECTURE))
                 .toList();
 
@@ -491,5 +492,233 @@ public class ConsoleTestMethods {
             System.err.println("DB-Fehler: " + ex.getMessage());
         }
         System.out.println("\n========================================================================================================");
+    }
+
+    public static void methodShowModulesByCurriculumType(GameService gameService) {
+        if (SELECTED_FIELD_ID == null || SELECTED_FIELD_ID.isBlank()) {
+            System.out.println("Kein Studiengang gewählt. Bitte zuerst methodChooseFieldOfStudy(gameService) ausführen.");
+            System.out.println("\n========================================================================================================\n");
+            return;
+        }
+
+        try {
+            List<CurriculumStorage.TypeAreaModuleRow> rows = gameService.getTypeAreaModulesOrdered(SELECTED_FIELD_ID);
+            if (rows.isEmpty()) {
+                System.out.println("Keine Module/Areas gefunden.");
+                System.out.println("\n========================================================================================================\n");
+                return;
+            }
+
+            // === Gruppieren in Einfügereihenfolge (ROWID) ===
+            class Mod { String id; String name; int cp; Mod(String i, String n, int c){id=i;name=n;cp=c;} }
+            class AreaGroup {
+                String id, name;
+                int req; Integer minReq, maxReq;
+                List<Mod> mods = new ArrayList<>();
+                AreaGroup(String id, String name, int req, Integer min, Integer max) {
+                    this.id=id; this.name=name; this.req=req; this.minReq=min; this.maxReq=max;
+                }
+            }
+            class TypeGroup {
+                String id, name;
+                LinkedHashMap<String, AreaGroup> areas = new LinkedHashMap<>();
+            }
+
+            LinkedHashMap<String, TypeGroup> types = new LinkedHashMap<>();
+            for (CurriculumStorage.TypeAreaModuleRow r : rows) {
+                TypeGroup tg = types.computeIfAbsent(r.curriculumTypeId, k -> {
+                    TypeGroup t = new TypeGroup();
+                    t.id = r.curriculumTypeId;
+                    t.name = r.curriculumTypeName;
+                    return t;
+                });
+                AreaGroup ag = tg.areas.computeIfAbsent(r.areaId, k -> new AreaGroup(
+                        r.areaId, r.areaName, r.areaRequiredCredits, r.areaMinRequired, r.areaMaxRequired
+                ));
+                if (r.moduleId != null) {
+                    ag.mods.add(new Mod(r.moduleId, r.moduleName != null ? r.moduleName : "-", r.moduleCredits != null ? r.moduleCredits : 0));
+                }
+            }
+
+            System.out.println("=== Module nach Curriculum-Type & Area für " + SELECTED_FIELD_ID + " ===");
+
+            for (TypeGroup tg : types.values()) {
+                boolean splitPerArea = "CT_AM".equals(tg.id) || "CT_SM".equals(tg.id);
+
+                if (splitPerArea) {
+                    // Eigene Tabelle je Area (CT_AM / CT_SM)
+                    for (AreaGroup ag : tg.areas.values()) {
+                        int moduleCount = ag.mods.size();
+                        int sumCp = ag.mods.stream().mapToInt(m -> m.cp).sum();
+                        String reqText = formatRequiredText(ag.req, ag.minReq, ag.maxReq);
+
+                        // Headerblock
+                        System.out.printf("\n[%s] %s  –  [%s] %s  (%d Module, Σ KP = %d, benötigter KP = %s)\n",
+                                tg.id, tg.name, ag.id, ag.name, moduleCount, sumCp, reqText);
+
+                        // Tabelle je Area
+                        String[] headers = { "module_id", "credits", "module_name" };
+                        boolean[] align  = { false,        true,      false        };
+                        List<String[]> data = new ArrayList<>();
+
+                        for (Mod m : ag.mods) {
+                            data.add(new String[] { m.id, String.valueOf(m.cp), m.name });
+                        }
+
+                        if (data.isEmpty()) {
+                            System.out.println("(keine Module)");
+                        } else {
+                            printTable(headers, data, align);
+                        }
+                    }
+
+                } else {
+                    // ---- Ein Block pro Typ (wie bisher), 'benötigter KP' typweit korrekt (fixed oder min–max) ----
+                    int moduleCount = tg.areas.values().stream().mapToInt(a -> a.mods.size()).sum();
+                    int sumCp = tg.areas.values().stream().flatMap(a -> a.mods.stream()).mapToInt(m -> m.cp).sum();
+
+                    int fixedSum = tg.areas.values().stream().mapToInt(a -> a.req).sum();
+                    Integer minSum = tg.areas.values().stream().map(a -> a.minReq).allMatch(Objects::isNull) ? null
+                            : tg.areas.values().stream().map(a -> a.minReq != null ? a.minReq : 0).reduce(0, Integer::sum);
+                    Integer maxSum = tg.areas.values().stream().map(a -> a.maxReq).allMatch(Objects::isNull) ? null
+                            : tg.areas.values().stream().map(a -> a.maxReq != null ? a.maxReq : 0).reduce(0, Integer::sum);
+                    String reqText = (fixedSum > 0) ? String.valueOf(fixedSum)
+                            : (minSum != null && maxSum != null ? (minSum + "–" + maxSum) : "0");
+
+                    System.out.printf("\n[%s] %s  (%d Module, Σ KP = %d, benötigter KP = %s)\n",
+                            tg.id, tg.name, moduleCount, sumCp, reqText);
+
+                    String[] headers = { "area_id", "area_name", "module_id", "credits", "module_name" };
+                    boolean[] align  = { false,     false,       false,       true,      false         };
+                    List<String[]> data = new ArrayList<>();
+
+                    for (AreaGroup ag : tg.areas.values()) {
+                        if (ag.mods.isEmpty()) {
+                            data.add(new String[] { ag.id, ag.name, "-", "0", "-" });
+                        } else {
+                            for (Mod m : ag.mods) {
+                                data.add(new String[] { ag.id, ag.name, m.id, String.valueOf(m.cp), m.name });
+                            }
+                        }
+                    }
+                    printTable(headers, data, align);
+                }
+            }
+
+        } catch (Exception e) {
+            System.err.println("DB-Fehler: " + e.getMessage());
+        }
+        System.out.println("\n========================================================================================================\n");
+    }
+
+    public static void methodShowCurriculumTypeCreditRequirements(GameService gameService) {
+        if (SELECTED_FIELD_ID == null || SELECTED_FIELD_ID.isBlank()) {
+            System.out.println("Kein Studiengang gewählt. Bitte zuerst methodChooseFieldOfStudy(gameService) ausführen.");
+            System.out.println("\n========================================================================================================\n");
+            return;
+        }
+
+        try {
+            List<CurriculumStorage.AreaRequirementRow> reqs = gameService.getCreditRequirementsByArea(SELECTED_FIELD_ID);
+            if (reqs.isEmpty()) {
+                System.out.println("Keine Anforderungen gefunden.");
+                System.out.println("\n========================================================================================================\n");
+                return;
+            }
+
+            System.out.println("=== Kreditpunkt-Anforderungen nach Area für " + SELECTED_FIELD_ID + " ===");
+
+            String[] headers = { "curriculum_type", "area_id", "area_name", "required", "min", "max" };
+            boolean[] align  = { false,             false,     false,       true,       true,  true  };
+
+            List<String[]> rows = new ArrayList<>();
+            for (CurriculumStorage.AreaRequirementRow r : reqs) {
+                rows.add(new String[] {
+                        r.curriculumTypeId,
+                        r.areaId,
+                        r.areaName,
+                        String.valueOf(r.requiredCredits),
+                        r.minRequired != null ? r.minRequired.toString() : null,
+                        r.maxRequired != null ? r.maxRequired.toString() : null
+                });
+            }
+
+            printTable(headers, rows, align);
+        } catch (Exception e) {
+            System.err.println("Fehler: " + e.getMessage());
+        }
+        System.out.println("\n========================================================================================================\n");
+    }
+
+    public static void methodShowCurriculumOverview(GameService gameService) {
+        methodShowCurriculumTypeCreditRequirements(gameService);
+        methodShowModulesByCurriculumType(gameService);
+    }
+
+    private static String formatRequiredText(int required, Integer min, Integer max) {
+        if (required > 0) return String.valueOf(required);
+        if (min != null && max != null) return min + "–" + max;
+        if (min != null) return String.valueOf(min);
+        if (max != null) return String.valueOf(max);
+        return "0";
+    }
+
+
+    // === Generic table printer ====================================================
+    /**
+     * Prints a table with dynamic column widths.
+     *
+     * @param headers    column names
+     * @param rows       Lines; each line is a list/array of strings (null -> “-”)
+     * @param rightAlign true = right-aligned for the column; false = left-aligned
+     */
+    private static void printTable(String[] headers, List<String[]> rows, boolean[] rightAlign) {
+        // Nulls zu "-" normalisieren und gleichzeitig Max-Breiten bestimmen
+        int cols = headers.length;
+        int[] widths = new int[cols];
+        for (int c = 0; c < cols; c++) widths[c] = headers[c].length();
+
+        List<String[]> norm = new ArrayList<>(rows.size());
+        for (String[] r : rows) {
+            String[] n = new String[cols];
+            for (int c = 0; c < cols; c++) {
+                String cell = (c < r.length && r[c] != null) ? r[c] : "-";
+                n[c] = cell;
+                widths[c] = Math.max(widths[c], cell.length());
+            }
+            norm.add(n);
+        }
+
+        // Formatstrings bauen (links oder rechts)
+        StringBuilder fmtHeader = new StringBuilder();
+        StringBuilder fmtRow    = new StringBuilder();
+        StringBuilder sep       = new StringBuilder();
+
+        for (int c = 0; c < cols; c++) {
+            if (c > 0) { fmtHeader.append(" | "); fmtRow.append(" | "); sep.append("-+-"); }
+            // Header immer linksbündig
+            fmtHeader.append("%-").append(widths[c]).append('s');
+            // Zeile: je nach Ausrichtung
+            fmtRow.append(rightAlign != null && rightAlign[c] ? "%" : "%-")
+                    .append(widths[c]).append('s');
+            // Separator
+            sep.append(repeat('-', widths[c]));
+        }
+        String headerLine = String.format(fmtHeader.toString(), (Object[]) headers);
+        System.out.println(headerLine);
+        System.out.println(sep);
+
+        // Zeilen drucken
+        String rowFmt = fmtRow.append("%n").toString();
+        for (String[] r : norm) {
+            System.out.printf(rowFmt, (Object[]) r);
+        }
+    }
+
+    private static String repeat(char ch, int n) {
+        if (n <= 0) return "";
+        char[] arr = new char[n];
+        java.util.Arrays.fill(arr, ch);
+        return new String(arr);
     }
 }

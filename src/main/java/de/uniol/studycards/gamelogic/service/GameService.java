@@ -1,6 +1,7 @@
 package de.uniol.studycards.gamelogic.service;
 
 import de.uniol.studycards.datastorage.DataRepository;
+import de.uniol.studycards.datastorage.storage.CurriculumStorage;
 import de.uniol.studycards.gamelogic.GameContext;
 import de.uniol.studycards.gamelogic.InterfaceGameService;
 import de.uniol.studycards.gamelogic.cache.CardCache;
@@ -44,6 +45,7 @@ public class GameService implements InterfaceGameService {
     private CharacteristicService charService;
     private final Map<String, Map<String,Integer>> characteristicStarsCache = new HashMap<>();
     private Map<String, List<CharTraitSkillBonus>> bonusByCharTrait;
+    private ModuleService moduleService;
 
     /**
      * Creates the service and initializes in-memory caches from the repository.
@@ -168,12 +170,18 @@ public class GameService implements InterfaceGameService {
     // Only for now, because module logic with learn progress is not implemented
     private void applyIfPlayerEffect(Effect eff, GameContext ctx) {
         if (eff == null) return;
-        ResourceType rt = eff.getAffectedResourceType();
-        if (rt == ResourceType.ENERGY || rt == ResourceType.STRESS) {
-            eff.applyEffect(ctx.getPlayer());
-        } else {
-            System.out.println("[Info] Skipping non-player resource effect: " + rt
-                    + " (card effect deferred until module system exists)");
+        switch (eff.getAffectedResourceType()) {
+            case ENERGY, STRESS -> eff.applyEffect(ctx.getPlayer());
+            case LEARN_PROGRESS -> {
+                String mid = ctx.getActiveModuleId();
+                if (mid != null) {
+                    int pts = eff.getEffectValue();
+                    moduleService.applyLearning(/*playerId*/ "dummy", mid, pts);
+                } else {
+                    System.out.println("[Info] LEARN_PROGRESS ohne aktives Modul ignoriert.");
+                }
+            }
+            default -> System.out.println("[Info] Skipping non-player resource effect: " + eff.getAffectedResourceType());
         }
     }
 
@@ -399,5 +407,11 @@ public class GameService implements InterfaceGameService {
         return List.copyOf(list);
     }
 
+    public List<CurriculumStorage.AreaRequirementRow> getCreditRequirementsByArea(String fieldId) throws SQLException {
+        return repo.loadCreditRequirementsByArea(fieldId);
+    }
 
+    public List<CurriculumStorage.TypeAreaModuleRow> getTypeAreaModulesOrdered(String fieldId) throws java.sql.SQLException {
+        return repo.loadTypeAreaModulesOrdered(fieldId);
+    }
 }

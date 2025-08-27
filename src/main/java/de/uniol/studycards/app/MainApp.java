@@ -27,24 +27,28 @@ public class MainApp {
         DataRepository repo = new DataRepository(dbm);
         GameService gameService = new GameService(repo);
 
-        //ConsoleTestMethods.methodShowGameParameters(gameService);
-        //ConsoleTestMethods.methodBuildDeckWithParams(gameService);
-        //ConsoleTestMethods.methodCreatePlayerWithParams(gameService);
-        ConsoleTestMethods.methodDebugDeckPool(gameService);
+//        ConsoleTestMethods.methodShowGameParameters(gameService);
+//        ConsoleTestMethods.methodBuildDeckWithParams(gameService);
+//        ConsoleTestMethods.methodCreatePlayerWithParams(gameService);
+//        ConsoleTestMethods.methodDebugDeckPool(gameService);
 
 
-        //ConsoleTestMethods.methodChooseFieldOfStudy(gameService);
+//        ConsoleTestMethods.methodChooseFieldOfStudy(gameService);
 
-        //ConsoleTestMethods.methodRateCharacteristics(gameService, dummy);
-        //ConsoleTestMethods.methodApplyTraitStarsToPlayer(gameService, dummy);
+//        ConsoleTestMethods.methodRateCharacteristics(gameService, dummy);
+//        ConsoleTestMethods.methodApplyTraitStarsToPlayer(gameService, dummy);
 
-        //ConsoleTestMethods.methodShowTraitSkillInfluences(gameService);
-        //ConsoleTestMethods.methodPreviewSkillsGrouped(gameService, dummy);
+//        ConsoleTestMethods.methodShowTraitSkillInfluences(gameService);
+//        ConsoleTestMethods.methodPreviewSkillsGrouped(gameService, dummy);
 
-        //ConsoleTestMethods.methodAllPlayerCards(gameService);
-        //ConsoleTestMethods.methodBuiildDeck(gameService);
+//        ConsoleTestMethods.methodAllPlayerCards(gameService);
+//        ConsoleTestMethods.methodBuiildDeck(gameService);
 
-        //ConsoleTestMethods.methodDebugChoiceGroups(gameService);
-        //ConsoleTestMethods.methodTestChoiceGroup(gameService);
+//        ConsoleTestMethods.methodDebugChoiceGroups(gameService);
+//        ConsoleTestMethods.methodTestChoiceGroup(gameService);
+
+//        ConsoleTestMethods.methodShowCurriculumOverview(gameService); // is same as the two methods below; require fieldOfStudy function
+//        ConsoleTestMethods.methodShowCurriculumTypeCreditRequirements(gameService);
+//        ConsoleTestMethods.methodShowModulesByCurriculumType(gameService);
     }
 }

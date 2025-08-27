@@ -34,6 +34,9 @@ public class DataRepository {
     private final FieldOfStudyStorage fieldOfStudyStorage;
     private final CharacteristicStorage characteristicStorage;
     private final SkillStorage skillStorage;
+    private final ModuleStorage moduleStorage;
+    private final ModuleAssignmentStorage moduleAssignmentStorage;
+    private final CurriculumStorage curriculumStorage;
 
     /**
      * Creates a repository backed by the given database manager.
@@ -45,6 +48,9 @@ public class DataRepository {
         this.fieldOfStudyStorage = new FieldOfStudyStorage();
         this.characteristicStorage = new CharacteristicStorage();
         this.skillStorage = new SkillStorage();
+        this.moduleStorage = new ModuleStorage();
+        this.moduleAssignmentStorage = new ModuleAssignmentStorage();
+        this.curriculumStorage = new CurriculumStorage();
     }
 
     public GameParameters  loadAllGameParameters() throws SQLException {
@@ -178,6 +184,38 @@ public class DataRepository {
     public List<Skill> loadSkillsForFieldOfStudyIncludingInterdisciplinary(String fieldId) throws SQLException {
         try (Connection c = db.getConnection()) {
             List<Skill> list = skillStorage.loadSkillsForFieldOfStudyIncludingInterdisciplinary(c, fieldId);
+            c.commit();
+            return list;
+        }
+    }
+
+    public List<de.uniol.studycards.gamelogic.domain.module.Module> loadModulesForFieldOfStudy(String fieldId) throws SQLException {
+        try (Connection c = db.getConnection()) {
+            var list = moduleStorage.loadModulesForField(c, fieldId);
+            c.commit();
+            return list;
+        }
+    }
+
+    public Map<String, Map<String, Integer>> loadSkillRewardsPerModule() throws SQLException {
+        try (Connection c = db.getConnection()) {
+            var map = moduleAssignmentStorage.loadSkillRewardsPerModule(c);
+            c.commit();
+            return map;
+        }
+    }
+
+    public List<CurriculumStorage.AreaRequirementRow> loadCreditRequirementsByArea(String fieldId) throws SQLException {
+        try (Connection c = db.getConnection()) {
+            var list = curriculumStorage.loadCreditRequirementsByArea(c, fieldId);
+            c.commit();
+            return list;
+        }
+    }
+
+    public List<CurriculumStorage.TypeAreaModuleRow> loadTypeAreaModulesOrdered(String fieldId) throws java.sql.SQLException {
+        try (Connection c = db.getConnection()) {
+            var list = curriculumStorage.loadTypeAreaModulesOrdered(c, fieldId);
             c.commit();
             return list;
         }
