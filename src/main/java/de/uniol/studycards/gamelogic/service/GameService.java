@@ -5,6 +5,7 @@ import de.uniol.studycards.gamelogic.GameContext;
 import de.uniol.studycards.gamelogic.InterfaceGameService;
 import de.uniol.studycards.gamelogic.cache.CardCache;
 import de.uniol.studycards.gamelogic.common.Clamp;
+import de.uniol.studycards.gamelogic.common.GameParameters;
 import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.card.deck.Deck;
@@ -14,6 +15,7 @@ import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
 import de.uniol.studycards.gamelogic.domain.effect.*;
 import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
 import de.uniol.studycards.gamelogic.domain.player.Player;
+import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import de.uniol.studycards.gamelogic.domain.skill.Skill;
 import de.uniol.studycards.gamelogic.domain.skill.SkillType;
@@ -36,6 +38,7 @@ import java.util.*;
  */
 public class GameService implements InterfaceGameService {
     private final DataRepository repo;
+    private GameParameters gameParameters;
     private CardCache cardCache;
     private List<FieldOfStudy> fieldOfStudyList;
     private CharacteristicService charService;
@@ -65,31 +68,42 @@ public class GameService implements InterfaceGameService {
         try {
             List<PlayerCard> all = repo.loadAllPlayerCards();
             this.cardCache = new CardCache(all);
-
             this.fieldOfStudyList = repo.loadAllFieldOfStudy();
+            this.gameParameters = repo.loadAllGameParameters();
 
         } catch (SQLException e) {
             throw new RuntimeException("Failed to load data", e);
         }
     }
 
+    public Player createDefaultPlayerFromParams() {
+        GameParameters p = getGameParameters();
+
+        // Annahme: Startenergie ist zugleich das Maximum (solange es keinen eigenen Max-Param gibt)
+        int energyMax = p.getPlayerStartEnergy();
+        int energyStart = p.getPlayerStartEnergy();
+
+        int stressMax = p.getPlayerStressLimit();
+        int stressStart = 0;
+
+        return new Player(
+                new ResourcePlayer(ResourceType.ENERGY, energyMax, energyStart),
+                new ResourcePlayer(ResourceType.STRESS, stressMax, stressStart)
+        );
+    }
+
     /**
      * Builds a shuffled deck for the given phase from the cached card pool.
      * @param phase phase filter for the card pool
      * @param seed  RNG seed for deterministic shuffles
-     * @param deckSize number of cards in the deck
-     * @param handSize hand size to use
-     * @param maxEnergy currently unused in deck building (reserved for future rules)
-     * @param allowDuplicates whether duplicates are allowed in the deck
      * @return shuffled deck
      */
-    public Deck buildDeckForPhase(CardPhaseType phase, long seed, int deckSize, int handSize, int maxEnergy, boolean allowDuplicates) {
+    public Deck buildDeckForPhase(CardPhaseType phase, long seed) {
         List<PlayerCard> pool = cardCache.getByPhase(phase);
-
+        GameParameters p = getGameParameters();
         return new DeckBuilder(pool, seed)
-                .limit(deckSize)
-                .allowDuplicates(allowDuplicates)
-                .handSize(handSize)
+                .apply(getGameParameters())
+                .allowDuplicates(true)
                 .buildShuffled();
     }
 
@@ -266,6 +280,10 @@ public class GameService implements InterfaceGameService {
     }
 
     // Getter & Setter
+    public GameParameters getGameParameters() {
+        return gameParameters;
+    }
+
     public List<PlayerCard> getAllPlayerCards() {
         return cardCache.getAllPlayerCards();
     }
@@ -380,5 +398,6 @@ public class GameService implements InterfaceGameService {
         List<CharTraitSkillBonus> list = bonusByCharTrait.getOrDefault(characteristicId, List.of());
         return List.copyOf(list);
     }
+
 
 }

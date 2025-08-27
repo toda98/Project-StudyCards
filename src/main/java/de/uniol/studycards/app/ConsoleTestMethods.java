@@ -1,6 +1,7 @@
 package de.uniol.studycards.app;
 
 import de.uniol.studycards.gamelogic.GameContext;
+import de.uniol.studycards.gamelogic.common.GameParameters;
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
 import de.uniol.studycards.gamelogic.common.OperatorType;
@@ -53,6 +54,60 @@ public class ConsoleTestMethods {
         }
     }
 
+    public static void methodShowGameParameters(GameService gameService) {
+        try {
+            GameParameters params = gameService.getGameParameters();
+            if (params == null) {
+                System.out.println("Keine GameParameters geladen.");
+                return;
+            }
+
+            System.out.println("=== Aktuelle GameParameters ===");
+            System.out.println("playerMaxHandCards            = " + params.getPlayerMaxHandCards());
+            System.out.println("bossMaxActiveCards            = " + params.getBossMaxActiveCards());
+            System.out.println("eventcardActiveLimit          = " + params.getEventcardActiveLimit());
+            System.out.println("eventGlobalActiveLimit        = " + params.getEventGlobalActiveLimit());
+            System.out.println("playerCardEffectMultiplier    = " + params.getPlayerCardEffectMultiplier());
+            System.out.println("bossCardEffectMultiplier      = " + params.getBossCardEffectMultiplier());
+            System.out.println("eventCardEffectMultiplier     = " + params.getEventCardEffectMultiplier());
+            System.out.println("moduleLearningDiffMultiplier  = " + params.getModuleLearningDifficultyMultiplier());
+            System.out.println("deckPlayerSize                = " + params.getDeckPlayerSize());
+            System.out.println("eventSpawnProbability         = " + params.getEventSpawnProbability());
+            System.out.println("playerStartEnergy             = " + params.getPlayerStartEnergy());
+            System.out.println("playerStressLimit             = " + params.getPlayerStressLimit());
+            System.out.println("playerEnergyPerTurn           = " + params.getPlayerEnergyPerTurn());
+            System.out.println("playerStressIncreaseRate      = " + params.getPlayerStressIncreaseRate());
+            System.out.println("phaseLectureRounds            = " + params.getPhaseLectureRounds());
+            System.out.println("phaseExamRounds               = " + params.getPhaseExamRounds());
+            System.out.println("phaseLectureFreeRounds        = " + params.getPhaseLectureFreeRounds());
+            System.out.println("phaseRetakeExamRounds         = " + params.getPhaseRetakeExamRounds());
+            System.out.println("phaseTurnsPerRound            = " + params.getPhaseTurnsPerRound());
+
+        } catch (Exception e) {
+            System.err.println("Fehler beim Laden der GameParameters: " + e.getMessage());
+        }
+        System.out.println("\n========================================================================================================\n");
+    }
+
+    public static void methodBuildDeckWithParams(GameService gameService) {
+        Deck deck = gameService.buildDeckForPhase(CardPhaseType.LECTURE, 42L);
+        System.out.println("Deck gebaut (params): size = " + deck.size()
+                + ", handSize = " + deck.getHandSize());
+        System.out.println("Gezogene Hand:");
+        deck.drawHand().forEach(c -> System.out.println(" - " + c.getCardName()));
+        System.out.println("\n========================================================================================================\n");
+    }
+
+    public static void methodCreatePlayerWithParams(GameService gameService) {
+        var p = gameService.createDefaultPlayerFromParams();
+        System.out.println("Player init gemäß GameParameters:");
+        System.out.println("  ENERGY: current = " + p.get(ResourceType.ENERGY).getCurrent()
+                + " / max = " + p.get(ResourceType.ENERGY).getMax());
+        System.out.println("  STRESS: current = " + p.get(ResourceType.STRESS).getCurrent()
+                + " / max = " + p.get(ResourceType.STRESS).getMax());
+        System.out.println("\n========================================================================================================\n");
+    }
+
     public static void methodAllPlayerCards(GameService gameService) {
         List<PlayerCard> allCards = gameService.getAllPlayerCards();
         System.out.println("Loaded ALL player cards: " + allCards.size());
@@ -87,13 +142,28 @@ public class ConsoleTestMethods {
     }
 
     public static void methodBuiildDeck(GameService gameService) {
-        Deck deck = gameService.buildDeckForPhase(CardPhaseType.LECTURE, 42L, 20, 6, 2, false);
+        Deck deck = gameService.buildDeckForPhase(CardPhaseType.LECTURE, 42L);
         System.out.println("Deck gebaut mit " + deck.size() + " Karten");
         System.out.println("Handgröße: " + deck.getHandSize());
 
         List<PlayerCard> hand = deck.drawHand();
         System.out.println("Gezogene Handkarten:");
         hand.forEach(c -> System.out.println(" - " + c.getCardName()));
+        System.out.println("\n========================================================================================================\n");
+    }
+
+    public static void methodDebugDeckPool(GameService gameService) {
+        var params = gameService.getGameParameters();
+        var pool = gameService.getAllPlayerCards().stream()
+                .filter(c -> Arrays.asList(c.getCardPhaseType()).contains(CardPhaseType.LECTURE))
+                .toList();
+
+        System.out.println("Please note that there is currently not enough player cards in this game");
+        System.out.println("Deck-Param deck_player_size = " + params.getDeckPlayerSize());
+        System.out.println("Pool (LECTURE) Größe        = " + pool.size());
+
+        long distinctIds = pool.stream().map(PlayerCard::getCardId).distinct().count();
+        System.out.println("Davon unterschiedliche IDs  = " + distinctIds);
         System.out.println("\n========================================================================================================\n");
     }
 

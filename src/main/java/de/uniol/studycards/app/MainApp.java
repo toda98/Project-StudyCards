@@ -27,6 +27,12 @@ public class MainApp {
         DataRepository repo = new DataRepository(dbm);
         GameService gameService = new GameService(repo);
 
+        //ConsoleTestMethods.methodShowGameParameters(gameService);
+        //ConsoleTestMethods.methodBuildDeckWithParams(gameService);
+        //ConsoleTestMethods.methodCreatePlayerWithParams(gameService);
+        ConsoleTestMethods.methodDebugDeckPool(gameService);
+
+
         //ConsoleTestMethods.methodChooseFieldOfStudy(gameService);
 
         //ConsoleTestMethods.methodRateCharacteristics(gameService, dummy);

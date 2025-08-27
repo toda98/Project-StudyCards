@@ -73,10 +73,10 @@ public class CardStorage {
         if (effectIds == null || effectIds.isEmpty()) return Collections.emptyMap();
 
         String sql = """
-        SELECT effect_id, resource_type, operator, amount, effect_target
-        FROM effect
-        WHERE effect_id IN (%s)
-    """.formatted(placeholders(effectIds.size()));
+            SELECT effect_id, resource_type, operator, amount, effect_target
+            FROM effect
+            WHERE effect_id IN (%s)
+        """.formatted(placeholders(effectIds.size()));
 
         Map<String, Effect> map = new HashMap<>();
         try (PreparedStatement ps = c.prepareStatement(sql)) {

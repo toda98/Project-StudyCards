@@ -1,9 +1,7 @@
 package de.uniol.studycards.datastorage;
 
-import de.uniol.studycards.datastorage.storage.CardStorage;
-import de.uniol.studycards.datastorage.storage.CharacteristicStorage;
-import de.uniol.studycards.datastorage.storage.FieldOfStudyStorage;
-import de.uniol.studycards.datastorage.storage.SkillStorage;
+import de.uniol.studycards.datastorage.storage.*;
+import de.uniol.studycards.gamelogic.common.GameParameters;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
@@ -31,6 +29,7 @@ import java.util.Map;
  */
 public class DataRepository {
     private final DatabaseManager db;
+    private final GameParametersStorage gameParametersStorage;
     private final CardStorage cardStorage;
     private final FieldOfStudyStorage fieldOfStudyStorage;
     private final CharacteristicStorage characteristicStorage;
@@ -41,10 +40,19 @@ public class DataRepository {
      */
     public DataRepository(DatabaseManager db) {
         this.db = db;
+        this.gameParametersStorage = new GameParametersStorage();
         this.cardStorage = new CardStorage();
         this.fieldOfStudyStorage = new FieldOfStudyStorage();
         this.characteristicStorage = new CharacteristicStorage();
         this.skillStorage = new SkillStorage();
+    }
+
+    public GameParameters  loadAllGameParameters() throws SQLException {
+        try (Connection dbConnection = db.getConnection()) {
+            GameParameters  gp = gameParametersStorage.loadGameParameters(dbConnection);
+            dbConnection.commit();
+            return gp;
+        }
     }
 
     /**
