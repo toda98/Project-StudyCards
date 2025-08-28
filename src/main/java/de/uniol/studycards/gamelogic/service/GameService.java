@@ -434,7 +434,7 @@ public class GameService implements InterfaceGameService {
      * @return ordered list of modules by curriculum type and area
      * @throws SQLException on database errors
      */
-    public List<CurriculumStorage.TypeAreaModuleRow> getTypeAreaModulesOrdered(String fieldId) throws java.sql.SQLException {
+    public List<CurriculumStorage.TypeAreaModuleRow> getTypeAreaModulesOrdered(String fieldId) throws SQLException {
         return repo.loadTypeAreaModulesOrdered(fieldId);
     }
 }

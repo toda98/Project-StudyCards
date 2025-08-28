@@ -6,13 +6,13 @@ package de.uniol.studycards.gamelogic.domain.card;
  * Intended to be extended by concrete card types.
  */
 abstract class Card {
-    private String cardID;
+    private String cardId;
     private String cardName;
     private String cardDescription;
     private CardPhaseType[] cardPhaseType;
 
-    public String getCardId() { return cardID; }
-    public void setCardId(String cardId) { this.cardID = cardId; }
+    public String getCardId() { return cardId; }
+    public void setCardId(String cardId) { this.cardId = cardId; }
     public String getCardName() { return cardName; }
     public void setCardName(String cardName) { this.cardName = cardName; }
     public String getCardDescription() { return cardDescription; }
