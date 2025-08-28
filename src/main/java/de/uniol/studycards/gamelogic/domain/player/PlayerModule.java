@@ -1,4 +1,8 @@
-package de.uniol.studycards.gamelogic.domain.module;
+package de.uniol.studycards.gamelogic.domain.player;
+
+import de.uniol.studycards.gamelogic.domain.module.ModuleState;
+
+import static de.uniol.studycards.gamelogic.common.Clamp.clampToRange;
 
 /**
  * Represents the association of a player with a specific module.
@@ -35,8 +39,10 @@ public final class PlayerModule {
      * @param points learning points to add (can be negative to reduce progress)
      */
     public void addLearning(int points) {
-        learningProgress = Math.max(0, Math.min(100, learningProgress + points));
-        if (learningProgress > 0 && state == ModuleState.ENROLLED) state = ModuleState.IN_PROGRESS;
+        learningProgress = clampToRange(learningProgress + points, 0, 100);
+        if (learningProgress > 0 && state == ModuleState.ENROLLED) {
+            state = ModuleState.IN_PROGRESS;
+        }
     }
 
     public void markPassed() { state = ModuleState.PASSED; }

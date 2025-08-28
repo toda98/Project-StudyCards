@@ -2,7 +2,7 @@ package de.uniol.studycards.gamelogic.domain.card.deck;
 
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.common.GameParameters;
-import de.uniol.studycards.testutil.GameParametersTestFactory;
+import de.uniol.studycards.gamelogic.common.GameParametersTest;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -40,7 +40,7 @@ class DeckBuilderTest {
 
     @Test
     void testHandSizeAndDeckSizeFromGameParameters() {
-        GameParameters params = GameParametersTestFactory.create(30, 6);
+        GameParameters params = GameParametersTest.create(30, 6);
         List<PlayerCard> pool = makePool(50); // Pool größer als Limit
 
         Deck deck = new DeckBuilder(pool, 42L)
@@ -57,7 +57,7 @@ class DeckBuilderTest {
 
     @Test
     void testDeckSizeIsPoolBoundIfPoolSmallerThanLimit() {
-        GameParameters params = GameParametersTestFactory.create(30, 6);
+        GameParameters params = GameParametersTest.create(30, 6);
         List<PlayerCard> pool = makePool(26); // Pool kleiner als Limit
 
         Deck deck = new DeckBuilder(pool, 42L)

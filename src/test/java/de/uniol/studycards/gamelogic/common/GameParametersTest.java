@@ -1,13 +1,11 @@
-package de.uniol.studycards.testutil;
-
-import de.uniol.studycards.gamelogic.common.GameParameters;
+package de.uniol.studycards.gamelogic.common;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public final class GameParametersTestFactory {
+public final class GameParametersTest {
 
-    private GameParametersTestFactory() {}
+    private GameParametersTest() {}
 
     public static GameParameters create(int deckPlayerSize, int playerMaxHandCards) {
         Map<String, Double> m = new HashMap<>();

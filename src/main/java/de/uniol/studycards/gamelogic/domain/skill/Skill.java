@@ -1,5 +1,7 @@
 package de.uniol.studycards.gamelogic.domain.skill;
 
+import static de.uniol.studycards.gamelogic.common.Clamp.clampToRange;
+
 /**
  * Skill with a bounded integer value in the range {@code [0, skillMaxValue]}.
  * <p>
@@ -36,7 +38,7 @@ public class Skill {
      * Adds {@code addedValue} (may be negative) and clamps the result to {@code [0, skillMaxValue]}.
      */
     public void add(int addedValue) {
-        skillCurrentValue = Math.max(0, Math.min(skillMaxValue, skillCurrentValue + addedValue));
+        skillCurrentValue = clampToRange(skillCurrentValue + addedValue, 0, skillMaxValue);
     }
 
     // Getter & Setter

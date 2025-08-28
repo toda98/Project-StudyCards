@@ -3,7 +3,7 @@ package de.uniol.studycards.gamelogic.service;
 import de.uniol.studycards.datastorage.DataRepository;
 import de.uniol.studycards.gamelogic.domain.module.Module;
 import de.uniol.studycards.gamelogic.domain.module.ModuleState;
-import de.uniol.studycards.gamelogic.domain.module.PlayerModule;
+import de.uniol.studycards.gamelogic.domain.player.PlayerModule;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.domain.skill.Skill;
 
