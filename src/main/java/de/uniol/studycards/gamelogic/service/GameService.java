@@ -78,6 +78,14 @@ public class GameService implements InterfaceGameService {
         }
     }
 
+    /**
+     * Creates a default player instance using the configured game parameters.
+     * Initializes energy and stress values based on the defaults:
+     * - Energy starts at the configured start value and also defines the maximum.
+     * - Stress starts at 0 with a configurable maximum limit.
+     *
+     * @return new player with default energy and stress resources
+     */
     public Player createDefaultPlayerFromParams() {
         GameParameters p = getGameParameters();
 
@@ -407,10 +415,25 @@ public class GameService implements InterfaceGameService {
         return List.copyOf(list);
     }
 
+    /**
+     * Loads the credit point requirements per curriculum area for the given field of study.
+     *
+     * @param fieldId identifier of the field of study
+     * @return list of area-specific credit requirements
+     * @throws SQLException on database errors
+     */
     public List<CurriculumStorage.AreaRequirementRow> getCreditRequirementsByArea(String fieldId) throws SQLException {
         return repo.loadCreditRequirementsByArea(fieldId);
     }
 
+    /**
+     * Loads all modules grouped by curriculum type and area for the given field of study,
+     * ordered according to the defined curriculum structure.
+     *
+     * @param fieldId identifier of the field of study
+     * @return ordered list of modules by curriculum type and area
+     * @throws SQLException on database errors
+     */
     public List<CurriculumStorage.TypeAreaModuleRow> getTypeAreaModulesOrdered(String fieldId) throws java.sql.SQLException {
         return repo.loadTypeAreaModulesOrdered(fieldId);
     }

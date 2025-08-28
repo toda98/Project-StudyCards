@@ -2,6 +2,15 @@ package de.uniol.studycards.gamelogic.domain.module;
 
 import java.util.List;
 
+/**
+ * Represents a study module within the curriculum.
+ * A module has an identifier, a name, assigned credit points,
+ * and optional prerequisites that must be fulfilled before it can be taken.
+ * Prerequisites can either be other modules or a minimum number of credits.
+ *
+ * <p>This class is immutable. All fields are set via the constructor and
+ * collections are defensively copied.</p>
+ */
 public final class Module {
     private final String moduleId;
     private final String name;

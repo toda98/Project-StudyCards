@@ -1,5 +1,16 @@
 package de.uniol.studycards.gamelogic.domain.module;
 
+/**
+ * Represents the association of a player with a specific module.
+ *
+ * <p>A {@code PlayerModule} tracks the player’s current state in the module
+ * (e.g., enrolled, in progress, passed, failed), the learning progress (0–100),
+ * and the number of attempts. It provides methods to update progress and
+ * record outcomes.</p>
+ *
+ * <p>This class is mutable since the player’s progress and state can change
+ * over time during the game.</p>
+ */
 public final class PlayerModule {
     private final String playerId;
     private final String moduleId;
@@ -15,10 +26,19 @@ public final class PlayerModule {
         this.attempts = 0;
     }
 
+    /**
+     * Adds learning points to the module progress.
+     * Progress is clamped to the range 0–100.
+     * If progress increases from zero while enrolled,
+     * the state changes to {@link ModuleState}.
+     *
+     * @param points learning points to add (can be negative to reduce progress)
+     */
     public void addLearning(int points) {
         learningProgress = Math.max(0, Math.min(100, learningProgress + points));
         if (learningProgress > 0 && state == ModuleState.ENROLLED) state = ModuleState.IN_PROGRESS;
     }
+
     public void markPassed() { state = ModuleState.PASSED; }
     public void markFailed() { state = ModuleState.FAILED; attempts++; }
 

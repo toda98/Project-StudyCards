@@ -3,8 +3,28 @@ package de.uniol.studycards.datastorage.storage;
 import java.sql.*;
 import java.util.*;
 
+/**
+ * Provides database access for curriculum structures of a field of study.
+ *
+ * <p>The {@code CurriculumStorage} loads curriculum-related metadata
+ * such as required credits per area and the mapping of curriculum
+ * types, areas, and modules. It is used to resolve dependencies
+ * between study areas and their associated modules.</p>
+ *
+ * <h2>Data structures:</h2>
+ * <ul>
+ *   <li>{@link AreaRequirementRow} – represents credit requirements for a curriculum area
+ *       (including optional minimum and maximum values).</li>
+ *   <li>{@link TypeAreaModuleRow} – represents a denormalized row combining
+ *       curriculum type, area, and module information for ordered output.</li>
+ * </ul>
+ */
 public class CurriculumStorage {
 
+    /**
+     * Represents the required credits for a specific curriculum area.
+     * Includes optional minimum and maximum limits.
+     */
     public static final class AreaRequirementRow {
         public final String curriculumTypeId;
         public final String areaId;
@@ -23,6 +43,10 @@ public class CurriculumStorage {
         }
     }
 
+    /**
+     * Represents a row combining curriculum type, area, and module information.
+     * <p>Used to retrieve and display the full hierarchy in ordered form.</p>
+     */
     public static final class TypeAreaModuleRow {
         public final String curriculumTypeId;
         public final String curriculumTypeName;
@@ -56,6 +80,14 @@ public class CurriculumStorage {
         }
     }
 
+    /**
+     * Loads required credit points per curriculum area for a given field of study.
+     *
+     * @param c       database connection
+     * @param fieldId identifier of the field of study
+     * @return list of credit requirements grouped by curriculum area
+     * @throws SQLException on database errors
+     */
     public List<AreaRequirementRow> loadCreditRequirementsByArea(Connection c, String fieldId) throws SQLException {
         String sql = """
             SELECT area_id, curriculum_type_id, name, required_credits, min_required_credits, max_required_credits
@@ -83,6 +115,15 @@ public class CurriculumStorage {
         return list;
     }
 
+    /**
+     * Loads all curriculum types, areas, and associated modules for a field of study.
+     * The results are ordered by the internal database row order.
+     *
+     * @param c       database connection
+     * @param fieldId identifier of the field of study
+     * @return ordered list of type–area–module mappings
+     * @throws SQLException on database errors
+     */
     public List<TypeAreaModuleRow> loadTypeAreaModulesOrdered(Connection c, String fieldId) throws SQLException {
         String sql = """
             SELECT

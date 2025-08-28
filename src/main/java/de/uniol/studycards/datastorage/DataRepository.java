@@ -8,6 +8,7 @@ import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
 import de.uniol.studycards.gamelogic.common.OperatorType;
 import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
 import de.uniol.studycards.gamelogic.domain.skill.Skill;
+import de.uniol.studycards.gamelogic.domain.module.Module;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -35,7 +36,7 @@ public class DataRepository {
     private final CharacteristicStorage characteristicStorage;
     private final SkillStorage skillStorage;
     private final ModuleStorage moduleStorage;
-    private final ModuleAssignmentStorage moduleAssignmentStorage;
+    private final ModuleSkillRewardStorage moduleSkillRewardStorage;
     private final CurriculumStorage curriculumStorage;
 
     /**
@@ -49,10 +50,16 @@ public class DataRepository {
         this.characteristicStorage = new CharacteristicStorage();
         this.skillStorage = new SkillStorage();
         this.moduleStorage = new ModuleStorage();
-        this.moduleAssignmentStorage = new ModuleAssignmentStorage();
+        this.moduleSkillRewardStorage = new ModuleSkillRewardStorage();
         this.curriculumStorage = new CurriculumStorage();
     }
 
+    /**
+     * Loads all default game parameters from the database.
+     *
+     * @return game parameters including configuration for player, cards, and rules
+     * @throws SQLException on database access errors
+     */
     public GameParameters  loadAllGameParameters() throws SQLException {
         try (Connection dbConnection = db.getConnection()) {
             GameParameters  gp = gameParametersStorage.loadGameParameters(dbConnection);
@@ -189,7 +196,14 @@ public class DataRepository {
         }
     }
 
-    public List<de.uniol.studycards.gamelogic.domain.module.Module> loadModulesForFieldOfStudy(String fieldId) throws SQLException {
+    /**
+     * Loads all modules for a given field of study.
+     *
+     * @param fieldId identifier of the field of study
+     * @return list of modules belonging to the field of study
+     * @throws SQLException on database access errors
+     */
+    public List<Module> loadModulesForFieldOfStudy(String fieldId) throws SQLException {
         try (Connection c = db.getConnection()) {
             var list = moduleStorage.loadModulesForField(c, fieldId);
             c.commit();
@@ -197,14 +211,29 @@ public class DataRepository {
         }
     }
 
+    /**
+     * Loads skill rewards for each module.
+     * The result is a nested map where the first key is the module ID,
+     * the second key is the skill ID, and the value is the reward amount.
+     *
+     * @return mapping of modules to their skill rewards
+     * @throws SQLException on database access errors
+     */
     public Map<String, Map<String, Integer>> loadSkillRewardsPerModule() throws SQLException {
         try (Connection c = db.getConnection()) {
-            var map = moduleAssignmentStorage.loadSkillRewardsPerModule(c);
+            var map = moduleSkillRewardStorage.loadSkillRewardsPerModule(c);
             c.commit();
             return map;
         }
     }
 
+    /**
+     * Loads the required credit points per curriculum area for a given field of study.
+     *
+     * @param fieldId identifier of the field of study
+     * @return list of credit requirements grouped by curriculum area
+     * @throws SQLException on database access errors
+     */
     public List<CurriculumStorage.AreaRequirementRow> loadCreditRequirementsByArea(String fieldId) throws SQLException {
         try (Connection c = db.getConnection()) {
             var list = curriculumStorage.loadCreditRequirementsByArea(c, fieldId);
@@ -213,6 +242,14 @@ public class DataRepository {
         }
     }
 
+    /**
+     * Loads all modules for a given field of study, grouped and ordered
+     * by curriculum type and area.
+     *
+     * @param fieldId identifier of the field of study
+     * @return ordered list of modules by curriculum type and area
+     * @throws SQLException on database access errors
+     */
     public List<CurriculumStorage.TypeAreaModuleRow> loadTypeAreaModulesOrdered(String fieldId) throws java.sql.SQLException {
         try (Connection c = db.getConnection()) {
             var list = curriculumStorage.loadTypeAreaModulesOrdered(c, fieldId);

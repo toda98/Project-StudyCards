@@ -5,8 +5,34 @@ import de.uniol.studycards.gamelogic.domain.module.Module;
 import java.sql.*;
 import java.util.*;
 
+/**
+ * Provides database access for study modules and their requirements.
+ *
+ * <p>The {@code ModuleStorage} loads basic module data, prerequisites,
+ * and minimum credit requirements from the database. It can combine
+ * this information into {@link de.uniol.studycards.gamelogic.domain.module.Module}
+ * objects that represent modules within a specific field of study.</p>
+ *
+ * <h2>Responsibilities:</h2>
+ * <ul>
+ *   <li>Loading basic module information (ID, name, credits).</li>
+ *   <li>Loading prerequisites between modules (required modules).</li>
+ *   <li>Loading minimum credit requirements before a module can be attempted.</li>
+ *   <li>Assembling all of the above into complete module objects.</li>
+ * </ul>
+ *
+ * <p>Helper class {@link BasicRow} is used for lightweight queries before
+ * mapping results into domain objects.</p>
+ */
 public class ModuleStorage {
 
+    /**
+     * Loads basic module information for all modules in the database.
+     *
+     * @param c database connection
+     * @return mapping of module IDs to basic information (name, credits)
+     * @throws SQLException on database errors
+     */
     public Map<String, BasicRow> loadBasicModules(Connection c) throws SQLException {
         String sql = """
             SELECT module_id, name, credit_points
@@ -27,6 +53,17 @@ public class ModuleStorage {
         return map;
     }
 
+    /**
+     * Loads prerequisite modules for a given field of study.
+     *
+     * <p>Prerequisites are defined in {@code requirement_module_map} with type {@code MODULE_PASSED}.
+     * Each entry specifies that a module requires another module to be passed before enrollment.</p>
+     *
+     * @param c       database connection
+     * @param fieldId identifier of the field of study
+     * @return mapping of module IDs to a list of required module IDs
+     * @throws SQLException on database errors
+     */
     public Map<String, List<String>> loadModulePrereqsForField(Connection c, String fieldId) throws SQLException {
         String sql = """
             SELECT module_id, required_module_id
@@ -49,6 +86,18 @@ public class ModuleStorage {
         return map;
     }
 
+    /**
+     * Loads minimum credit requirements for modules in a given field of study.
+     *
+     * <p>Requirements are defined in {@code requirement_module_map} with type {@code MIN_CREDITS}.
+     * Each entry specifies that a player must have earned a minimum number of credits before
+     * enrolling in the module.</p>
+     *
+     * @param c       database connection
+     * @param fieldId identifier of the field of study
+     * @return mapping of module IDs to their minimum required credits
+     * @throws SQLException on database errors
+     */
     public Map<String, Integer> loadMinCreditsReqsForField(Connection c, String fieldId) throws SQLException {
         String sql = """
             SELECT module_id, min_credits_required
@@ -71,6 +120,20 @@ public class ModuleStorage {
         return map;
     }
 
+    /**
+     * Loads all modules for a given field of study, including their prerequisites
+     * and minimum credit requirements.
+     *
+     * <p>This method combines results from {@link #loadBasicModules(Connection)},
+     * {@link #loadModulePrereqsForField(Connection, String)}, and
+     * {@link #loadMinCreditsReqsForField(Connection, String)}. It then filters
+     * by modules assigned to the given field of study in {@code field_of_study_module_map}.</p>
+     *
+     * @param c       database connection
+     * @param fieldId identifier of the field of study
+     * @return list of fully constructed {@link de.uniol.studycards.gamelogic.domain.module.Module} objects
+     * @throws SQLException on database errors
+     */
     public List<Module> loadModulesForField(Connection c, String fieldId) throws SQLException {
         Map<String, BasicRow> base = loadBasicModules(c);
         Map<String, List<String>> prereq = loadModulePrereqsForField(c, fieldId);
@@ -102,6 +165,10 @@ public class ModuleStorage {
         return list;
     }
 
+    /**
+     * Row representation of a module with only
+     * ID, name, and credit points.
+     */
     public static final class BasicRow {
         public final String id;
         public final String name;
