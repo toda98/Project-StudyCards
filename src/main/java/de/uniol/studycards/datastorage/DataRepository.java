@@ -205,7 +205,7 @@ public class DataRepository {
      */
     public List<Module> loadModulesForFieldOfStudy(String fieldId) throws SQLException {
         try (Connection c = db.getConnection()) {
-            var list = moduleStorage.loadModulesForField(c, fieldId);
+            List<Module> list = moduleStorage.loadModulesForField(c, fieldId);
             c.commit();
             return list;
         }
@@ -221,7 +221,7 @@ public class DataRepository {
      */
     public Map<String, Map<String, Integer>> loadSkillRewardsPerModule() throws SQLException {
         try (Connection c = db.getConnection()) {
-            var map = moduleSkillRewardStorage.loadSkillRewardsPerModule(c);
+            Map<String, Map<String, Integer>> map = moduleSkillRewardStorage.loadSkillRewardsPerModule(c);
             c.commit();
             return map;
         }
@@ -236,7 +236,7 @@ public class DataRepository {
      */
     public List<CurriculumStorage.AreaRequirementRow> loadCreditRequirementsByArea(String fieldId) throws SQLException {
         try (Connection c = db.getConnection()) {
-            var list = curriculumStorage.loadCreditRequirementsByArea(c, fieldId);
+            List<CurriculumStorage.AreaRequirementRow> list = curriculumStorage.loadCreditRequirementsByArea(c, fieldId);
             c.commit();
             return list;
         }
@@ -252,7 +252,7 @@ public class DataRepository {
      */
     public List<CurriculumStorage.TypeAreaModuleRow> loadTypeAreaModulesOrdered(String fieldId) throws java.sql.SQLException {
         try (Connection c = db.getConnection()) {
-            var list = curriculumStorage.loadTypeAreaModulesOrdered(c, fieldId);
+            List<CurriculumStorage.TypeAreaModuleRow> list = curriculumStorage.loadTypeAreaModulesOrdered(c, fieldId);
             c.commit();
             return list;
         }

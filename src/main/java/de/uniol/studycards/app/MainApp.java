@@ -27,28 +27,39 @@ public class MainApp {
         DataRepository repo = new DataRepository(dbm);
         GameService gameService = new GameService(repo);
 
-//        ConsoleTestMethods.methodShowGameParameters(gameService);
-//        ConsoleTestMethods.methodBuildDeckWithParams(gameService);
-//        ConsoleTestMethods.methodCreatePlayerWithParams(gameService);
-//        ConsoleTestMethods.methodDebugDeckPool(gameService);
+        final String PID = "TestPlayer";
+        gameService.setCurrentPlayerId(PID);
+
+        // Basis-Infos & Defaults (unabhängig von Auswahl)
+//        ConsoleTestMethods.methodShowGameParameters(gameService);                   // Überblick über alle Parameter
+//        ConsoleTestMethods.methodCreatePlayerWithParams(gameService);               // zeigt Start-ENERGY/STRESS aus Params
+
+        // Karten/Deck-Demos (unabhängig vom Modul-Fortschritt; Params/Phase relevant)
+//        ConsoleTestMethods.methodAllPlayerCards(gameService);                       // Liste aller Karten
+//        ConsoleTestMethods.methodDebugChoiceGroups(gameService);                    // Zeigt ChoiceGroups einer Testkarte
+//        ConsoleTestMethods.methodTestChoiceGroup(gameService);                      // Simuliert zufällige Choices
+//        ConsoleTestMethods.methodDebugDeckPool(gameService);                        // Poolgröße vs. Decksize
+//        ConsoleTestMethods.methodBuildDeckWithParams(gameService);                  // Deck mit Parametern bauen
+//        ConsoleTestMethods.methodBuildDeck(gameService);                           // (zweite, einfache Deck-Demo)
 
 
+        // Studiengang wählen (setzt SELECTED_FIELD_ID → nötig für viele Folge-Demos)
 //        ConsoleTestMethods.methodChooseFieldOfStudy(gameService);
 
-//        ConsoleTestMethods.methodRateCharacteristics(gameService, dummy);
-//        ConsoleTestMethods.methodApplyTraitStarsToPlayer(gameService, dummy);
-
-//        ConsoleTestMethods.methodShowTraitSkillInfluences(gameService);
-//        ConsoleTestMethods.methodPreviewSkillsGrouped(gameService, dummy);
-
-//        ConsoleTestMethods.methodAllPlayerCards(gameService);
-//        ConsoleTestMethods.methodBuiildDeck(gameService);
-
-//        ConsoleTestMethods.methodDebugChoiceGroups(gameService);
-//        ConsoleTestMethods.methodTestChoiceGroup(gameService);
-
-//        ConsoleTestMethods.methodShowCurriculumOverview(gameService); // is same as the two methods below; require fieldOfStudy function
+        // Curriculum-Überblick (benötigt Feldwahl)
+//        ConsoleTestMethods.methodShowCurriculumOverview(gameService);               // fasst die beiden nächsten zusammen
+        // Alternativ einzeln:
 //        ConsoleTestMethods.methodShowCurriculumTypeCreditRequirements(gameService);
 //        ConsoleTestMethods.methodShowModulesByCurriculumType(gameService);
+
+        // Traits → Skills (Cache setzen, Vorschau, anwenden)
+//        ConsoleTestMethods.methodShowTraitSkillInfluences(gameService);             // Mapping-Transparenz (optional)
+//        ConsoleTestMethods.methodRateCharacteristics(gameService, PID);             // Sterne in Cache speichern
+//        ConsoleTestMethods.methodPreviewSkillsGrouped(gameService, PID);            // Vorschau der Deltas
+//        ConsoleTestMethods.methodApplyTraitStarsToPlayer(gameService, PID);         // Deltas einmal auf einen Player anwenden (Demo)
+//
+//        // Module / Miniboss / Prüfung (nutzt Feldwahl + Trait-Sterne indirekt)
+//        ConsoleTestMethods.methodModuleMinibossAndExamDemo(gameService, PID);       // Miniboss → Startbonus → Prüfung
+//        ConsoleTestMethods.methodModuleApplyLearningInteractive(gameService, PID);  // frei Lernfortschritt anwenden & auswerten
     }
 }
