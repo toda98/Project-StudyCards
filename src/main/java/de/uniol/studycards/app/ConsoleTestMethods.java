@@ -27,6 +27,8 @@ public class ConsoleTestMethods {
 
     // Merkt sich die zuletzt gewählte Studiengang-ID für Folgemethoden
     private static String SELECTED_FIELD_ID = null;
+    private static Player CURRENT_PLAYER;
+    private static String CURRENT_PLAYER_ID;
 
     // Ein gemeinsamer Scanner für alle Methoden. NIEMALS schließen.
     private static final Scanner IN = new Scanner(System.in);
@@ -235,36 +237,26 @@ public class ConsoleTestMethods {
         System.out.println("\n========================================================================================================");
     }
 
-    public static void methodChooseFieldOfStudy(GameService gameService) {
+    public static void methodChooseFieldOfStudy(GameService gameService, String playerId) {
         List<FieldOfStudy> fos = gameService.getAllFieldOfStudy();
-        if (fos.isEmpty()) {
-            System.out.println("No field of study found.");
-            return;
-        }
+        if (fos.isEmpty()) { System.out.println("No field of study found."); return; }
 
         System.out.println("Verfügbare Studienfächer: ID : Studiengang");
-        for (FieldOfStudy f : fos) {
-            System.out.println(" - " + f.getFieldOfStudyId() + " : " + f.getFieldOfStudyName());
-        }
+        for (FieldOfStudy f : fos) System.out.println(" - " + f.getFieldOfStudyId() + " : " + f.getFieldOfStudyName());
 
-        String pick = prompt("Bitte gib die ID eines Studienfachs ein: ").trim();
+        String pick = prompt("Bitte gib die ID eines Studienfachs ein: ");
 
-        // Eingabe validieren
-        FieldOfStudy chosen = fos.stream()
-                .filter(f -> f.getFieldOfStudyId().equalsIgnoreCase(pick))
-                .findFirst()
-                .orElse(null);
+        // EINEN Player erzeugen und behalten
+        CURRENT_PLAYER = gameService.createDefaultPlayerFromParams();
+        boolean ok = gameService.chooseFieldOfStudyById(CURRENT_PLAYER, pick);
+        if (!ok) { System.out.println("Ungültige ID."); CURRENT_PLAYER = null; return; }
 
-        if (chosen == null) {
-            System.out.println("Ungültige ID.");
-        } else {
-            SELECTED_FIELD_ID = chosen.getFieldOfStudyId();
-            System.out.println("Gewählt: " + chosen.getFieldOfStudyId() + " – " + chosen.getFieldOfStudyName());
-        }
+        SELECTED_FIELD_ID = CURRENT_PLAYER.getFieldOfStudy().getFieldOfStudyId();
+        CURRENT_PLAYER_ID = playerId;
 
+        System.out.println("Gewählt: " + CURRENT_PLAYER.getFieldOfStudy());
         System.out.println("\n========================================================================================================\n");
     }
-
 
     public static void methodRateCharacteristics(GameService gameService, String playerId) {
         try {
@@ -298,50 +290,25 @@ public class ConsoleTestMethods {
         System.out.println("\n========================================================================================================");
     }
 
-    public static void methodApplyTraitStarsToPlayer(GameService gameService, String playerId) {
-        try {
-            Player player = new Player(
-                    new ResourcePlayer(ResourceType.ENERGY, 10, 0),
-                    new ResourcePlayer(ResourceType.STRESS, 100, 0)
-            );
+    public static void methodApplyTraitStarsToPlayer(GameService gameService, String playerId) throws SQLException {
+        if (CURRENT_PLAYER == null) { System.out.println("Bitte erst Studiengang wählen."); return; }
 
-            // 1) Deltas vorab berechnen (nur Vorschau, noch nichts angewendet)
-            Map<String,Integer> previewDeltas = gameService.previewSkillDeltas(playerId);
+        Map<String,Integer> applied = gameService.finalizeCharacteristicsAndApply(playerId, CURRENT_PLAYER);
 
-            // 2) Gefilterte Skills laden (fachspezifisch + interdisziplinär) oder Fallback alle
-            List<Skill> skills;
-            if (SELECTED_FIELD_ID != null && !SELECTED_FIELD_ID.isBlank()) {
-                skills = gameService.getSkillsForFieldOfStudyIncludingInterdisciplinary(SELECTED_FIELD_ID);
-            } else {
-                skills = gameService.getAllSkills(); // Fallback ohne Studiengang
+        System.out.println("\nAngewandte Änderungen:");
+        if (applied.isEmpty()) { System.out.println(" (keine)"); }
+        else {
+            for (Map.Entry<String, Integer> e : applied.entrySet()) {
+                Skill s = CURRENT_PLAYER.getSkillById(e.getKey());
+                String name = (s != null ? s.getSkillName() : e.getKey());
+                System.out.println(" - " + name + " (" + e.getKey() + "): "
+                        + (e.getValue() >= 0 ? "+" : "") + e.getValue()
+                        + "  -> neuer Wert: " + (s != null ? s.getSkillCurrentValue() : "?"));
             }
-
-            // 3) Fehlende Skills aus den Deltas nachziehen
-            skills = ensureSkillsForDeltas(gameService, skills, previewDeltas);
-
-            // 4) Dem Player setzen
-            player.setSkillSet(skills.toArray(new Skill[0]));
-
-            // 5) Anwenden (berechnet Deltas intern erneut, ist ok und robust)
-            Map<String,Integer> applied = gameService.finalizeCharacteristicsAndApply(playerId, player);
-
-            System.out.println("\nAngewandte Änderungen:");
-            if (applied.isEmpty()) {
-                System.out.println(" (keine)");
-            } else {
-                for (Map.Entry<String,Integer> e : applied.entrySet()) {
-                    Skill s = player.getSkillById(e.getKey());
-                    String name = (s != null ? s.getSkillName() : e.getKey());
-                    System.out.println(" - " + name + " (" + e.getKey() + "): "
-                            + (e.getValue() >= 0 ? "+" : "") + e.getValue()
-                            + "  -> neuer Wert: " + (s != null ? s.getSkillCurrentValue() : "?"));
-                }
-            }
-        } catch (SQLException e) {
-            System.err.println("DB-Fehler: " + e.getMessage());
         }
         System.out.println("\n========================================================================================================");
     }
+
 
     private static List<Skill> ensureSkillsForDeltas(GameService gameService,
                                                      List<Skill> base,
@@ -657,25 +624,15 @@ public class ConsoleTestMethods {
     }
 
     public static void methodModuleMinibossAndExamDemo(GameService gameService, String playerId) {
-        if (SELECTED_FIELD_ID == null || SELECTED_FIELD_ID.isBlank()) {
-            System.out.println("Kein Studiengang gewählt. Bitte zuerst methodChooseFieldOfStudy(gameService) ausführen.");
+        if (SELECTED_FIELD_ID == null || SELECTED_FIELD_ID.isBlank() || CURRENT_PLAYER == null) {
+            System.out.println("Kein Studiengang/Spieler gesetzt. Bitte zuerst methodChooseFieldOfStudy(...) ausführen.");
             System.out.println("\n========================================================================================================\n");
             return;
         }
 
         try {
-            // 1) Player mit Standard-Ressourcen bauen
-            Player player = gameService.createDefaultPlayerFromParams();
+            Player player = CURRENT_PLAYER;
 
-            // Dem Player auch das gewählte Studienfach setzen (und ModuleService initialisieren)
-            boolean ok = gameService.chooseFieldOfStudyById(player, SELECTED_FIELD_ID);
-            if (!ok) {
-                System.out.println("Studiengang '" + SELECTED_FIELD_ID + "' nicht gefunden.");
-                System.out.println("\n========================================================================================================\n");
-                return;
-            }
-
-            // 2) Modul-ID erfragen (frei eintippen; optional vorher methodShowModulesByCurriculumType aufrufen)
             String moduleId = prompt("Modul-ID eingeben (z.B. m1): ");
             if (moduleId.isBlank()) {
                 System.out.println("Abbruch: leere Modul-ID.");
@@ -683,11 +640,9 @@ public class ConsoleTestMethods {
                 return;
             }
 
-            // 3) Prüfung registrieren
             gameService.moduleRegisterForExam(playerId, moduleId, player);
             System.out.println("Prüfung registriert für Modul " + moduleId + ".");
 
-            // 4) Miniboss-Anforderung + Startbonus
             int minibossReq = gameService.moduleGetMinibossRequiredLearning(playerId, moduleId, player);
             System.out.println("Miniboss benötigt Lernfortschritt: " + minibossReq);
             int granted = gameService.moduleGrantMinibossExamStartBonus(playerId, moduleId, player);
@@ -696,17 +651,14 @@ public class ConsoleTestMethods {
             int[] pr = gameService.moduleProgressAndRequired(playerId, moduleId, player);
             System.out.println("Aktueller Lernfortschritt: " + pr[0] + " / benötigt: " + pr[1]);
 
-            // 5) Zusätzliche Lernpunkte anwenden
             int add = promptIntInRange("Zusätzliche Lernpunkte für Prüfung eingeben (z.B. 80): ", -10000, 10000);
-            OperatorType op = OperatorType.ADDITION;
-            if (add < 0) op = OperatorType.SUBTRACTION;
+            OperatorType op = add < 0 ? OperatorType.SUBTRACTION : OperatorType.ADDITION;
             gameService.moduleApplyLearning(playerId, moduleId, player, op, Math.abs(add));
             System.out.println("Lernfortschritt angewendet: " + op + " " + Math.abs(add));
 
             int[] pr2 = gameService.moduleProgressAndRequired(playerId, moduleId, player);
             System.out.println("Aktueller Lernfortschritt: " + pr2[0] + " / benötigt: " + pr2[1]);
 
-            // 6) Prüfung auswerten
             ModuleService.ExamContext ctx = new ModuleService.ExamContext(0,0,0,0,0.0);
             Map<String, Integer> before = snapshotSkills(player);
             ModuleService.ExamResult res = gameService.moduleEvaluate(playerId, moduleId, player, ctx);
@@ -715,11 +667,10 @@ public class ConsoleTestMethods {
             System.out.println("Bestanden? " + (res.passed() ? "JA" : "NEIN")
                     + " | ΔStress=" + res.deltaStress() + " | ΔEnergy=" + res.deltaEnergy());
 
-            // 7) Skill-Änderungen anzeigen
             printSkillDelta(player, before);
 
             Map<String,Integer> after = snapshotSkills(player);
-            printUnlockedWithoutDelta(player, before, after);
+            printUnlockDetails(gameService, playerId, player, before, after);
 
         } catch (Exception e) {
             System.err.println("Fehler: " + e.getMessage());
@@ -728,20 +679,13 @@ public class ConsoleTestMethods {
     }
 
     public static void methodModuleApplyLearningInteractive(GameService gameService, String playerId) {
-        if (SELECTED_FIELD_ID == null || SELECTED_FIELD_ID.isBlank()) {
-            System.out.println("Kein Studiengang gewählt. Bitte zuerst methodChooseFieldOfStudy(gameService) ausführen.");
+        if (SELECTED_FIELD_ID == null || SELECTED_FIELD_ID.isBlank() || CURRENT_PLAYER == null) {
+            System.out.println("Kein Studiengang/Spieler gesetzt. Bitte zuerst methodChooseFieldOfStudy(...) ausführen.");
             System.out.println("\n========================================================================================================\n");
             return;
         }
-
         try {
-            // Player + Field setzen wie oben
-            Player player = gameService.createDefaultPlayerFromParams();
-            if (!gameService.chooseFieldOfStudyById(player, SELECTED_FIELD_ID)) {
-                System.out.println("Studiengang '" + SELECTED_FIELD_ID + "' nicht gefunden.");
-                System.out.println("\n========================================================================================================\n");
-                return;
-            }
+            Player player = CURRENT_PLAYER;
 
             String moduleId = prompt("Modul-ID eingeben: ");
             if (moduleId.isBlank()) {
@@ -750,14 +694,11 @@ public class ConsoleTestMethods {
                 return;
             }
 
-            // Hier registrieren für Prüfung
             gameService.moduleRegisterForExam(playerId, moduleId, player);
 
-            // Start-Fortschritt direkt nach der Registrierung anzeigen
             int[] pr0 = gameService.moduleProgressAndRequired(playerId, moduleId, player);
             System.out.println("Start-Fortschritt: " + pr0[0] + " / benötigt: " + pr0[1]);
 
-            // Operator wählen
             System.out.println("Operator wählen: 1=ADD, 2=SUB, 3=MUL, 4=DIV");
             int opSel = promptIntInRange("Eingabe (1-4): ", 1, 4);
             OperatorType op = switch (opSel) {
@@ -769,18 +710,12 @@ public class ConsoleTestMethods {
             };
 
             int value = promptIntInRange("Wert: ", -10000, 10000);
-
-            // Vorzeichen-Normalisierung
             if (op == OperatorType.DIVISION && value == 0) {
                 System.out.println("Division durch 0 nicht erlaubt. Abbruch.");
                 System.out.println("\n========================================================================================================\n");
                 return;
             }
-
-            // Normalisiere Vorzeichen für ADD/SUB:
-            if (op == OperatorType.ADDITION || op == OperatorType.SUBTRACTION) {
-                value = Math.abs(value);
-            }
+            if (op == OperatorType.ADDITION || op == OperatorType.SUBTRACTION) value = Math.abs(value);
 
             gameService.moduleApplyLearning(playerId, moduleId, player, op, value);
             System.out.println("Angewendet: " + op + " " + value + " auf Modul " + moduleId + ".");
@@ -799,7 +734,7 @@ public class ConsoleTestMethods {
                 printSkillDelta(player, before);
 
                 Map<String,Integer> after = snapshotSkills(player);
-                printUnlockedWithoutDelta(player, before, after);
+                printUnlockDetails(gameService, playerId, player, before, after);
             }
 
         } catch (Exception e) {
@@ -906,29 +841,38 @@ public class ConsoleTestMethods {
         if (!any) System.out.println(" (keine)");
     }
 
-    private static void printUnlockedWithoutDelta(Player p,
-                                                  Map<String,Integer> before,
-                                                  Map<String,Integer> after) {
-        // Skills, die vorher nicht existierten, jetzt aber existieren
+    private static void printUnlockDetails(GameService gameService, String playerId, Player p,
+                                           Map<String,Integer> before, Map<String,Integer> after) {
+        // Neu hinzugekommene Skills
         List<String> unlocked = new ArrayList<>();
-        for (String id : after.keySet()) {
-            if (!before.containsKey(id)) unlocked.add(id);
+        for (String id : after.keySet()) if (!before.containsKey(id)) unlocked.add(id);
+        if (unlocked.isEmpty()) return;
+
+        Map<String,Integer> baselines;
+        try {
+            baselines = gameService.previewSkillDeltas(playerId); // kann SQLException werfen
+        } catch (Exception e) {
+            baselines = java.util.Collections.emptyMap();
         }
 
-        // Nur die anzeigen, die wirklich mit 0 gestartet sind
-        List<String> unlockedZero = new ArrayList<>();
+        boolean printedHeader = false;
         for (String id : unlocked) {
             int val = after.getOrDefault(id, 0);
-            if (val == 0) unlockedZero.add(id);
-        }
+            int base = baselines.getOrDefault(id, 0);
+            Skill s = p.getSkillById(id);
+            String name = (s != null ? s.getSkillName() : id);
 
-        if (!unlockedZero.isEmpty()) {
-            System.out.println("Neu freigeschaltet (Reward für Freischaltung verbraucht):");
-            for (String id : unlockedZero) {
-                Skill s = p.getSkillById(id);
-                String name = (s != null ? s.getSkillName() : id);
-                System.out.println(" - " + name + " (" + id + ")  [Wert: 0]");
+            // Fall A: Baseline=0 → Reward komplett für Freischaltung verbraucht, Wert bleibt 0
+            if (val == 0 && base == 0) {
+                if (!printedHeader) { System.out.println("Neu freigeschaltet:"); printedHeader = true; }
+                System.out.println(" - " + name + " (" + id + "): Wert 0 (Reward für Freischaltung verbraucht)");
             }
+            // Fall B: Baseline>0 → Reward verbraucht, Baseline gesetzt
+            else if (val == base && base > 0) {
+                if (!printedHeader) { System.out.println("Neu freigeschaltet:"); printedHeader = true; }
+                System.out.println(" - " + name + " (" + id + "): Wert " + val + " (Baseline +" + base + ", Reward für Freischaltung verbraucht)");
+            }
+            // (C) Sonstige Spezialfälle kannst du bei Bedarf ergänzen
         }
     }
 }

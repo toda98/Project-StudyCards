@@ -296,6 +296,10 @@ public class ModuleService {
         return earnedCreditsByPlayer.getOrDefault(playerId, 0);
     }
 
+    public String getFieldOfStudyId() {
+        return fieldOfStudyId;
+    }
+
     /** Looks up the {@link PlayerModule} if present, otherwise returns {@code null}. */
     private PlayerModule getPlayerModule(String playerId, String moduleId) {
         return pmByPlayer.getOrDefault(playerId, Map.of()).get(moduleId);

@@ -161,7 +161,10 @@ public class GameService implements InterfaceGameService {
                 .orElse(null);
         if (selected != null) {
             player.setFieldOfStudy(selected);
-            this.moduleService = new ModuleService(repo, fieldId, getGameParameters());
+            if (this.moduleService == null
+                    || !Objects.equals(this.moduleService.getFieldOfStudyId(), fieldId)) {
+                this.moduleService = new ModuleService(repo, fieldId, getGameParameters());
+            }
             initializePlayerSkillsForField(player);
             return true;
         }
