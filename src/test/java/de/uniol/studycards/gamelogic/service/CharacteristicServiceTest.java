@@ -27,7 +27,7 @@ class CharacteristicServiceTest {
         CharacteristicService svc = new CharacteristicService(map);
 
         // Rating mit 5 Sternen → clamp auf 3 → 3 * 2 = 6
-        var ratings = List.of(new CharacteristicRating("T1", 5));
+        List<CharacteristicRating> ratings = List.of(new CharacteristicRating("T1", 5));
         Map<String, Integer> deltas = svc.computeSkillDeltas(ratings);
 
         assertEquals(1, deltas.size());
@@ -44,7 +44,7 @@ class CharacteristicServiceTest {
         CharacteristicService svc = new CharacteristicService(map);
 
         // 2 Sterne → -2
-        var ratings = List.of(new CharacteristicRating("T2", 2));
+        List<CharacteristicRating> ratings = List.of(new CharacteristicRating("T2", 2));
         Map<String, Integer> deltas = svc.computeSkillDeltas(ratings);
 
         assertEquals(-2, deltas.get("S2"));
@@ -88,7 +88,7 @@ class CharacteristicServiceTest {
 
         CharacteristicService svc = new CharacteristicService(map);
 
-        var ratings = List.of(
+        List<CharacteristicRating> ratings = List.of(
                 new CharacteristicRating("T5A", 2),
                 new CharacteristicRating("T5B", 1)
         );

@@ -40,7 +40,7 @@ class DeckBuilderTest {
 
     @Test
     void testHandSizeAndDeckSizeFromGameParameters() {
-        GameParameters params = GameParametersTest.create(30, 6);
+        GameParameters params = GameParametersTest.createForDeck(30, 6);
         List<PlayerCard> pool = makePool(50); // Pool größer als Limit
 
         Deck deck = new DeckBuilder(pool, 42L)
@@ -51,13 +51,13 @@ class DeckBuilderTest {
         assertEquals(30, deck.size(), "Deckgröße sollte dem deck_player_size aus Params entsprechen");
         assertEquals(6, deck.getHandSize(), "Handgröße sollte dem player_max_hand_cards aus Params entsprechen");
 
-        var hand = deck.drawHand();
+        List<PlayerCard> hand = deck.drawHand();
         assertEquals(6, hand.size(), "Gezogene Hand sollte Handgröße aus Params haben");
     }
 
     @Test
     void testDeckSizeIsPoolBoundIfPoolSmallerThanLimit() {
-        GameParameters params = GameParametersTest.create(30, 6);
+        GameParameters params = GameParametersTest.createForDeck(30, 6);
         List<PlayerCard> pool = makePool(26); // Pool kleiner als Limit
 
         Deck deck = new DeckBuilder(pool, 42L)
