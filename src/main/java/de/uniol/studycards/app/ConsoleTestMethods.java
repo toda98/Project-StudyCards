@@ -293,21 +293,39 @@ public class ConsoleTestMethods {
     public static void methodApplyTraitStarsToPlayer(GameService gameService, String playerId) throws SQLException {
         if (CURRENT_PLAYER == null) { System.out.println("Bitte erst Studiengang wählen."); return; }
 
-        Map<String,Integer> applied = gameService.finalizeCharacteristicsAndApply(playerId, CURRENT_PLAYER);
+        Map<String,Integer> deltas = gameService.finalizeCharacteristicsAndApply(playerId, CURRENT_PLAYER);
 
         System.out.println("\nAngewandte Änderungen:");
-        if (applied.isEmpty()) { System.out.println(" (keine)"); }
-        else {
-            for (Map.Entry<String, Integer> e : applied.entrySet()) {
-                Skill s = CURRENT_PLAYER.getSkillById(e.getKey());
-                String name = (s != null ? s.getSkillName() : e.getKey());
-                System.out.println(" - " + name + " (" + e.getKey() + "): "
-                        + (e.getValue() >= 0 ? "+" : "") + e.getValue()
-                        + "  -> neuer Wert: " + (s != null ? s.getSkillCurrentValue() : "?"));
+        boolean anyApplied = false;
+        for (Map.Entry<String,Integer> e : deltas.entrySet()) {
+            String id = e.getKey();
+            Skill s = CURRENT_PLAYER.getSkillById(id);
+            if (s != null) {
+                anyApplied = true;
+                int delta = e.getValue();
+                System.out.println(" - " + s.getSkillName() + " (" + id + "): "
+                        + (delta >= 0 ? "+" : "") + delta
+                        + "  -> neuer Wert: " + s.getSkillCurrentValue());
             }
         }
+        if (!anyApplied) System.out.println(" (keine)");
+
+        System.out.println("\nVerschoben (Skill noch nicht freigeschaltet):");
+        boolean anyDeferred = false;
+        for (Map.Entry<String,Integer> e : deltas.entrySet()) {
+            String id = e.getKey();
+            if (CURRENT_PLAYER.getSkillById(id) == null) {
+                anyDeferred = true;
+                int delta = e.getValue();
+                System.out.println(" - " + id + ": " + (delta >= 0 ? "+" : "") + delta
+                        + "  (wirkt automatisch beim ersten Modul-Unlock dieses Skills)");
+            }
+        }
+        if (!anyDeferred) System.out.println(" (keine)");
+
         System.out.println("\n========================================================================================================");
     }
+
 
 
     private static List<Skill> ensureSkillsForDeltas(GameService gameService,

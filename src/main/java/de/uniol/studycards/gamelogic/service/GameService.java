@@ -182,26 +182,16 @@ public class GameService implements InterfaceGameService {
         Map<String,Integer> deltas = previewSkillDeltas(playerId);
         if (deltas.isEmpty()) return deltas;
 
-        Map<String, Skill> allById = new HashMap<>();
-        for (Skill s : getAllSkills()) allById.put(s.getSkillId(), s);
-
-        List<Skill> cur = new ArrayList<>();
-        if (player.getSkillSet() != null) cur.addAll(Arrays.asList(player.getSkillSet()));
-
-        for (String skillId : deltas.keySet()) {
-            if (player.getSkillById(skillId) == null) {
-                Skill tpl = allById.get(skillId);
-                if (tpl == null) {
-                    System.err.println("[Warn] Unknown skill id in trait deltas: " + skillId);
-                    continue;
-                }
-                cur.add(new Skill(tpl.getSkillId(), tpl.getSkillName(), tpl.getSkillMaxValue(), 0, tpl.getType()));
-            }
-        }
-        player.setSkillSet(cur.toArray(new Skill[0]));
-
         for (Map.Entry<String,Integer> e : deltas.entrySet()) {
-            player.addSkillPoints(e.getKey(), e.getValue());
+            String skillId = e.getKey();
+            int delta = e.getValue();
+            Skill s = player.getSkillById(skillId);
+            if (s != null) {
+                player.addSkillPoints(skillId, delta);
+            } else {
+                System.out.println("[Info] Trait-Delta verschoben (Skill noch nicht freigeschaltet): "
+                        + skillId + " (+" + delta + ")");
+            }
         }
         return deltas;
     }
