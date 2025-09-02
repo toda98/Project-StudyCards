@@ -58,7 +58,7 @@ public class MainApp {
 //        ConsoleTestMethods.methodShowTraitSkillInfluences(gameService);             // Mapping-Transparenz (optional)
         ConsoleTestMethods.methodRateCharacteristics(gameService, PID);             // Sterne in Cache speichern
         ConsoleTestMethods.methodPreviewSkillsGrouped(gameService, PID);            // Vorschau der Deltas
-//        ConsoleTestMethods.methodApplyTraitStarsToPlayer(gameService, PID);         // Deltas einmal auf einen Player anwenden (Demo)
+        ConsoleTestMethods.methodApplyTraitStarsToPlayer(gameService, PID);         // Deltas einmal auf einen Player anwenden (Demo)
 //
 //        // Module / Miniboss / Prüfung (nutzt Feldwahl + Trait-Sterne indirekt)
         ConsoleTestMethods.methodModuleMinibossAndExamDemo(gameService, PID);       // Miniboss → Startbonus → Prüfung
