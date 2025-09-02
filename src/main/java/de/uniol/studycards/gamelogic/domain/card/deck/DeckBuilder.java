@@ -1,5 +1,6 @@
 package de.uniol.studycards.gamelogic.domain.card.deck;
 
+import de.uniol.studycards.gamelogic.common.GameParameters;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 
 import java.util.*;
@@ -28,6 +29,12 @@ public final class DeckBuilder {
     public DeckBuilder(List<PlayerCard> base, long seed) {
         this.pool = new ArrayList<>(base);
         this.rng = new Random(seed);
+    }
+
+    public DeckBuilder apply(GameParameters p) {
+        this.handSize = p.getPlayerMaxHandCards();
+        this.limit = p.getDeckPlayerSize();
+        return this;
     }
 
     /** Sets the maximum number of cards to include in the deck (default: unlimited). */

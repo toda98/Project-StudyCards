@@ -1,19 +1,22 @@
 package de.uniol.studycards.gamelogic.service;
 
 import de.uniol.studycards.datastorage.DataRepository;
+import de.uniol.studycards.datastorage.storage.CurriculumStorage;
 import de.uniol.studycards.gamelogic.GameContext;
 import de.uniol.studycards.gamelogic.InterfaceGameService;
 import de.uniol.studycards.gamelogic.cache.CardCache;
 import de.uniol.studycards.gamelogic.common.Clamp;
+import de.uniol.studycards.gamelogic.common.GameParameters;
+import de.uniol.studycards.gamelogic.common.OperatorType;
 import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.card.deck.Deck;
 import de.uniol.studycards.gamelogic.domain.card.deck.DeckBuilder;
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
-import de.uniol.studycards.gamelogic.domain.effect.*;
 import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
 import de.uniol.studycards.gamelogic.domain.player.Player;
+import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import de.uniol.studycards.gamelogic.domain.skill.Skill;
 import de.uniol.studycards.gamelogic.domain.skill.SkillType;
@@ -36,11 +39,18 @@ import java.util.*;
  */
 public class GameService implements InterfaceGameService {
     private final DataRepository repo;
+    private GameParameters gameParameters;
     private CardCache cardCache;
     private List<FieldOfStudy> fieldOfStudyList;
     private CharacteristicService charService;
     private final Map<String, Map<String,Integer>> characteristicStarsCache = new HashMap<>();
     private Map<String, List<CharTraitSkillBonus>> bonusByCharTrait;
+
+    private ModuleService moduleService;
+    private final CardService cardService;
+
+    private String currentPlayerId = "default"; //TODO: Das hier umbauen
+    public void setCurrentPlayerId(String id) { this.currentPlayerId = (id == null ? "default" : id); } //TODO: Das hier umbauen
 
     /**
      * Creates the service and initializes in-memory caches from the repository.
@@ -48,6 +58,7 @@ public class GameService implements InterfaceGameService {
      */
     public GameService(DataRepository repo) {
         this.repo = repo;
+        this.cardService = new CardService();
         initCache();
     }
 
@@ -65,8 +76,8 @@ public class GameService implements InterfaceGameService {
         try {
             List<PlayerCard> all = repo.loadAllPlayerCards();
             this.cardCache = new CardCache(all);
-
             this.fieldOfStudyList = repo.loadAllFieldOfStudy();
+            this.gameParameters = repo.loadAllGameParameters();
 
         } catch (SQLException e) {
             throw new RuntimeException("Failed to load data", e);
@@ -74,98 +85,71 @@ public class GameService implements InterfaceGameService {
     }
 
     /**
+     * Creates a default player instance using the configured game parameters.
+     * Initializes energy and stress values based on the defaults:
+     * - Energy starts at the configured start value and also defines the maximum.
+     * - Stress starts at 0 with a configurable maximum limit.
+     *
+     * @return new player with default energy and stress resources
+     */
+    public Player createDefaultPlayerFromParams() {
+        GameParameters p = getGameParameters();
+
+        // Annahme: Startenergie ist zugleich das Maximum (solange es keinen eigenen Max-Param gibt)
+        int energyMax = p.getPlayerStartEnergy();
+        int energyStart = p.getPlayerStartEnergy();
+
+        int stressMax = p.getPlayerStressLimit();
+        int stressStart = 0;
+
+        return new Player(
+                new ResourcePlayer(ResourceType.ENERGY, energyMax, energyStart),
+                new ResourcePlayer(ResourceType.STRESS, stressMax, stressStart)
+        );
+    }
+
+    /**
+     * Loads the relevant skills for the player's field and stores them on the Player instance.
+     * (Needed so ModuleService can check matching skills reliably.)
+     */
+    public void initializePlayerSkillsForField(Player p) {
+        try {
+            List<Skill> skills = getSkillsForPlayer(p);
+            p.setSkillSet(skills.toArray(new Skill[0]));
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to initialize player skills", e);
+        }
+    }
+
+    /**
      * Builds a shuffled deck for the given phase from the cached card pool.
      * @param phase phase filter for the card pool
      * @param seed  RNG seed for deterministic shuffles
-     * @param deckSize number of cards in the deck
-     * @param handSize hand size to use
-     * @param maxEnergy currently unused in deck building (reserved for future rules)
-     * @param allowDuplicates whether duplicates are allowed in the deck
      * @return shuffled deck
      */
-    public Deck buildDeckForPhase(CardPhaseType phase, long seed, int deckSize, int handSize, int maxEnergy, boolean allowDuplicates) {
+    public Deck buildDeckForPhase(CardPhaseType phase, long seed) {
         List<PlayerCard> pool = cardCache.getByPhase(phase);
-
         return new DeckBuilder(pool, seed)
-                .limit(deckSize)
-                .allowDuplicates(allowDuplicates)
-                .handSize(handSize)
+                .apply(getGameParameters())
+                .allowDuplicates(true)
                 .buildShuffled();
     }
 
     /**
      * Plays a card in the given context:
-     * checks conditions, resolves choice groups and effects (restricted to player resources for now),
-     * schedules delayed effects, and evaluates event triggers.
-     * <p><em>Implementation note:</em> Non-player effects are skipped until the module system is in place.</p>
+     * - checks conditions,
+     * - resolves choice groups & effects,
+     * - schedules delayed effects and event triggers.
+     * Player resources (ENERGY/STRESS) are applied directly.
+     * LEARN_PROGRESS is forwarded to ModuleService when an active module is present; otherwise ignored.
      */
     public void playCard(PlayerCard card, GameContext ctx) {
-        for (EffectCondition cond : card.getConditions()) {
-         if (!cond.isSatisfied(ctx)) {
-             System.out.println("Karte " + card.getCardName() + " kann nicht gespielt werden (Bedingung).");
-             return;
-         }
-        }
-
-        // deactivated, because no module logic with learn progress
-//        if (card.getChoiceGroups() != null) {
-//            for (EffectChoiceGroup group : card.getChoiceGroups()) {
-//                Effect chosen = group.pickRandomEffect(ctx.getRng());
-//                if (chosen != null) {
-//                    chosen.applyEffect(ctx.getPlayer());
-//                }
-//            }
-//        }
-
-        // without learn progress --> delete later
-        if (card.getChoiceGroups() != null) {
-            for (EffectChoiceGroup group : card.getChoiceGroups()) {
-                Effect chosen = group.pickRandomEffect(ctx.getRng());
-                applyIfPlayerEffect(chosen, ctx); // <= statt chosen.applyEffect(player)
-            }
-        }
-
-        // deactivated, because no module logic with learn progress
-//        if (card.getCardEffect() != null) {
-//            for (Effect eff : card.getCardEffect()) {
-//                eff.applyEffect(ctx.getPlayer());
-//            }
-//        }
-
-        // without learn progress --> delete later
-        if (card.getCardEffect() != null) {
-            for (Effect eff : card.getCardEffect()) {
-                applyIfPlayerEffect(eff, ctx);
-            }
-        }
-
-
-        for (EffectDelayed d : card.getDelayedEffects()) ctx.scheduleDelayedEffect(d);
-
-        for (EffectEventTrigger trig : card.getEventTriggers()) {
-            if (ctx.getRng().nextDouble() <= trig.getChance()) ctx.fireEvent(trig);
-        }
+        cardService.play(card, ctx, currentPlayerId, moduleService);
     }
 
     /**
-     * Applies the effect only if it targets a player resource (ENERGY or STRESS).
-     * Non-player effects are currently skipped.
-     */
-    // Only for now, because module logic with learn progress is not implemented
-    private void applyIfPlayerEffect(Effect eff, GameContext ctx) {
-        if (eff == null) return;
-        ResourceType rt = eff.getAffectedResourceType();
-        if (rt == ResourceType.ENERGY || rt == ResourceType.STRESS) {
-            eff.applyEffect(ctx.getPlayer());
-        } else {
-            System.out.println("[Info] Skipping non-player resource effect: " + rt
-                    + " (card effect deferred until module system exists)");
-        }
-    }
-
-    /**
-     * Selects the player's field of study by ID using the cached list.
-     * @return {@code true} if a matching field was found and set
+     * Selects the player's field of study by ID from cache.
+     * On success also initializes ModuleService for the chosen field (used for module progress/exams).
      */
     public boolean chooseFieldOfStudyById(Player player, String fieldId) {
         if (player == null || fieldId == null) return false;
@@ -175,10 +159,16 @@ public class GameService implements InterfaceGameService {
                 .filter(fos -> fos.getFieldOfStudyId().equals(fieldId))
                 .findFirst()
                 .orElse(null);
-        if (selected == null) return false;
-
-        player.setFieldOfStudy(selected);
-        return true;
+        if (selected != null) {
+            player.setFieldOfStudy(selected);
+            if (this.moduleService == null
+                    || !Objects.equals(this.moduleService.getFieldOfStudyId(), fieldId)) {
+                this.moduleService = new ModuleService(repo, fieldId, getGameParameters());
+            }
+            initializePlayerSkillsForField(player);
+            return true;
+        }
+        return false;
     }
 
     /**
@@ -190,8 +180,18 @@ public class GameService implements InterfaceGameService {
      */
     public Map<String,Integer> finalizeCharacteristicsAndApply(String playerId, Player player) throws SQLException {
         Map<String,Integer> deltas = previewSkillDeltas(playerId);
+        if (deltas.isEmpty()) return deltas;
+
         for (Map.Entry<String,Integer> e : deltas.entrySet()) {
-            player.addSkillPoints(e.getKey(), e.getValue());
+            String skillId = e.getKey();
+            int delta = e.getValue();
+            Skill s = player.getSkillById(skillId);
+            if (s != null) {
+                player.addSkillPoints(skillId, delta);
+            } else {
+                System.out.println("[Info] Trait-Delta verschoben (Skill noch nicht freigeschaltet): "
+                        + skillId + " (+" + delta + ")");
+            }
         }
         return deltas;
     }
@@ -266,6 +266,10 @@ public class GameService implements InterfaceGameService {
     }
 
     // Getter & Setter
+    public GameParameters getGameParameters() {
+        return gameParameters;
+    }
+
     public List<PlayerCard> getAllPlayerCards() {
         return cardCache.getAllPlayerCards();
     }
@@ -381,4 +385,109 @@ public class GameService implements InterfaceGameService {
         return List.copyOf(list);
     }
 
+    /**
+     * Loads the credit point requirements per curriculum area for the given field of study.
+     *
+     * @param fieldId identifier of the field of study
+     * @return list of area-specific credit requirements
+     * @throws SQLException on database errors
+     */
+    public List<CurriculumStorage.AreaRequirementRow> getCreditRequirementsByArea(String fieldId) throws SQLException {
+        return repo.loadCreditRequirementsByArea(fieldId);
+    }
+
+    /**
+     * Loads all modules grouped by curriculum type and area for the given field of study,
+     * ordered according to the defined curriculum structure.
+     *
+     * @param fieldId identifier of the field of study
+     * @return ordered list of modules by curriculum type and area
+     * @throws SQLException on database errors
+     */
+    public List<CurriculumStorage.TypeAreaModuleRow> getTypeAreaModulesOrdered(String fieldId) throws SQLException {
+        return repo.loadTypeAreaModulesOrdered(fieldId);
+    }
+
+    private void requireModuleServiceReady() {
+        if (moduleService == null) {
+            throw new IllegalStateException("ModuleService ist nicht initialisiert. "
+                    + "Bitte zuerst ein Studienfach wählen (methodChooseFieldOfStudy).");
+        }
+    }
+
+
+    /** For UI / Console only after field of study is selected */
+    public boolean isModuleApiReady() { return moduleService != null; }
+
+    public void moduleRegisterForExam(String playerId, String moduleId, Player player) {
+        requireModuleServiceReady();
+        moduleService.registerForExam(playerId, moduleId, player);
+    }
+
+    public int moduleGrantMinibossExamStartBonus(String playerId, String moduleId, Player player) {
+        requireModuleServiceReady();
+        return moduleService.grantMinibossExamStartBonus(playerId, moduleId, player);
+    }
+
+    public int moduleGetMinibossRequiredLearning(String playerId, String moduleId, Player player) {
+        requireModuleServiceReady();
+        return moduleService.getMinibossRequiredLearning(playerId, moduleId, player);
+    }
+
+    public void moduleApplyLearning(String playerId, String moduleId, Player player,
+                                    OperatorType op, int value) {
+        requireModuleServiceReady();
+        moduleService.applyLearning(playerId, moduleId, player, op, value);
+    }
+
+    public ModuleService.ExamResult moduleEvaluate(String playerId, String moduleId, Player player,
+                                                   ModuleService.ExamContext ctx) throws SQLException {
+        Map<String,Integer> baselines = previewSkillDeltas(playerId);
+        requireModuleServiceReady();
+        return moduleService.evaluateExamResult(playerId, moduleId, ctx, player, baselines);
+    }
+
+    public int[] moduleProgressAndRequired(String playerId, String moduleId, Player player) {
+        requireModuleServiceReady();
+        return moduleService.getProgressAndRequired(playerId, moduleId, player);
+    }
+
+    public int distributeLearningPoolRandom(String playerId, Player player, int pool,
+                                            List<String> moduleIds, Random rng) {
+        if (moduleService == null || pool <= 0 || moduleIds == null || moduleIds.isEmpty()) return 0;
+
+        List<String> candidates = new ArrayList<>(moduleIds);
+        int appliedTotal = 0;
+
+        while (pool > 0 && !candidates.isEmpty()) {
+            int idx = rng.nextInt(candidates.size());
+            String mid = candidates.get(idx);
+
+            if (moduleService.isComplete(playerId, mid, player)) {
+                candidates.remove(idx);
+                continue;
+            }
+
+            int space = moduleService.remainingToPass(playerId, mid, player);
+            if (space <= 0) {
+                candidates.remove(idx);
+                continue;
+            }
+
+            int chunk = Math.min(pool, Math.max(1, rng.nextInt(space + 1))); // 1..space (inkl.)
+            int applied = moduleService.applyCappedAddition(playerId, mid, player, chunk);
+            if (applied <= 0) {
+                candidates.remove(idx);
+                continue;
+            }
+
+            appliedTotal += applied;
+            pool -= applied;
+
+            if (moduleService.isComplete(playerId, mid, player)) {
+                candidates.remove(idx);
+            }
+        }
+        return appliedTotal;
+    }
 }

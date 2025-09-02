@@ -15,6 +15,7 @@ public class GameContext {
     private final Player player;
     private final Random rng;
     private CardPhaseType currentPhase;
+    private String activeModuleId;
 
     /**
      * Creates a context with a deterministic RNG and default phase LECTURE.
@@ -71,4 +72,6 @@ public class GameContext {
     public Random getRng() { return rng; }
     public CardPhaseType getCurrentPhase() { return currentPhase; }
     public void setCurrentPhase(CardPhaseType currentPhase) { this.currentPhase = currentPhase; }
+    public String getActiveModuleId() { return activeModuleId; }
+    public void setActiveModuleId(String mid) { this.activeModuleId = mid; }
 }

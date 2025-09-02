@@ -17,7 +17,7 @@ public final class Clamp {
      * @throws IllegalArgumentException if {@code min > max}
      */
     public static int clampToRange(int value, int min, int max) {
-        if (min > max) throw new IllegalArgumentException("min > max");
+        if (min > max) throw new IllegalArgumentException("Clamp failed: min ("+min+") > max ("+max+")");
         return Math.max(min, Math.min(value, max));
     }
 }

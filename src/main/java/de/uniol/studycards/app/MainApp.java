@@ -4,6 +4,8 @@ import de.uniol.studycards.datastorage.DataRepository;
 import de.uniol.studycards.datastorage.DatabaseManager;
 import de.uniol.studycards.gamelogic.service.GameService;
 
+import java.sql.SQLException;
+
 /**
  * Application entry point for manual console testing of the game logic.
  * Wires the repository and service and then runs selected console demo methods.
@@ -21,24 +23,45 @@ public class MainApp {
      * Adjust the database path and toggle the demo calls as needed.
      */
     // "E:/JavaProjects/studycards.db"
-    public static void main(String[] args) {
+    public static void main(String[] args) throws SQLException {
         DatabaseManager dbm = new DatabaseManager("E:/JavaProjects/studycards.db");
 
         DataRepository repo = new DataRepository(dbm);
         GameService gameService = new GameService(repo);
 
-        //ConsoleTestMethods.methodChooseFieldOfStudy(gameService);
+        final String PID = "TestPlayer";
+        gameService.setCurrentPlayerId(PID);
 
-        //ConsoleTestMethods.methodRateCharacteristics(gameService, dummy);
-        //ConsoleTestMethods.methodApplyTraitStarsToPlayer(gameService, dummy);
+        // Basis-Infos & Defaults (unabhängig von Auswahl)
+//        ConsoleTestMethods.methodShowGameParameters(gameService);                   // Überblick über alle Parameter
+//        ConsoleTestMethods.methodCreatePlayerWithParams(gameService);               // zeigt Start-ENERGY/STRESS aus Params
 
-        //ConsoleTestMethods.methodShowTraitSkillInfluences(gameService);
-        //ConsoleTestMethods.methodPreviewSkillsGrouped(gameService, dummy);
+        // Karten/Deck-Demos (unabhängig vom Modul-Fortschritt; Params/Phase relevant)
+//        ConsoleTestMethods.methodAllPlayerCards(gameService);                       // Liste aller Karten
+//        ConsoleTestMethods.methodDebugChoiceGroups(gameService);                    // Zeigt ChoiceGroups einer Testkarte
+//        ConsoleTestMethods.methodTestChoiceGroup(gameService);                      // Simuliert zufällige Choices
+//        ConsoleTestMethods.methodDebugDeckPool(gameService);                        // Poolgröße vs. Decksize
+//        ConsoleTestMethods.methodBuildDeckWithParams(gameService);                  // Deck mit Parametern bauen
+//        ConsoleTestMethods.methodBuildDeck(gameService);                           // (zweite, einfache Deck-Demo)
 
-        //ConsoleTestMethods.methodAllPlayerCards(gameService);
-        //ConsoleTestMethods.methodBuiildDeck(gameService);
 
-        //ConsoleTestMethods.methodDebugChoiceGroups(gameService);
-        //ConsoleTestMethods.methodTestChoiceGroup(gameService);
+        // Studiengang wählen (setzt SELECTED_FIELD_ID → nötig für viele Folge-Demos)
+        ConsoleTestMethods.methodChooseFieldOfStudy(gameService, PID);
+
+        // Curriculum-Überblick (benötigt Feldwahl)
+//        ConsoleTestMethods.methodShowCurriculumOverview(gameService);               // fasst die beiden nächsten zusammen
+        // Alternativ einzeln:
+//        ConsoleTestMethods.methodShowCurriculumTypeCreditRequirements(gameService);
+//        ConsoleTestMethods.methodShowModulesByCurriculumType(gameService);
+
+        // Traits → Skills (Cache setzen, Vorschau, anwenden)
+//        ConsoleTestMethods.methodShowTraitSkillInfluences(gameService);             // Mapping-Transparenz (optional)
+        ConsoleTestMethods.methodRateCharacteristics(gameService, PID);             // Sterne in Cache speichern
+        ConsoleTestMethods.methodPreviewSkillsGrouped(gameService, PID);            // Vorschau der Deltas
+        ConsoleTestMethods.methodApplyTraitStarsToPlayer(gameService, PID);         // Deltas einmal auf einen Player anwenden (Demo)
+//
+//        // Module / Miniboss / Prüfung (nutzt Feldwahl + Trait-Sterne indirekt)
+        ConsoleTestMethods.methodModuleMinibossAndExamDemo(gameService, PID);       // Miniboss → Startbonus → Prüfung
+        ConsoleTestMethods.methodModuleApplyLearningInteractive(gameService, PID);  // frei Lernfortschritt anwenden & auswerten
     }
 }

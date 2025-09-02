@@ -23,7 +23,7 @@ public class Effect {
 
     /** Applies this effect to the given player by delegating to the player's resource logic. */
     public void applyEffect(Player player) {
-        player.applyToCurrentRessource(affectedResourceType, operatorType, effectValue);
+        player.applyToCurrentResource(affectedResourceType, operatorType, effectValue);
         //System.out.println("Invalid resource type: " + affectedResourceType);
 
     }

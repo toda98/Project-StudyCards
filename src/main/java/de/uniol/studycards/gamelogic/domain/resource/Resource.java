@@ -6,7 +6,7 @@ import static de.uniol.studycards.gamelogic.common.Clamp.clampToRange;
  * Bounded integer resource; {@code current} is always kept within {@code [0, max]}.
  */
 public abstract class Resource {
-    private final int max;
+    private int max;
     private int current;
 
     /**
@@ -25,6 +25,12 @@ public abstract class Resource {
 
     public void setCurrent(int current) {
         this.current = clampToRange(current, 0, max);
+    }
+
+    protected void setMaxClamped(int newMax) {
+        int nm = Math.max(0, newMax);
+        this.max = nm;
+        if (this.current > nm) this.current = nm;
     }
 
     public void increaseBy(int value) {

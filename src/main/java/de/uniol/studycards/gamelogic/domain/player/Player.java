@@ -28,7 +28,7 @@ public class Player {
      * Throws {@link IllegalArgumentException} on division by zero.
      * Sets {@code stressMaxed} if STRESS reaches its maximum.
      */
-    public void applyToCurrentRessource(ResourceType type, OperatorType op, int value) {
+    public void applyToCurrentResource(ResourceType type, OperatorType op, int value) {
         ResourcePlayer affectedResource = get(type);
         switch (op) {
             case ADDITION   -> affectedResource.increaseBy( value);
@@ -100,6 +100,4 @@ public class Player {
         for (Skill skills : skillSet) if (skills.getSkillId().equals(id)) return skills;
         return null;
     }
-
-
 }

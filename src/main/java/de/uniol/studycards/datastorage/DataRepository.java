@@ -1,15 +1,14 @@
 package de.uniol.studycards.datastorage;
 
-import de.uniol.studycards.datastorage.storage.CardStorage;
-import de.uniol.studycards.datastorage.storage.CharacteristicStorage;
-import de.uniol.studycards.datastorage.storage.FieldOfStudyStorage;
-import de.uniol.studycards.datastorage.storage.SkillStorage;
+import de.uniol.studycards.datastorage.storage.*;
+import de.uniol.studycards.gamelogic.common.GameParameters;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
 import de.uniol.studycards.gamelogic.common.OperatorType;
 import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
 import de.uniol.studycards.gamelogic.domain.skill.Skill;
+import de.uniol.studycards.gamelogic.domain.module.Module;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -31,20 +30,42 @@ import java.util.Map;
  */
 public class DataRepository {
     private final DatabaseManager db;
+    private final GameParametersStorage gameParametersStorage;
     private final CardStorage cardStorage;
     private final FieldOfStudyStorage fieldOfStudyStorage;
     private final CharacteristicStorage characteristicStorage;
     private final SkillStorage skillStorage;
+    private final ModuleStorage moduleStorage;
+    private final ModuleSkillRewardStorage moduleSkillRewardStorage;
+    private final CurriculumStorage curriculumStorage;
 
     /**
      * Creates a repository backed by the given database manager.
      */
     public DataRepository(DatabaseManager db) {
         this.db = db;
+        this.gameParametersStorage = new GameParametersStorage();
         this.cardStorage = new CardStorage();
         this.fieldOfStudyStorage = new FieldOfStudyStorage();
         this.characteristicStorage = new CharacteristicStorage();
         this.skillStorage = new SkillStorage();
+        this.moduleStorage = new ModuleStorage();
+        this.moduleSkillRewardStorage = new ModuleSkillRewardStorage();
+        this.curriculumStorage = new CurriculumStorage();
+    }
+
+    /**
+     * Loads all default game parameters from the database.
+     *
+     * @return game parameters including configuration for player, cards, and rules
+     * @throws SQLException on database access errors
+     */
+    public GameParameters  loadAllGameParameters() throws SQLException {
+        try (Connection dbConnection = db.getConnection()) {
+            GameParameters  gp = gameParametersStorage.loadGameParameters(dbConnection);
+            dbConnection.commit();
+            return gp;
+        }
     }
 
     /**
@@ -170,6 +191,68 @@ public class DataRepository {
     public List<Skill> loadSkillsForFieldOfStudyIncludingInterdisciplinary(String fieldId) throws SQLException {
         try (Connection c = db.getConnection()) {
             List<Skill> list = skillStorage.loadSkillsForFieldOfStudyIncludingInterdisciplinary(c, fieldId);
+            c.commit();
+            return list;
+        }
+    }
+
+    /**
+     * Loads all modules for a given field of study.
+     *
+     * @param fieldId identifier of the field of study
+     * @return list of modules belonging to the field of study
+     * @throws SQLException on database access errors
+     */
+    public List<Module> loadModulesForFieldOfStudy(String fieldId) throws SQLException {
+        try (Connection c = db.getConnection()) {
+            List<Module> list = moduleStorage.loadModulesForField(c, fieldId);
+            c.commit();
+            return list;
+        }
+    }
+
+    /**
+     * Loads skill rewards for each module.
+     * The result is a nested map where the first key is the module ID,
+     * the second key is the skill ID, and the value is the reward amount.
+     *
+     * @return mapping of modules to their skill rewards
+     * @throws SQLException on database access errors
+     */
+    public Map<String, Map<String, Integer>> loadSkillRewardsPerModule() throws SQLException {
+        try (Connection c = db.getConnection()) {
+            Map<String, Map<String, Integer>> map = moduleSkillRewardStorage.loadSkillRewardsPerModule(c);
+            c.commit();
+            return map;
+        }
+    }
+
+    /**
+     * Loads the required credit points per curriculum area for a given field of study.
+     *
+     * @param fieldId identifier of the field of study
+     * @return list of credit requirements grouped by curriculum area
+     * @throws SQLException on database access errors
+     */
+    public List<CurriculumStorage.AreaRequirementRow> loadCreditRequirementsByArea(String fieldId) throws SQLException {
+        try (Connection c = db.getConnection()) {
+            List<CurriculumStorage.AreaRequirementRow> list = curriculumStorage.loadCreditRequirementsByArea(c, fieldId);
+            c.commit();
+            return list;
+        }
+    }
+
+    /**
+     * Loads all modules for a given field of study, grouped and ordered
+     * by curriculum type and area.
+     *
+     * @param fieldId identifier of the field of study
+     * @return ordered list of modules by curriculum type and area
+     * @throws SQLException on database access errors
+     */
+    public List<CurriculumStorage.TypeAreaModuleRow> loadTypeAreaModulesOrdered(String fieldId) throws java.sql.SQLException {
+        try (Connection c = db.getConnection()) {
+            List<CurriculumStorage.TypeAreaModuleRow> list = curriculumStorage.loadTypeAreaModulesOrdered(c, fieldId);
             c.commit();
             return list;
         }
