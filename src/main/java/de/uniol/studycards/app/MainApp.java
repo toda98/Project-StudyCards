@@ -66,7 +66,8 @@ public class MainApp {
 
 
         // Für Turn und Round
-        ConsoleTestMethods.methodRunTurnDemo(gameService, PID);                       // Demo für Züge und Runden
+//        ConsoleTestMethods.methodRunTurnDemo(gameService, PID);                       // Demo für Züge und Runden
+        ConsoleTestMethods.methodSelectAndPlayCards(gameService, PID);
 
 
     }
