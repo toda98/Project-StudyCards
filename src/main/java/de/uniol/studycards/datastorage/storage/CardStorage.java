@@ -1,6 +1,7 @@
 package de.uniol.studycards.datastorage.storage;
 
 import de.uniol.studycards.gamelogic.common.OperatorType;
+import de.uniol.studycards.gamelogic.domain.card.BossCard;
 import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.effect.*;
@@ -60,6 +61,35 @@ public class CardStorage {
         return result;
     }
 
+    public List<BossCard> loadBossCardsBasic(Connection connection) throws SQLException {
+        String sql = """
+        SELECT card_id, name, description, card_phase
+        FROM card
+        WHERE card_type = 'BOSSCARD'
+        ORDER BY card_id
+    """;
+
+        List<BossCard> result = new ArrayList<>();
+        try (PreparedStatement ps = connection.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                BossCard bc = new BossCard();
+                bc.setCardId(rs.getString("card_id"));
+                bc.setCardName(rs.getString("name"));
+                bc.setCardDescription(rs.getString("description"));
+
+                String ph = rs.getString("card_phase");
+                if ("BOTH".equals(ph)) {
+                    bc.setCardPhaseType(new CardPhaseType[]{CardPhaseType.LECTURE, CardPhaseType.EXAM});
+                } else {
+                    bc.setCardPhaseType(new CardPhaseType[]{CardPhaseType.valueOf(ph)});
+                }
+                result.add(bc);
+            }
+        }
+        return result;
+    }
+
     /** Builds a comma-separated {@code ?}-placeholder list for IN-clauses. */
     private static String placeholders(int n) { return String.join(",", Collections.nCopies(n, "?")); }
 
@@ -113,7 +143,7 @@ public class CardStorage {
      * @param playerCards cards to enrich; must be non-null
      * @throws SQLException if the query fails
      */
-    public void loadAndAttachEffects(Connection connection, List<PlayerCard> playerCards) throws SQLException {
+    public void loadAndAttachEffectsPlayer(Connection connection, List<PlayerCard> playerCards) throws SQLException {
         if (playerCards.isEmpty()) return;
 
         Map<String, PlayerCard> byId = new LinkedHashMap<>();
@@ -142,8 +172,13 @@ public class CardStorage {
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
+                    String cardId = rs.getString("card_id");
                     ResourceType res = ResourceType.valueOf(rs.getString("resource_type"));
                     OperatorType op = mapOperator(rs.getString("operator"));
+                    if (op == null) {
+                        System.out.println("[Warn] Player effect skipped (operator=SET) for card " + cardId);
+                        continue;
+                    }
                     int amount = rs.getInt("amount");
 
                     Effect e = new Effect(res, op, amount);
@@ -153,7 +188,6 @@ public class CardStorage {
                         e.setEffectTarget(EffectTarget.valueOf(tgt.trim()));
                     }
 
-                    String cardId = rs.getString("card_id");
                     temp.get(cardId).add(e);
                 }
             }
@@ -166,6 +200,83 @@ public class CardStorage {
         }
     }
 
+    public void loadAndAttachEffectsBoss(Connection connection, List<BossCard> bossCards) throws SQLException {
+        if (bossCards == null || bossCards.isEmpty()) return;
+
+        Map<String, BossCard> byId = new LinkedHashMap<>();
+        for (BossCard bc : bossCards) byId.put(bc.getCardId(), bc);
+
+        String sql = """
+            SELECT ce.card_id,
+                   ce.effect_sequence,
+                   e.resource_type,
+                   e.operator,
+                   e.amount,
+                   e.effect_target
+            FROM card_effect_map ce
+            JOIN effect e ON e.effect_id = ce.effect_id
+            WHERE ce.card_id IN (%s)
+            ORDER BY ce.card_id, ce.effect_sequence
+        """.formatted(placeholders(bossCards.size()));
+
+        Map<String, List<Effect>> temp = new HashMap<>();
+        for (String id : byId.keySet()) temp.put(id, new ArrayList<>());
+
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            int i = 1;
+            for (String id : byId.keySet()) ps.setString(i++, id);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    final String cardId = rs.getString("card_id");
+
+                    // --- NULL-sichere Konvertierungen ---
+                    String resStr = rs.getString("resource_type");
+                    if (resStr == null || resStr.isBlank()) {
+                        System.out.println("[Warn] Boss effect skipped (NULL resource_type) for card " + cardId);
+                        continue; // Effektzeile überspringen
+                    }
+                    ResourceType res;
+                    try {
+                        res = ResourceType.valueOf(resStr.trim());
+                    } catch (IllegalArgumentException ex) {
+                        System.out.println("[Warn] Boss effect skipped (unknown resource_type=" + resStr + ") for card " + cardId);
+                        continue;
+                    }
+
+                    String opStr = rs.getString("operator");
+                    OperatorType op = mapOperator(opStr);
+                    if (op == null) {
+                        System.out.println("[Warn] Boss effect skipped (operator=SET) for card " + cardId);
+                        continue;
+                    }
+
+                    int amount = rs.getInt("amount");
+                    if (rs.wasNull()) amount = 0;
+
+                    Effect e = new Effect(res, op, amount);
+
+                    String tgt = rs.getString("effect_target");
+                    if (tgt != null && !tgt.isBlank()) {
+                        try {
+                            e.setEffectTarget(EffectTarget.valueOf(tgt.trim()));
+                        } catch (IllegalArgumentException ex) {
+                            System.out.println("[Warn] Unknown effect_target '" + tgt + "' for card " + cardId + " (ignored)");
+                        }
+                    }
+
+                    temp.get(cardId).add(e);
+                }
+            }
+        }
+
+        for (Map.Entry<String, List<Effect>> entry : temp.entrySet()) {
+            BossCard bc = byId.get(entry.getKey());
+            bc.setCardEffect(entry.getValue().toArray(new Effect[0]));
+        }
+    }
+
+
     /**
      * Loads choice groups and options for the given cards and attaches them.
      * Effects referenced by options are resolved via {@link #loadEffectsByIds(Connection, List)}.
@@ -174,7 +285,7 @@ public class CardStorage {
      * @param playerCards cards to enrich; must be non-null
      * @throws SQLException if any query fails
      */
-    public void loadAndAttachChoiceGroups(Connection connection, List<PlayerCard> playerCards) throws SQLException {
+    public void loadAndAttachChoiceGroupsPlayer(Connection connection, List<PlayerCard> playerCards) throws SQLException {
         if (playerCards.isEmpty()) return;
 
         Map<String, PlayerCard> byId = new HashMap<>();
@@ -279,10 +390,22 @@ public class CardStorage {
      * @throws IllegalArgumentException if the operator string is unknown
      */
     private static OperatorType mapOperator(String dbOperator) {
-        if ("ADDITION".equals(dbOperator)) return OperatorType.ADDITION;
-        if ("SUBTRACTION".equals(dbOperator)) return OperatorType.SUBTRACTION;
-        if ("MULTIPLICATION".equals(dbOperator)) return OperatorType.MULTIPLICATION;
-        if ("DIVISION".equals(dbOperator)) return OperatorType.DIVISION;
+        if (dbOperator == null) return null;
+        String s = dbOperator.trim();
+
+        if ("ADDITION".equalsIgnoreCase(s)) return OperatorType.ADDITION;
+        if ("SUBTRACTION".equalsIgnoreCase(s)) return OperatorType.SUBTRACTION;
+        if ("MULTIPLICATION".equalsIgnoreCase(s)) return OperatorType.MULTIPLICATION;
+        if ("DIVISION".equalsIgnoreCase(s)) return OperatorType.DIVISION;
+
+        // Jetzt ignorieren bis andere Effeke implementiert wird
+        if ("SET".equalsIgnoreCase(s)) return null;
+
+        if ("Addition".equalsIgnoreCase(s)) return OperatorType.ADDITION;
+        if ("Subtraktion".equalsIgnoreCase(s)) return OperatorType.SUBTRACTION;
+        if ("Multiplikation".equalsIgnoreCase(s)) return OperatorType.MULTIPLICATION;
+        if ("Division".equalsIgnoreCase(s)) return OperatorType.DIVISION;
+
         throw new IllegalArgumentException("Unknown operator: " + dbOperator);
     }
 }

@@ -37,7 +37,8 @@ public class MainApp {
 //        ConsoleTestMethods.methodCreatePlayerWithParams(gameService);               // zeigt Start-ENERGY/STRESS aus Params
 
         // Karten/Deck-Demos (unabhängig vom Modul-Fortschritt; Params/Phase relevant)
-//        ConsoleTestMethods.methodAllPlayerCards(gameService);                       // Liste aller Karten
+//        ConsoleTestMethods.methodAllPlayerCards(gameService);                       // Liste aller SpielerKarten
+        ConsoleTestMethods.methodAllBossCards(gameService);                         // Liste aller Bosskarten
 //        ConsoleTestMethods.methodDebugChoiceGroups(gameService);                    // Zeigt ChoiceGroups einer Testkarte
 //        ConsoleTestMethods.methodTestChoiceGroup(gameService);                      // Simuliert zufällige Choices
 //        ConsoleTestMethods.methodDebugDeckPool(gameService);                        // Poolgröße vs. Decksize
@@ -67,7 +68,7 @@ public class MainApp {
 
         // Für Turn und Round
 //        ConsoleTestMethods.methodRunTurnDemo(gameService, PID);                       // Demo für Züge und Runden
-        ConsoleTestMethods.methodSelectAndPlayCards(gameService, PID);
+//        ConsoleTestMethods.methodSelectAndPlayCards(gameService, PID);
 
 
     }

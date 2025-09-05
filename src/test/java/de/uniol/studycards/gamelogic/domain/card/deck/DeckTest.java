@@ -19,7 +19,7 @@ class DeckTest {
     @Test
     void testDrawCardReducesSize() {
         List<PlayerCard> pool = List.of(dummyCard("c1"), dummyCard("c2"));
-        Deck deck = new Deck(pool, 1, 42L);
+        Deck<PlayerCard> deck = new Deck<>(pool, 1, 42L);
 
         PlayerCard drawn = deck.drawCard();
         assertNotNull(drawn, "Es sollte eine Karte gezogen werden");
@@ -29,7 +29,7 @@ class DeckTest {
     @Test
     void testDrawHandReturnsCorrectSize() {
         List<PlayerCard> pool = List.of(dummyCard("c1"), dummyCard("c2"), dummyCard("c3"));
-        Deck deck = new Deck(pool, 2, 42L);
+        Deck<PlayerCard> deck = new Deck<>(pool, 2, 42L);
 
         List<PlayerCard> hand = deck.drawHand();
         assertEquals(2, hand.size(), "Hand sollte 2 Karten enthalten");

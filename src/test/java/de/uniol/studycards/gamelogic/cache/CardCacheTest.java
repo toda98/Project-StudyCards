@@ -13,25 +13,25 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CardCacheTest {
 
-    private static CardCache cache;
+    private static CardCache<PlayerCard> cache;
 
     @BeforeAll
     static void setup() throws Exception {
         DatabaseManager dbm = new DatabaseManager("E:/JavaProjects/studycards.db");
         DataRepository repo = new DataRepository(dbm);
         List<PlayerCard> all = repo.loadAllPlayerCards();
-        cache = new CardCache(all);
+        cache = new CardCache<>(all);
     }
 
     @Test
     void getAllPlayerCards_returnsData() {
-        List<PlayerCard> all = cache.getAllPlayerCards();
+        List<PlayerCard> all = cache.getAllCards();
         assertFalse(all.isEmpty(), "Alle Karten sollten geladen sein");
     }
 
     @Test
-    void getByPhase_includesBothAndCorrectPhase() {
-        List<PlayerCard> lecture = cache.getByPhase(CardPhaseType.LECTURE);
+    void getPlayerCardsByPhase_includesBothAndCorrectPhase() {
+        List<PlayerCard> lecture = cache.getCardsByPhase(CardPhaseType.LECTURE);
         assertFalse(lecture.isEmpty(), "Es sollte Karten für die Vorlesungsphase geben");
 
         // Prüfen: jede Karte muss entweder LECTURE oder BOTH enthalten
@@ -42,7 +42,7 @@ class CardCacheTest {
 
     @Test
     void noDuplicatesPerPhase() {
-        List<PlayerCard> lecture = cache.getByPhase(CardPhaseType.LECTURE);
+        List<PlayerCard> lecture = cache.getCardsByPhase(CardPhaseType.LECTURE);
         long distinctCount = lecture.stream().map(PlayerCard::getCardId).distinct().count();
         assertEquals(distinctCount, lecture.size(), "Keine Duplikate pro Phase erlaubt");
     }

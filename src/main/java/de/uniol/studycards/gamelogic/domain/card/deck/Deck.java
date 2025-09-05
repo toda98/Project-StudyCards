@@ -1,5 +1,6 @@
 package de.uniol.studycards.gamelogic.domain.card.deck;
 
+import de.uniol.studycards.gamelogic.domain.card.Card;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 
 import java.util.*;
@@ -8,8 +9,8 @@ import java.util.*;
  * FIFO deck of {@link PlayerCard}s backed by a deque.
  * <p>Not thread-safe. Randomization is deterministic given the seed.</p>
  */
-public class Deck {
-    private final Deque<PlayerCard> cards;   // Kartenstapel
+public class Deck<T extends Card> {
+    private final Deque<T> cards;   // Kartenstapel
     private final int handSize;
     private final Random rng;
 
@@ -21,7 +22,7 @@ public class Deck {
      * @param handSize number of cards drawn by {@link #drawHand()}
      * @param seed     RNG seed used for {@link #reshuffle(List)}
      */
-    public Deck(List<PlayerCard> cards, int handSize, long seed) {
+    public Deck(List<T> cards, int handSize, long seed) {
         this.cards = new ArrayDeque<>(cards);
         this.handSize = handSize;
         this.rng = new Random(seed);
@@ -30,15 +31,15 @@ public class Deck {
     /**
      * Draws the top card or returns {@code null} if the deck is empty.
      */
-    public PlayerCard drawCard() {
+    public T drawCard() {
         return cards.pollFirst(); // null wenn leer
     }
 
     /**
      * Draws up to {@code n} cards (fewer if the deck runs out).
      */
-    public List<PlayerCard> drawCards(int n) {
-        List<PlayerCard> drawn = new ArrayList<>();
+    public List<T> drawCards(int n) {
+        List<T> drawn = new ArrayList<>();
         for (int i = 0; i < n && !cards.isEmpty(); i++) {
             drawn.add(drawCard());
         }
@@ -48,7 +49,7 @@ public class Deck {
     /**
      * Draws a hand with the configured {@code handSize}.
      */
-    public List<PlayerCard> drawHand() {
+    public List<T> drawHand() {
         return drawCards(handSize);
     }
 
@@ -56,8 +57,8 @@ public class Deck {
      * Returns the given cards to the deck, then shuffles all remaining cards using the internal RNG.
      * The resulting order is deterministic for the same seed and inputs.
      */
-    public void reshuffle(List<PlayerCard> toShuffleBack) {
-        List<PlayerCard> temp = new ArrayList<>(cards);
+    public void reshuffle(List<T> toShuffleBack) {
+        List<T> temp = new ArrayList<>(cards);
         temp.addAll(toShuffleBack);
         Collections.shuffle(temp, rng);
         cards.clear();

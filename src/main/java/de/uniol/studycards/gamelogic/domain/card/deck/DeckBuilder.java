@@ -1,7 +1,7 @@
 package de.uniol.studycards.gamelogic.domain.card.deck;
 
 import de.uniol.studycards.gamelogic.common.GameParameters;
-import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
+import de.uniol.studycards.gamelogic.domain.card.Card;
 
 import java.util.*;
 
@@ -13,8 +13,8 @@ import java.util.*;
  * resulting deck.
  * </p>
  */
-public final class DeckBuilder {
-    private final List<PlayerCard> pool;
+public final class DeckBuilder<T extends Card> {
+    private final List<T> pool;
     private final Random rng;
     private int limit = Integer.MAX_VALUE;
     private int handSize = 6;
@@ -26,25 +26,25 @@ public final class DeckBuilder {
      * @param base cards to build from (copied defensively)
      * @param seed RNG seed used for shuffling and for the deck's internal RNG
      */
-    public DeckBuilder(List<PlayerCard> base, long seed) {
+    public DeckBuilder(List<T> base, long seed) {
         this.pool = new ArrayList<>(base);
         this.rng = new Random(seed);
     }
 
-    public DeckBuilder apply(GameParameters p) {
+    public DeckBuilder<T> apply(GameParameters p) {
         this.handSize = p.getPlayerMaxHandCards();
         this.limit = p.getDeckPlayerSize();
         return this;
     }
 
     /** Sets the maximum number of cards to include in the deck (default: unlimited). */
-    public DeckBuilder limit(int n) {
+    public DeckBuilder<T> limit(int n) {
         this.limit = n;
         return this;
     }
 
     /** Sets the hand size used by {@link Deck#drawHand()} (default: 6). */
-    public DeckBuilder handSize(int n) {
+    public DeckBuilder<T> handSize(int n) {
         this.handSize = n;
         return this;
     }
@@ -53,7 +53,7 @@ public final class DeckBuilder {
      * Controls whether duplicate cards (by id) are allowed in the deck (default: true).
      * When {@code false}, only the first occurrence of a {@code cardId} is kept.
      */
-    public DeckBuilder allowDuplicates(boolean allow) {
+    public DeckBuilder<T> allowDuplicates(boolean allow) {
         this.allowDuplicates = allow;
         return this;
     }
@@ -68,8 +68,8 @@ public final class DeckBuilder {
      *   <li>creates a {@link Deck} with a derived RNG seed.</li>
      * </ol>
      */
-    public Deck buildShuffled() {
-        List<PlayerCard> cards = new ArrayList<>(pool);
+    public Deck<T> buildShuffled() {
+        List<T> cards = new ArrayList<>(pool);
 
         if (cards.size() > limit) {
             cards = cards.subList(0, limit);
@@ -81,7 +81,7 @@ public final class DeckBuilder {
         }
 
         Collections.shuffle(cards, rng);
-        return new Deck(cards, handSize, rng.nextLong());
+        return new Deck<>(cards, handSize, rng.nextLong());
     }
 }
 

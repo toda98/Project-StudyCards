@@ -5,6 +5,7 @@ import de.uniol.studycards.gamelogic.GameContext;
 import de.uniol.studycards.gamelogic.TurnManager;
 import de.uniol.studycards.gamelogic.TurnResult;
 import de.uniol.studycards.gamelogic.common.GameParameters;
+import de.uniol.studycards.gamelogic.domain.card.BossCard;
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
 import de.uniol.studycards.gamelogic.common.OperatorType;
@@ -96,7 +97,7 @@ public class ConsoleTestMethods {
     }
 
     public static void methodBuildDeckWithParams(GameService gameService) {
-        Deck deck = gameService.buildDeckForPhase(CardPhaseType.LECTURE, 42L);
+        Deck<PlayerCard> deck = gameService.buildPlayerCardDeckForPhase(CardPhaseType.LECTURE, 42L);
         System.out.println("Deck gebaut (params): size = " + deck.size()
                 + ", handSize = " + deck.getHandSize());
         System.out.println("Gezogene Hand:");
@@ -147,8 +148,38 @@ public class ConsoleTestMethods {
         System.out.println("\n========================================================================================================\n");
     }
 
+    public static void methodAllBossCards(GameService gameService) {
+        List<BossCard> allCards = gameService.getAllBossCards();
+        System.out.println("Loaded ALL boss cards: " + allCards.size());
+        for (BossCard bc : allCards) {
+            int choiceGroupCount = (bc.getChoiceGroups() == null ? 0 : bc.getChoiceGroups().size());
+            int choiceOptionCount = 0;
+
+            if (bc.getChoiceGroups() != null) {
+                for (EffectChoiceGroup g : bc.getChoiceGroups()) {
+                    if (g != null && g.getOptions() != null) choiceOptionCount += g.getOptions().size();
+                }
+            }
+
+            int delayedCount = (bc.getDelayedEffects() == null ? 0 : bc.getDelayedEffects().size());
+            int triggerCount = (bc.getEventTriggers() == null ? 0 : bc.getEventTriggers().size());
+            int conditionCount = (bc.getConditions() == null ? 0 : bc.getConditions().size());
+
+            System.out.println(
+                    bc.getCardId() + " | " + bc.getCardName()
+                            + " | phase=" + Arrays.toString(bc.getCardPhaseType())
+                            + " | effects=" + (bc.getCardEffect() == null ? 0 : bc.getCardEffect().length)
+                            + " | choiceGroups=" + choiceGroupCount
+                            + " | choiceOptions=" + choiceOptionCount
+                            + " | delayedEffects=" + delayedCount
+                            + " | eventTriggers=" + triggerCount
+            );
+        }
+        System.out.println("\n========================================================================================================\n");
+    }
+
     public static void methodBuildDeck(GameService gameService) {
-        Deck deck = gameService.buildDeckForPhase(CardPhaseType.LECTURE, 42L);
+        Deck<PlayerCard> deck = gameService.buildPlayerCardDeckForPhase(CardPhaseType.LECTURE, 42L);
         System.out.println("Deck gebaut mit " + deck.size() + " Karten");
         System.out.println("Handgröße: " + deck.getHandSize());
 
@@ -865,7 +896,7 @@ public class ConsoleTestMethods {
 
             // Deck bauen + MaxTurns bestimmen
             long seed = 1337L;
-            Deck deck = gameService.buildDeckForPhase(phase, seed);
+            Deck<PlayerCard> deck = gameService.buildPlayerCardDeckForPhase(phase, seed);
 
             // Prüfung: Handkarten darf nicht größer als Deckgröße sein
             if (deck.getHandSize() > gameService.getGameParameters().getDeckPlayerSize()) {
