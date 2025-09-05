@@ -56,12 +56,18 @@ public class MainApp {
 
         // Traits → Skills (Cache setzen, Vorschau, anwenden)
 //        ConsoleTestMethods.methodShowTraitSkillInfluences(gameService);             // Mapping-Transparenz (optional)
-        ConsoleTestMethods.methodRateCharacteristics(gameService, PID);             // Sterne in Cache speichern
-        ConsoleTestMethods.methodPreviewSkillsGrouped(gameService, PID);            // Vorschau der Deltas
-        ConsoleTestMethods.methodApplyTraitStarsToPlayer(gameService, PID);         // Deltas einmal auf einen Player anwenden (Demo)
+//        ConsoleTestMethods.methodRateCharacteristics(gameService, PID);             // Sterne in Cache speichern
+//        ConsoleTestMethods.methodPreviewSkillsGrouped(gameService, PID);            // Vorschau der Deltas
+//        ConsoleTestMethods.methodApplyTraitStarsToPlayer(gameService, PID);         // Deltas einmal auf einen Player anwenden (Demo)
 //
 //        // Module / Miniboss / Prüfung (nutzt Feldwahl + Trait-Sterne indirekt)
-        ConsoleTestMethods.methodModuleMinibossAndExamDemo(gameService, PID);       // Miniboss → Startbonus → Prüfung
-        ConsoleTestMethods.methodModuleApplyLearningInteractive(gameService, PID);  // frei Lernfortschritt anwenden & auswerten
+//        ConsoleTestMethods.methodModuleMinibossAndExamDemo(gameService, PID);       // Miniboss → Startbonus → Prüfung
+//        ConsoleTestMethods.methodModuleApplyLearningInteractive(gameService, PID);  // frei Lernfortschritt anwenden & auswerten
+
+
+        // Für Turn und Round
+        ConsoleTestMethods.methodRunTurnDemo(gameService, PID);                       // Demo für Züge und Runden
+
+
     }
 }

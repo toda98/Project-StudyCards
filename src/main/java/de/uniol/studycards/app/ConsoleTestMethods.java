@@ -2,6 +2,8 @@ package de.uniol.studycards.app;
 
 import de.uniol.studycards.datastorage.storage.CurriculumStorage;
 import de.uniol.studycards.gamelogic.GameContext;
+import de.uniol.studycards.gamelogic.TurnManager;
+import de.uniol.studycards.gamelogic.TurnResult;
 import de.uniol.studycards.gamelogic.common.GameParameters;
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
@@ -325,8 +327,6 @@ public class ConsoleTestMethods {
 
         System.out.println("\n========================================================================================================");
     }
-
-
 
     private static List<Skill> ensureSkillsForDeltas(GameService gameService,
                                                      List<Skill> base,
@@ -769,8 +769,70 @@ public class ConsoleTestMethods {
         return "0";
     }
 
+    public static void methodRunTurnDemo(GameService gameService, String playerId) {
+        if (SELECTED_FIELD_ID == null || SELECTED_FIELD_ID.isBlank() || CURRENT_PLAYER == null) {
+            System.out.println("Kein Studiengang/Spieler gesetzt. Bitte zuerst methodChooseFieldOfStudy(...) ausführen.");
+            System.out.println("\n========================================================================================================\n");
+            return;
+        }
 
-    // === Generic table printer ====================================================
+        try {
+            Player player = CURRENT_PLAYER;
+            GameContext ctx = new GameContext(player, 42L); // deterministisch
+            TurnManager tm = new TurnManager(gameService);
+
+            // Phase wählen
+            System.out.println("Verfügbare Phasen: LECTURE, EXAM, BAM, BOTH");
+            String pick = prompt("Bitte gib den Phasen-Typ ein: ").trim().toUpperCase();
+            CardPhaseType phase;
+            try {
+                phase = CardPhaseType.valueOf(pick);
+            } catch (IllegalArgumentException ex) {
+                System.out.println("Ungültiger Phasen-Typ.");
+                System.out.println("\n========================================================================================================\n");
+                return;
+            }
+
+            // Aktives Modul setzen (damit LEARN_PROGRESS wirkt)
+            String moduleId = prompt("Aktive Modul-ID setzen (leer für 'ohne'): ").trim();
+            if (!moduleId.isBlank()) {
+                gameService.moduleRegisterForExam(playerId, moduleId, player);
+                ctx.setActiveModuleId(moduleId);
+                System.out.println("Aktives Modul: " + moduleId + " (Prüfung registriert).");
+            } else {
+                System.out.println("Kein aktives Modul gesetzt – LEARN_PROGRESS-Effekte werden ignoriert.");
+            }
+
+            // Phase starten
+            tm.startPhase(ctx, phase, 1337L);
+
+            // Züge ausführen
+            while (true) {
+                TurnResult res = tm.runSingleTurn(ctx);
+                System.out.println("Turn " + tm.getTurnCounter() + " ausgeführt.");
+                if (res.phaseEnded()) {
+                    System.out.println("Phase beendet nach " + tm.getTurnCounter() + " Turns.");
+                    break;
+                }
+            }
+
+            tm.endPhase(ctx);
+            System.out.println("Phase abgeschlossen.");
+
+            if (ctx.getActiveModuleId() != null) {
+                int[] pr = gameService.moduleProgressAndRequired(playerId, ctx.getActiveModuleId(), player);
+                System.out.println("Modul " + ctx.getActiveModuleId() + " – Lernfortschritt: "
+                        + pr[0] + " / benötigt: " + pr[1]);
+            }
+        } catch (Exception e) {
+            System.err.println("Fehler: " + e.getMessage());
+        }
+
+        System.out.println("\n========================================================================================================\n");
+    }
+
+
+    // Generic table printer
     /**
      * Prints a table with dynamic column widths.
      *
