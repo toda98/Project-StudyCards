@@ -1,13 +1,19 @@
 package de.uniol.studycards.gamelogic;
 
 import de.uniol.studycards.gamelogic.common.GameParameters;
+import de.uniol.studycards.gamelogic.common.OperatorType;
 import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.card.deck.Deck;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
+import de.uniol.studycards.gamelogic.dto.HandViewModel;
+import de.uniol.studycards.gamelogic.dto.UiCard;
 import de.uniol.studycards.gamelogic.service.GameService;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public final class TurnManager {
 
@@ -16,6 +22,11 @@ public final class TurnManager {
 
     private Deck playerDeck;
     private int turnCounter;
+
+    private List<PlayerCard> currentHand = List.of();
+    private List<PlayerCard> lastPlayed   = List.of();
+    private List<PlayerCard> lastUnplayed = List.of();
+    private List<PlayerCard> carryOverKept = List.of();
 
     public TurnManager(GameService gameService) {
         this.gameService = gameService;
@@ -29,6 +40,7 @@ public final class TurnManager {
         // processTriggers(TriggerTiming.ON_PHASE_START, ctx) --> später
         this.playerDeck = gameService.buildDeckForPhase(phase, seed);
 
+        //Für die Konsolenausgabe
         int rounds = switch (phase) {
             case LECTURE -> params.getPhaseLectureRounds();
             case EXAM    -> params.getPhaseExamRounds();
@@ -40,6 +52,91 @@ public final class TurnManager {
                 + " | rounds = " + rounds
                 + " | turnsPerRound = " + params.getPhaseTurnsPerRound()
                 + " | maxTurns = " + maxTurns);
+    }
+
+    public HandViewModel beginTurn(GameContext ctx) {
+        turnCounter++;
+        // Energie pro Zug
+        int refill = params.getPlayerEnergyPerTurn();
+        if (refill > 0) {
+            var e = ctx.getPlayer().get(ResourceType.ENERGY);
+            e.setCurrent(Math.min(e.getMax(), e.getCurrent() + refill));
+        }
+
+        // Hand konstruieren: zuerst kept übernehmen, dann nachziehen bis Handgröße
+        List<PlayerCard> hand = new ArrayList<>(carryOverKept);
+        carryOverKept = List.of(); // consumed
+
+        int need = Math.max(0, playerDeck.getHandSize() - hand.size());
+        if (need > 0) {
+            List<PlayerCard> drawn = playerDeck.drawCards(need);
+            hand.addAll(drawn);
+        }
+        currentHand = hand;
+
+        return buildHandVM(ctx, currentHand);
+    }
+
+    public void playSelectedInOrder(GameContext ctx, List<Integer> indexOrder) {
+        if (indexOrder == null) indexOrder = List.of();
+        validateSelectionOrThrow(indexOrder, currentHand.size());
+
+        // Energiekosten prüfen
+        int energyAvail = ctx.getPlayer().get(ResourceType.ENERGY).getCurrent();
+        int totalCost = sumEnergyCost(currentHand, indexOrder);
+        if (totalCost > energyAvail) {
+            throw new IllegalStateException("Auswahl zu teuer: benötigte Energie=" + totalCost + " > verfügbar=" + energyAvail);
+        }
+
+        // Ausführen
+        List<PlayerCard> played = new ArrayList<>(indexOrder.size());
+        for (int idx : indexOrder) {
+            PlayerCard card = currentHand.get(idx);
+            int cost = Math.max(0, card.getEnergyConsumption());
+            if (cost > 0) {
+                ctx.getPlayer().applyToCurrentResource(ResourceType.ENERGY, OperatorType.SUBTRACTION, cost);
+            }
+            gameService.playCard(card, ctx);
+            played.add(card);
+        }
+        lastPlayed = played;
+
+        // Unplayed ermitteln
+        Set<Integer> chosen = new HashSet<>(indexOrder);
+        List<PlayerCard> unplayed = new ArrayList<>();
+        for (int i = 0; i < currentHand.size(); i++) {
+            if (!chosen.contains(i)) unplayed.add(currentHand.get(i));
+        }
+        lastUnplayed = unplayed;
+    }
+
+    public TurnResult endTurnWithKeep(GameContext ctx, List<Integer> keepIndicesFromUnplayed) {
+        if (keepIndicesFromUnplayed == null) keepIndicesFromUnplayed = List.of();
+        validateSelectionOrThrow(keepIndicesFromUnplayed, lastUnplayed.size());
+
+        // kept sammeln
+        List<PlayerCard> kept = new ArrayList<>(keepIndicesFromUnplayed.size());
+        for (int idx : keepIndicesFromUnplayed) kept.add(lastUnplayed.get(idx));
+        carryOverKept = kept;
+
+        // zurück ins Deck: gespielt + (unplayed \ kept)
+        List<PlayerCard> toReturn = new ArrayList<>(lastPlayed);
+        for (int i = 0; i < lastUnplayed.size(); i++) {
+            if (!keepIndicesFromUnplayed.contains(i)) {
+                toReturn.add(lastUnplayed.get(i));
+            }
+        }
+        if (!toReturn.isEmpty()) {
+            playerDeck.reshuffle(toReturn);
+        }
+
+        // Runde sauber beenden
+        lastPlayed = List.of();
+        lastUnplayed = List.of();
+        currentHand = List.of();
+
+        boolean phaseEnded = onTurnEnd(ctx);
+        return new TurnResult(phaseEnded);
     }
 
     // Führt genau einen vollständigen Zug aus: Spieler → Boss → Cleanup
@@ -76,6 +173,7 @@ public final class TurnManager {
 
         // Handkarten ziehen
         List<PlayerCard> hand = playerDeck.drawHand();
+        if (hand.isEmpty()) return;
 
         // TODO Auswahl + Energiekostenprüfung + Vorschau
         // Spielt fürs erste alle Handkarten nach Reihenfolge
@@ -121,7 +219,93 @@ public final class TurnManager {
 
     public void endPhase(GameContext ctx) {
         // TODO processTriggers(TriggerTiming.ON_PHASE_END, ctx) --> später
+        currentHand = List.of();
+        lastPlayed = List.of();
+        lastUnplayed = List.of();
+        carryOverKept = List.of();
     }
 
+    // Getter & Setter
     public int getTurnCounter() { return turnCounter; }
+
+
+
+    // Helpers
+    private static void validateSelectionOrThrow(List<Integer> idxOrder, int handSize) {
+        Set<Integer> used = new HashSet<>();
+        for (int idx : idxOrder) {
+            if (idx < 0 || idx >= handSize) throw new IllegalArgumentException("Ungültiger Kartenindex: " + idx);
+            if (!used.add(idx)) throw new IllegalArgumentException("Duplizierter Index: " + idx);
+        }
+    }
+
+    private static int sumEnergyCost(List<PlayerCard> hand, List<Integer> idxOrder) {
+        int sum = 0;
+        for (int idx : idxOrder) {
+            int c = hand.get(idx).getEnergyConsumption();
+            if (c > 0) sum += c;
+        }
+        return sum;
+    }
+
+    private HandViewModel buildHandVM(GameContext ctx, List<PlayerCard> hand) {
+        List<UiCard> ui = new ArrayList<>(hand.size());
+        for (PlayerCard c : hand) {
+            var prev = previewCardImmediate(c);
+            ui.add(new UiCard(
+                    c.getCardId(),
+                    c.getCardName(),
+                    c.getEnergyConsumption(),
+                    prev.deltaEnergy, prev.deltaStress, prev.deltaLearn
+            ));
+        }
+        var e = ctx.getPlayer().get(ResourceType.ENERGY);
+        var s = ctx.getPlayer().get(ResourceType.STRESS);
+        return new HandViewModel(ui, e.getCurrent(), e.getMax(), s.getCurrent(), s.getMax());
+    }
+
+    private static final class Preview { int deltaEnergy, deltaStress, deltaLearn; }
+    private static Preview previewCardImmediate(PlayerCard card) {
+        Preview p = new Preview();
+        var effects = card.getCardEffect();
+        if (effects == null) return p;
+        for (var eff : effects) {
+            var rt = eff.getAffectedResourceType();
+            var op = eff.getOperatorType();
+            int val = eff.getEffectValue();
+            int sign = (op == OperatorType.SUBTRACTION) ? -1 : 1;
+            switch (rt) {
+                case ENERGY -> p.deltaEnergy += sign * val;
+                case STRESS -> p.deltaStress += sign * val;
+                case LEARN_PROGRESS -> p.deltaLearn += sign * val;
+                default -> {}
+            }
+        }
+        return p;
+    }
+
+    // For GUI
+    public List<UiCard> getLastUnplayedAsUiCards(GameContext ctx) {
+        List<UiCard> ui = new ArrayList<>(lastUnplayed.size());
+        for (PlayerCard c : lastUnplayed) {
+            TurnManager.Preview prev = previewCardImmediate(c);
+            ui.add(new UiCard(c.getCardId(), c.getCardName(), c.getEnergyConsumption(),
+                    prev.deltaEnergy, prev.deltaStress, prev.deltaLearn));
+        }
+        return ui;
+    }
+
+    public List<UiCard> getCurrentHandAsUiCards(GameContext ctx) {
+        List<UiCard> ui = new ArrayList<>(currentHand.size());
+        for (PlayerCard c : currentHand) {
+            TurnManager.Preview prev = previewCardImmediate(c);
+            ui.add(new UiCard(
+                    c.getCardId(),
+                    c.getCardName(),
+                    c.getEnergyConsumption(),
+                    prev.deltaEnergy, prev.deltaStress, prev.deltaLearn
+            ));
+        }
+        return ui;
+    }
 }

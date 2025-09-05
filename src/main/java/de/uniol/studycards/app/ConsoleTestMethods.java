@@ -831,7 +831,145 @@ public class ConsoleTestMethods {
         System.out.println("\n========================================================================================================\n");
     }
 
+    public static void methodSelectAndPlayCards(GameService gameService, String playerId) {
+        if (SELECTED_FIELD_ID == null || SELECTED_FIELD_ID.isBlank() || CURRENT_PLAYER == null) {
+            System.out.println("Kein Studiengang/Spieler gesetzt. Bitte zuerst methodChooseFieldOfStudy(...) ausführen.");
+            System.out.println("\n========================================================================================================\n");
+            return;
+        }
 
+        try {
+            Player player = CURRENT_PLAYER;
+            GameContext ctx = new GameContext(player, 42L); // deterministisch machen
+            var params = gameService.getGameParameters();
+
+            // Phase wählen
+            System.out.println("Verfügbare Phasen: LECTURE, EXAM, BAM, BOTH");
+            String pick = prompt("Bitte gib den Phasen-Typ ein: ").trim().toUpperCase();
+            CardPhaseType phase;
+            try { phase = CardPhaseType.valueOf(pick); }
+            catch (IllegalArgumentException ex) {
+                System.out.println("Ungültiger Phasen-Typ.");
+                System.out.println("\n========================================================================================================\n");
+                return;
+            }
+
+            String moduleId = prompt("Aktive Modul-ID setzen (leer für 'ohne'): ").trim();
+            if (!moduleId.isBlank()) {
+                gameService.moduleRegisterForExam(playerId, moduleId, player); // erlaubt bei dir
+                ctx.setActiveModuleId(moduleId);
+                System.out.println("Aktives Modul: " + moduleId + " (Prüfung registriert).");
+            } else {
+                System.out.println("Kein aktives Modul gesetzt – LEARN_PROGRESS-Effekte werden ggf. ignoriert.");
+            }
+
+            // Deck bauen + MaxTurns bestimmen
+            long seed = 1337L;
+            Deck deck = gameService.buildDeckForPhase(phase, seed);
+
+            // Prüfung: Handkarten darf nicht größer als Deckgröße sein
+            if (deck.getHandSize() > gameService.getGameParameters().getDeckPlayerSize()) {
+                System.out.printf("[Warn] Handgröße (%d) > Deckgröße (%d). Ziehen wird ggf. < Handgröße sein.%n",
+                        deck.getHandSize(), gameService.getGameParameters().getDeckPlayerSize());
+            }
+
+            // Maximale Züge berechnen
+            int rounds = switch (phase) {
+                case LECTURE -> params.getPhaseLectureRounds();
+                case EXAM    -> params.getPhaseExamRounds();
+                case BAM     -> params.getPhaseRetakeExamRounds();
+                case BOTH    -> (params.getPhaseLectureRounds() + params.getPhaseExamRounds());
+            };
+            int maxTurns = rounds * params.getPhaseTurnsPerRound();
+            System.out.println("[TurnDemo] Phase=" + phase + " | rounds=" + rounds
+                    + " | turnsPerRound=" + params.getPhaseTurnsPerRound()
+                    + " | maxTurns=" + maxTurns);
+
+            int turnCounter = 0;
+            while (turnCounter < maxTurns) {
+                turnCounter++;
+
+                // Energie pro Zug auffüllen
+                int refill = params.getPlayerEnergyPerTurn();
+                if (refill > 0) {
+                    ResourcePlayer energy = player.get(ResourceType.ENERGY);
+                    int newVal = Math.min(energy.getMax(), energy.getCurrent() + refill);
+                    energy.setCurrent(newVal);
+                }
+
+                // Handkarten ziehen
+                List<PlayerCard> hand = deck.drawHand();
+                if (hand.isEmpty()) {
+                    System.out.println("Deck leer (unerwartet bei Reset-Modus) – abbrechen.");
+                    break;
+                }
+
+                // Handkarten anzeigen + Preview je Karte
+                System.out.println("\n--- Turn " + turnCounter + " | Hand (" + hand.size() + " Karten) ---");
+                for (int i = 0; i < hand.size(); i++) {
+                    var c = hand.get(i);
+                    var prev = previewCardImmediate(c);
+                    System.out.printf("  [%d] %s  (Cost=%d)  Preview: ΔE=%+d, ΔS=%+d, Learn=%+d%n",
+                            i, c.getCardName(), c.getEnergyConsumption(),
+                            prev.deltaEnergy, prev.deltaStress, prev.deltaLearn);
+                }
+                var energy = player.get(ResourceType.ENERGY);
+                var stress = player.get(ResourceType.STRESS);
+                System.out.printf("Player: ENERGY %d/%d, STRESS %d/%d%n",
+                        energy.getCurrent(), energy.getMax(), stress.getCurrent(), stress.getMax());
+
+                // Auswahl in Reihenfolge (z. B. "0,2,1" oder leer = keine)
+                List<Integer> idxOrder;
+                while (true) {
+                    String line = prompt("Karten in Reihenfolge wählen (Indices, Komma-getrennt; leer=keine): ").trim();
+                    idxOrder = parseIndexOrder(line, hand.size());
+                    if (idxOrder == null) {
+                        System.out.println("Eingabe ungültig. Bitte erneut.");
+                        continue;
+                    }
+                    int sumCost = idxOrder.stream().map(hand::get).mapToInt(PlayerCard::getEnergyConsumption).sum();
+                    if (sumCost > energy.getCurrent()) {
+                        System.out.printf("Zu teuer: Summe Cost=%d > ENERGY %d. Bitte weniger/andere Karten wählen.%n",
+                                sumCost, energy.getCurrent());
+                        continue;
+                    }
+                    System.out.printf("Ausgewählt (Cost=%d): %s%n", sumCost, formatSelection(hand, idxOrder));
+                    break;
+                }
+
+                // Ausführung in Reihenfolge: pro Karte Energiekosten abziehen, dann play()
+                for (int idx : idxOrder) {
+                    var card = hand.get(idx);
+                    int cost = Math.max(0, card.getEnergyConsumption());
+                    if (cost > 0) player.applyToCurrentResource(ResourceType.ENERGY, OperatorType.SUBTRACTION, cost);
+                    gameService.playCard(card, ctx); // wendet Effekte in Kartenreihenfolge an
+                }
+
+                // Gespielte und nicht gespielte Handkarten zurück ins Deck und neu mischen
+                deck.reshuffle(hand);
+
+                // Turn-Zusammenfassung
+                System.out.printf("Turn %d beendet. ENERGY=%d/%d, STRESS=%d/%d%n",
+                        turnCounter, energy.getCurrent(), energy.getMax(), stress.getCurrent(), stress.getMax());
+            }
+
+            System.out.println("Phase beendet nach " + turnCounter + " Turns.");
+            if (ctx.getActiveModuleId() != null) {
+                int[] pr = gameService.moduleProgressAndRequired(playerId, ctx.getActiveModuleId(), player);
+                System.out.println("Modul " + ctx.getActiveModuleId() + " – Lernfortschritt: "
+                        + pr[0] + " / benötigt: " + pr[1]);
+            }
+        } catch (Exception e) {
+            System.err.println("Fehler: " + e.getMessage());
+        }
+
+        System.out.println("\n========================================================================================================\n");
+    }
+
+
+
+
+    // Hilfsmethoden
     // Generic table printer
     /**
      * Prints a table with dynamic column widths.
@@ -955,4 +1093,59 @@ public class ConsoleTestMethods {
             // (C) Sonstige Spezialfälle kannst du bei Bedarf ergänzen
         }
     }
+
+    private static final class Preview {
+        int deltaEnergy, deltaStress, deltaLearn;
+    }
+
+    private static Preview previewCardImmediate(PlayerCard card) {
+        Preview p = new Preview();
+        var effects = card.getCardEffect();
+        if (effects == null) return p;
+
+        for (var eff : effects) {
+            var rt = eff.getAffectedResourceType();
+            var op = eff.getOperatorType(); // kann null sein → default ADDITION
+            int val = eff.getEffectValue();
+            int sign = (op == de.uniol.studycards.gamelogic.common.OperatorType.SUBTRACTION) ? -1 : 1;
+
+            switch (rt) {
+                case ENERGY -> p.deltaEnergy += sign * val;
+                case STRESS -> p.deltaStress += sign * val;
+                case LEARN_PROGRESS -> p.deltaLearn += sign * val; // nur Info
+                default -> { /* andere Ziele in Preview ignorieren */ }
+            }
+        }
+        return p;
+    }
+
+    private static List<Integer> parseIndexOrder(String line, int handSize) {
+        if (line.isBlank()) return List.of();
+        String[] parts = line.split(",");
+        List<Integer> out = new java.util.ArrayList<>();
+        java.util.Set<Integer> used = new java.util.HashSet<>();
+        try {
+            for (String s : parts) {
+                int i = Integer.parseInt(s.trim());
+                if (i < 0 || i >= handSize) return null;
+                if (!used.add(i)) return null; // keine Duplikate in der Auswahl
+                out.add(i);
+            }
+            return out;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static String formatSelection(List<PlayerCard> hand, List<Integer> idxOrder) {
+        StringBuilder sb = new StringBuilder();
+        for (int k = 0; k < idxOrder.size(); k++) {
+            int i = idxOrder.get(k);
+            var c = hand.get(i);
+            sb.append('[').append(i).append("] ").append(c.getCardName());
+            if (k < idxOrder.size() - 1) sb.append(", ");
+        }
+        return sb.toString();
+    }
+
 }
