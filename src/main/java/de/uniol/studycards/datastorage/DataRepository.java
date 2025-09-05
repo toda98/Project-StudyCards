@@ -2,6 +2,7 @@ package de.uniol.studycards.datastorage;
 
 import de.uniol.studycards.datastorage.storage.*;
 import de.uniol.studycards.gamelogic.common.GameParameters;
+import de.uniol.studycards.gamelogic.domain.card.BossCard;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
@@ -77,10 +78,19 @@ public class DataRepository {
     public List<PlayerCard> loadAllPlayerCards() throws SQLException {
         try (Connection dbConnection = db.getConnection()) {
             List<PlayerCard> playerCards = cardStorage.loadPlayerCardsBasic(dbConnection);
-            cardStorage.loadAndAttachEffects(dbConnection, playerCards);
-            cardStorage.loadAndAttachChoiceGroups(dbConnection, playerCards);
+            cardStorage.loadAndAttachEffectsPlayer(dbConnection, playerCards);
+            cardStorage.loadAndAttachChoiceGroupsPlayer(dbConnection, playerCards);
             dbConnection.commit();
             return playerCards;
+        }
+    }
+
+    public List<BossCard> loadAllBossCards() throws SQLException {
+        try (Connection c = db.getConnection()) {
+            List<BossCard> cards = cardStorage.loadBossCardsBasic(c);
+            cardStorage.loadAndAttachEffectsBoss(c, cards);
+            c.commit();
+            return cards;
         }
     }
 

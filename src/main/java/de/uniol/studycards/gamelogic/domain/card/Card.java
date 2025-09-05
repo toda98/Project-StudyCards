@@ -5,7 +5,7 @@ package de.uniol.studycards.gamelogic.domain.card;
  * identifier, display name, description, and applicable phases.
  * Intended to be extended by concrete card types.
  */
-abstract class Card {
+public abstract class Card {
     private String cardId;
     private String cardName;
     private String cardDescription;

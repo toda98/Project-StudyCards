@@ -33,10 +33,10 @@ public class CardStorageTest {
     }
 
     @Test
-    void loadAndAttachEffects_attachesEffects() throws Exception {
+    void loadAndAttachEffects_attachesEffectsPlayer() throws Exception {
         try (Connection con = dbm.getConnection()) {
             List<PlayerCard> cards = storage.loadPlayerCardsBasic(con);
-            storage.loadAndAttachEffects(con, cards);
+            storage.loadAndAttachEffectsPlayer(con, cards);
 
             boolean foundWithEffects = cards.stream().anyMatch(c -> c.getCardEffect() != null && c.getCardEffect().length > 0);
             assertTrue(foundWithEffects, "Mindestens eine Karte sollte Effekte besitzen");

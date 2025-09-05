@@ -2,6 +2,7 @@ package de.uniol.studycards.gamelogic;
 
 import de.uniol.studycards.gamelogic.common.GameParameters;
 import de.uniol.studycards.gamelogic.common.OperatorType;
+import de.uniol.studycards.gamelogic.domain.card.BossCard;
 import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.card.deck.Deck;
@@ -20,7 +21,8 @@ public final class TurnManager {
     private final GameService gameService;
     private final GameParameters params;
 
-    private Deck playerDeck;
+    private Deck<PlayerCard> playerDeck;
+    private Deck<BossCard> bossDeck;
     private int turnCounter;
 
     private List<PlayerCard> currentHand = List.of();
@@ -38,7 +40,8 @@ public final class TurnManager {
         ctx.setCurrentPhase(phase);
         turnCounter = 0;
         // processTriggers(TriggerTiming.ON_PHASE_START, ctx) --> später
-        this.playerDeck = gameService.buildDeckForPhase(phase, seed);
+        this.playerDeck = gameService.buildPlayerCardDeckForPhase(phase, seed);
+        this.bossDeck   = gameService.buildBossCardDeckForPhase(phase, seed + 1L);
 
         //Für die Konsolenausgabe
         int rounds = switch (phase) {
@@ -189,7 +192,26 @@ public final class TurnManager {
     }
 
     private void bossPhase(GameContext ctx) {
-        // TODO BossDeck ziehen + BossCard.play(ctx) --> später
+        if (bossDeck == null) return;
+
+        int n = Math.max(1, params.getBossMaxActiveCards());
+        List<BossCard> drawn = bossDeck.drawCards(n);   // niemals null
+        if (drawn.isEmpty()) return;
+
+        String pid = gameService.getCurrentPlayerId();
+        for (BossCard card : drawn) {
+            gameService.playBossCard(card, ctx, pid);
+        }
+        bossDeck.reshuffle(drawn); // Reset Deck
+    }
+
+    private void playBossCard(BossCard card, GameContext ctx) {
+        if (card.getCardEffect() != null) {
+            for (var eff : card.getCardEffect()) {
+                eff.applyEffect(ctx.getPlayer()); // Stress/Energie wirken sofort
+                // LEARN_PROGRESS → ModuleService, analog wie bei PlayerCards
+            }
+        }
     }
 
     private void onBossActionEnd(GameContext ctx) {

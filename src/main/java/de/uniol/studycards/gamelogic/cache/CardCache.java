@@ -1,38 +1,38 @@
 package de.uniol.studycards.gamelogic.cache;
 
+import de.uniol.studycards.gamelogic.domain.card.Card;
 import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
-import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Read-only in-memory cache of {@link PlayerCard} items.
- * Returns unmodifiable views where appropriate. Not thread-safe.
+ * Read-only in-memory cache of card items.
+ * Returns unmodifiable views where appropriate.
  */
-public class CardCache {
-    private final List<PlayerCard> allPlayerCards;
+public class CardCache<T extends Card> {
+    private final List<T> allCards;
 
     /**
      * Initializes the cache with a preloaded list of player cards.
-     * The list reference is kept as-is; callers should not mutate it afterwards.
+     * The list reference is kept as-is; callers should not mutate it afterward.
      */
-    public CardCache(List<PlayerCard> allPlayerCards) {
-        this.allPlayerCards = allPlayerCards;
+    public CardCache(List<T> allCards) {
+        this.allCards = (allCards == null) ? List.of() : List.copyOf(allCards);
     }
 
-    /** Returns an unmodifiable view of all cached player cards. */
-    public List<PlayerCard> getAllPlayerCards() {
-        return Collections.unmodifiableList(allPlayerCards);
+    /** All cached cards (unmodifiable). */
+    public List<T> getAllCards() {
+        return Collections.unmodifiableList(allCards);
     }
 
-    /**
-     * Returns all cards that are available in the given phase.
-     * A card matches if its {@code CardPhaseType[]} contains the requested phase.
-     */
-    public List<PlayerCard> getByPhase(CardPhaseType phase) {
-        return allPlayerCards.stream()
-                .filter(pc -> Arrays.asList(pc.getCardPhaseType()).contains(phase))
+    public List<T> getCardsByPhase(CardPhaseType phase) {
+        if (phase == null) return List.of();
+        return allCards.stream()
+                .filter(c -> {
+                    var phases = c.getCardPhaseType();
+                    return phases != null && Arrays.asList(phases).contains(phase);
+                })
                 .collect(Collectors.toList());
     }
 }

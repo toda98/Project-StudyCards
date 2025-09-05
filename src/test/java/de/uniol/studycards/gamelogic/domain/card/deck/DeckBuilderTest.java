@@ -31,7 +31,7 @@ class DeckBuilderTest {
                 dummyCard("c1"), dummyCard("c1"), dummyCard("c2")
         );
 
-        Deck deck = new DeckBuilder(pool, 42L)
+        Deck<PlayerCard> deck = new DeckBuilder(pool, 42L)
                 .allowDuplicates(false)
                 .buildShuffled();
 

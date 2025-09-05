@@ -8,12 +8,14 @@ import de.uniol.studycards.gamelogic.cache.CardCache;
 import de.uniol.studycards.gamelogic.common.Clamp;
 import de.uniol.studycards.gamelogic.common.GameParameters;
 import de.uniol.studycards.gamelogic.common.OperatorType;
+import de.uniol.studycards.gamelogic.domain.card.BossCard;
 import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.card.deck.Deck;
 import de.uniol.studycards.gamelogic.domain.card.deck.DeckBuilder;
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
+import de.uniol.studycards.gamelogic.domain.effect.Effect;
 import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
@@ -40,7 +42,8 @@ import java.util.*;
 public class GameService implements InterfaceGameService {
     private final DataRepository repo;
     private GameParameters gameParameters;
-    private CardCache cardCache;
+    private CardCache<PlayerCard> playerCardCache;
+    private CardCache<BossCard> bossCardCache;
     private List<FieldOfStudy> fieldOfStudyList;
     private CharacteristicService charService;
     private final Map<String, Map<String,Integer>> characteristicStarsCache = new HashMap<>();
@@ -74,8 +77,12 @@ public class GameService implements InterfaceGameService {
      */
     private void initCache() {
         try {
-            List<PlayerCard> all = repo.loadAllPlayerCards();
-            this.cardCache = new CardCache(all);
+            List<PlayerCard> allPlayers = repo.loadAllPlayerCards();
+            this.playerCardCache = new CardCache<>(allPlayers);
+
+            List<BossCard> allBoss = repo.loadAllBossCards();
+            this.bossCardCache = new CardCache<>(allBoss);
+
             this.fieldOfStudyList = repo.loadAllFieldOfStudy();
             this.gameParameters = repo.loadAllGameParameters();
 
@@ -127,10 +134,19 @@ public class GameService implements InterfaceGameService {
      * @param seed  RNG seed for deterministic shuffles
      * @return shuffled deck
      */
-    public Deck buildDeckForPhase(CardPhaseType phase, long seed) {
-        List<PlayerCard> pool = cardCache.getByPhase(phase);
-        return new DeckBuilder(pool, seed)
+    public Deck<PlayerCard> buildPlayerCardDeckForPhase(CardPhaseType phase, long seed) {
+        List<PlayerCard> pool = getPlayerCardsForPhase(phase);
+        return new DeckBuilder<>(pool, seed)
                 .apply(getGameParameters())
+                .allowDuplicates(true)
+                .buildShuffled();
+    }
+
+    public Deck<BossCard> buildBossCardDeckForPhase(CardPhaseType phase, long seed) {
+        List<BossCard> pool = getBossCardsForPhase(phase);
+        return new DeckBuilder<BossCard>(pool, seed)
+                .apply(getGameParameters())
+                .limit(Math.max(1, getGameParameters().getBossMaxActiveCards() * 10))
                 .allowDuplicates(true)
                 .buildShuffled();
     }
@@ -145,6 +161,35 @@ public class GameService implements InterfaceGameService {
      */
     public void playCard(PlayerCard card, GameContext ctx) {
         cardService.play(card, ctx, currentPlayerId, moduleService);
+    }
+
+    public void playBossCard(BossCard card, GameContext ctx, String playerId) {
+        if (card == null) return;
+        Effect[] effs = card.getCardEffect();
+        if (effs == null) return;
+
+        for (Effect eff : effs) {
+            switch (eff.getAffectedResourceType()) {
+                case ENERGY, STRESS -> eff.applyEffect(ctx.getPlayer());
+
+                case LEARN_PROGRESS -> {
+                    if (moduleService == null) {
+                        System.out.println("[Info] ModuleService not initialized – skipping boss LEARN_PROGRESS.");
+                        break;
+                    }
+                    String moduleId = ctx.getActiveModuleId();
+                    if (moduleId == null) {
+                        System.out.println("[Info] Boss LEARN_PROGRESS ohne aktives Modul ignoriert.");
+                        break;
+                    }
+                    int val = eff.getEffectValue();
+                    OperatorType op = (eff.getOperatorType() != null) ? eff.getOperatorType() : OperatorType.ADDITION;
+                    moduleService.applyLearning(playerId, moduleId, ctx.getPlayer(), op, val);
+                }
+
+                default -> System.out.println("[Info] Boss effect skipped: " + eff.getAffectedResourceType());
+            }
+        }
     }
 
     /**
@@ -266,16 +311,24 @@ public class GameService implements InterfaceGameService {
     }
 
     // Getter & Setter
+    public String getCurrentPlayerId() { return currentPlayerId; }
     public GameParameters getGameParameters() {
         return gameParameters;
     }
 
     public List<PlayerCard> getAllPlayerCards() {
-        return cardCache.getAllPlayerCards();
+        return playerCardCache == null ? List.of() : playerCardCache.getAllCards();
     }
     public List<PlayerCard> getPlayerCardsForPhase(CardPhaseType phase) {
-        return cardCache.getByPhase(phase);
+        return playerCardCache == null ? List.of() : playerCardCache.getCardsByPhase(phase);
     }
+    public List<BossCard> getAllBossCards() {
+        return bossCardCache == null ? List.of() : bossCardCache.getAllCards();
+    }
+    public List<BossCard> getBossCardsForPhase(CardPhaseType phase) {
+        return bossCardCache == null ? List.of() : bossCardCache.getCardsByPhase(phase);
+    }
+
     public List<FieldOfStudy> getAllFieldOfStudy() {
         return fieldOfStudyList == null ? List.of() : List.copyOf(fieldOfStudyList);
     }
