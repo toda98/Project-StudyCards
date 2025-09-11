@@ -2,7 +2,7 @@ package de.uniol.studycards.gui.cardgame;
 
 import de.uniol.studycards.gamelogic.*;
 import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
-import de.uniol.studycards.gamelogic.dto.HandViewModel;
+import de.uniol.studycards.gui.dto.HandViewModel;
 
 import java.util.List;
 

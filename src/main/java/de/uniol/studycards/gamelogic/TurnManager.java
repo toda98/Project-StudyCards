@@ -7,8 +7,8 @@ import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.card.deck.Deck;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
-import de.uniol.studycards.gamelogic.dto.HandViewModel;
-import de.uniol.studycards.gamelogic.dto.UiCard;
+import de.uniol.studycards.gui.dto.HandViewModel;
+import de.uniol.studycards.gui.dto.UiCard;
 import de.uniol.studycards.gamelogic.service.GameService;
 
 import java.util.ArrayList;

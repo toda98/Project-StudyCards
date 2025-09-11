@@ -102,7 +102,7 @@ public class GameService implements InterfaceGameService {
     public Player createDefaultPlayerFromParams() {
         GameParameters p = getGameParameters();
 
-        // Annahme: Startenergie ist zugleich das Maximum (solange es keinen eigenen Max-Param gibt)
+        // Startenergie ist zugleich das Maximum
         int energyMax = p.getPlayerStartEnergy();
         int energyStart = p.getPlayerStartEnergy();
 

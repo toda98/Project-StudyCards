@@ -3,7 +3,7 @@ package de.uniol.studycards.gui.cardselection;
 import de.uniol.studycards.gamelogic.GameContext;
 import de.uniol.studycards.gamelogic.TurnManager;
 import de.uniol.studycards.gamelogic.TurnResult;
-import de.uniol.studycards.gamelogic.dto.UiCard;
+import de.uniol.studycards.gui.dto.UiCard;
 import de.uniol.studycards.gui.cardgame.CardGamePresenter;
 
 import java.util.List;

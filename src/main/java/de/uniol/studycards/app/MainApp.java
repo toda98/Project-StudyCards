@@ -3,7 +3,12 @@ package de.uniol.studycards.app;
 import de.uniol.studycards.datastorage.DataRepository;
 import de.uniol.studycards.datastorage.DatabaseManager;
 import de.uniol.studycards.gamelogic.service.GameService;
+import de.uniol.studycards.gui.scene.SceneId;
+import de.uniol.studycards.gui.scene.SceneManager;
+import javafx.application.Application;
+import javafx.stage.Stage;
 
+import java.io.IOException;
 import java.sql.SQLException;
 
 /**
@@ -29,8 +34,9 @@ public class MainApp {
         DataRepository repo = new DataRepository(dbm);
         GameService gameService = new GameService(repo);
 
-        final String PID = "TestPlayer";
-        gameService.setCurrentPlayerId(PID);
+        /* -------- For ConsoleTestMethods -------- */
+//        final String PID = "TestPlayer";
+//        gameService.setCurrentPlayerId(PID);
 
         // Basis-Infos & Defaults (unabhängig von Auswahl)
 //        ConsoleTestMethods.methodShowGameParameters(gameService);                   // Überblick über alle Parameter
@@ -38,7 +44,7 @@ public class MainApp {
 
         // Karten/Deck-Demos (unabhängig vom Modul-Fortschritt; Params/Phase relevant)
 //        ConsoleTestMethods.methodAllPlayerCards(gameService);                       // Liste aller SpielerKarten
-        ConsoleTestMethods.methodAllBossCards(gameService);                         // Liste aller Bosskarten
+//        ConsoleTestMethods.methodAllBossCards(gameService);                         // Liste aller Bosskarten
 //        ConsoleTestMethods.methodDebugChoiceGroups(gameService);                    // Zeigt ChoiceGroups einer Testkarte
 //        ConsoleTestMethods.methodTestChoiceGroup(gameService);                      // Simuliert zufällige Choices
 //        ConsoleTestMethods.methodDebugDeckPool(gameService);                        // Poolgröße vs. Decksize
@@ -47,7 +53,7 @@ public class MainApp {
 
 
         // Studiengang wählen (setzt SELECTED_FIELD_ID → nötig für viele Folge-Demos)
-        ConsoleTestMethods.methodChooseFieldOfStudy(gameService, PID);
+//        ConsoleTestMethods.methodChooseFieldOfStudy(gameService, PID);
 
         // Curriculum-Überblick (benötigt Feldwahl)
 //        ConsoleTestMethods.methodShowCurriculumOverview(gameService);               // fasst die beiden nächsten zusammen
