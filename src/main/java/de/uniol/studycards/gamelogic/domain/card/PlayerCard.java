@@ -19,6 +19,7 @@ public class PlayerCard extends Card {
     private final List<EffectCondition> conditions = new ArrayList<>();
     private final List<EffectDelayed> delayedEffects = new ArrayList<>();
     private final List<EffectEventTrigger> eventTriggers = new ArrayList<>();
+    private final List<EffectMeta> effectMetas = new ArrayList<>();
 
     public void addChoiceGroup(EffectChoiceGroup group) {
         if (group != null) choiceGroups.add(group);
@@ -35,6 +36,9 @@ public class PlayerCard extends Card {
 
     public void addEventTrigger(EffectEventTrigger t) { if (t != null) eventTriggers.add(t); }
     public List<EffectEventTrigger> getEventTriggers() { return Collections.unmodifiableList(eventTriggers); }
+
+    public void addMetaEffect(EffectMeta m) { if (m != null) effectMetas.add(m); }
+    public List<EffectMeta> getMetaEffects() { return Collections.unmodifiableList(effectMetas); }
 
     // Getter & Setter
     public int getEnergyConsumption() { return energyConsumption; }

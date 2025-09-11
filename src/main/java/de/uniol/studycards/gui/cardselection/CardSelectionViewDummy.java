@@ -2,7 +2,7 @@ package de.uniol.studycards.gui.cardselection;
 
 import java.util.List;
 
-public class CardSelectionViewDummy implements CardSelectionPresenterInterface {
+public class CardSelectionViewDummy implements CardSelectionViewInterface {
 
     @Override
     public void showUnplayedCards(List<String> cardNames) {

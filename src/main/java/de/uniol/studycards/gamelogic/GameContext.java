@@ -26,11 +26,11 @@ public class GameContext {
     public GameContext(Player player, long seed) {
         this.player = player;
         this.rng = new Random(seed);
-        this.currentPhase = CardPhaseType.LECTURE; // default, oder setze es extern
+        this.currentPhase = CardPhaseType.LECTURE; // TODO: Mit TurnManager verbinden
     }
 
     /** Placeholder: returns false until mini-boss tracking is implemented. */
-    public boolean hasDefeatedAllMiniBosses() { return false; }
+    public boolean hasDefeatedAllMiniBosses() { return false; } // TODO: Mit PlayerModule verbinden
 
     /**
      * Returns true if {@code phase} parses to the current {@link CardPhaseType}.
@@ -46,17 +46,17 @@ public class GameContext {
     }
 
     /** Placeholder: returns false until skill handling is implemented. */
-    public boolean hasSkill(String skillId) { return false; }
+    public boolean hasSkill(String skillId) { return false; } // TODO: Mit Skill verbinden
 
     /** Placeholder: returns false until status handling is implemented. */
-    public boolean hasStatus(String statusId) { return false; }
+    public boolean hasStatus(String statusId) { return false; } // TODO: Mit Req von FoS verbinden
 
     /**
      * Schedules a delayed effect (stub).
      * Replace with engine integration when available.
      */
     public void scheduleDelayedEffect(Object delayedEffect) {
-        System.out.println("Scheduled delayed effect: " + delayedEffect);
+        System.out.println("Scheduled delayed effect: " + delayedEffect); // TODO: Mit Effect und TurnManager/GameContex verbinden
     }
 
     /**
@@ -64,7 +64,7 @@ public class GameContext {
      * Replace with event system when available.
      */
     public void fireEvent(EffectEventTrigger trig) {
-        System.out.println("Triggered event: " + trig);
+        System.out.println("Triggered event: " + trig); // TODO: Event implementieren
     }
 
     // Getter & Setter

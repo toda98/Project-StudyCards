@@ -32,6 +32,13 @@ public final class CardService {
             return;
         }
 
+        Effect[] immediate = card.getCardEffect();
+        if (immediate != null) {
+            for (Effect eff : immediate) {
+                applyIfPlayerEffect(eff, ctx, playerId, moduleService);
+            }
+        }
+
         List<EffectChoiceGroup> groups = card.getChoiceGroups();
         if (groups != null && !groups.isEmpty()) {
             for (EffectChoiceGroup g : groups) {
@@ -42,13 +49,6 @@ public final class CardService {
                     System.out.println("[Warn] ChoiceGroup '" + g.getGroupId() + "' ohne valide Optionen: " + ex.getMessage());
                 }
                 applyIfPlayerEffect(chosen, ctx, playerId, moduleService);
-            }
-        }
-
-        Effect[] immediate = card.getCardEffect();
-        if (immediate != null) {
-            for (Effect eff : immediate) {
-                applyIfPlayerEffect(eff, ctx, playerId, moduleService);
             }
         }
 

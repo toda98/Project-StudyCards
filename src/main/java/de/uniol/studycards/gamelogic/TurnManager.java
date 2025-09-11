@@ -99,7 +99,7 @@ public final class TurnManager {
             if (cost > 0) {
                 ctx.getPlayer().applyToCurrentResource(ResourceType.ENERGY, OperatorType.SUBTRACTION, cost);
             }
-            gameService.playCard(card, ctx);
+            gameService.playPlayerCard(card, ctx);
             played.add(card);
         }
         lastPlayed = played;
@@ -133,7 +133,7 @@ public final class TurnManager {
             playerDeck.reshuffle(toReturn);
         }
 
-        // Runde sauber beenden
+        // Runde beenden
         lastPlayed = List.of();
         lastUnplayed = List.of();
         currentHand = List.of();
@@ -181,7 +181,7 @@ public final class TurnManager {
         // TODO Auswahl + Energiekostenprüfung + Vorschau
         // Spielt fürs erste alle Handkarten nach Reihenfolge
         for (PlayerCard c : hand) {
-            gameService.playCard(c, ctx);
+            gameService.playPlayerCard(c, ctx);
         }
 
         // TODO Discard/Keep & echte Auswahl/UI.  --> später
@@ -221,7 +221,7 @@ public final class TurnManager {
     private boolean onTurnEnd(GameContext ctx) {
         // TODO processTriggers(TriggerTiming.ON_TURN_END, ctx) --> später
 
-        // Maximale Anzahl der Züge in den Phasen aus GameParamters holen
+        // Maximale Anzahl der Züge in den Phasen aus GameParameters holen
         int maxTurns = switch (ctx.getCurrentPhase()) {
             case LECTURE -> params.getPhaseLectureRounds() * params.getPhaseTurnsPerRound();
             case EXAM    -> params.getPhaseExamRounds() * params.getPhaseTurnsPerRound();
