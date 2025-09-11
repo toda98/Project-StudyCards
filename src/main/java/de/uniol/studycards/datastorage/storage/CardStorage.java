@@ -144,83 +144,30 @@ public class CardStorage {
      * @throws SQLException if the query fails
      */
     public void loadAndAttachEffectsPlayer(Connection connection, List<PlayerCard> playerCards) throws SQLException {
-        if (playerCards.isEmpty()) return;
+        if (playerCards == null || playerCards.isEmpty()) return;
 
         Map<String, PlayerCard> byId = new LinkedHashMap<>();
         for (PlayerCard pc : playerCards) byId.put(pc.getCardId(), pc);
 
         String sql = """
-            SELECT ce.card_id,
-                   ce.effect_sequence,
-                   ce.effect_chance,
-                   e.resource_type,
-                   e.operator,
-                   e.amount,
-                   e.effect_target
-            FROM card_effect_map ce
-            JOIN effect e ON e.effect_id = ce.effect_id
-            WHERE ce.card_id IN (%s)
-            ORDER BY ce.card_id, ce.effect_sequence
-        """.formatted(placeholders(playerCards.size()));
+        SELECT ce.card_id,
+               ce.effect_sequence,
+               ce.effect_chance,
+               e.resource_type,
+               e.operator,
+               e.amount,
+               e.effect_target,
+               e.selector_module,
+               e.module_id,
+               e.effect_kind_id
+        FROM card_effect_map ce
+        JOIN effect e ON e.effect_id = ce.effect_id
+        WHERE ce.card_id IN (%s)
+        ORDER BY ce.card_id, ce.effect_sequence
+    """.formatted(placeholders(playerCards.size()));
 
-        Map<String, List<Effect>> temp = new HashMap<>();
-        for (String id : byId.keySet()) temp.put(id, new ArrayList<>());
-
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
-            int i = 1;
-            for (String id : byId.keySet()) ps.setString(i++, id);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    String cardId = rs.getString("card_id");
-                    ResourceType res = ResourceType.valueOf(rs.getString("resource_type"));
-                    OperatorType op = mapOperator(rs.getString("operator"));
-                    if (op == null) {
-                        System.out.println("[Warn] Player effect skipped (operator=SET) for card " + cardId);
-                        continue;
-                    }
-                    int amount = rs.getInt("amount");
-
-                    Effect e = new Effect(res, op, amount);
-
-                    String tgt = rs.getString("effect_target");
-                    if (tgt != null && !tgt.isBlank()) {
-                        e.setEffectTarget(EffectTarget.valueOf(tgt.trim()));
-                    }
-
-                    temp.get(cardId).add(e);
-                }
-            }
-        }
-
-        for (Map.Entry<String, List<Effect>> entry : temp.entrySet()) {
-            PlayerCard pc = byId.get(entry.getKey());
-            List<Effect> list = entry.getValue();
-            pc.setCardEffect(list.toArray(new Effect[0]));
-        }
-    }
-
-    public void loadAndAttachEffectsBoss(Connection connection, List<BossCard> bossCards) throws SQLException {
-        if (bossCards == null || bossCards.isEmpty()) return;
-
-        Map<String, BossCard> byId = new LinkedHashMap<>();
-        for (BossCard bc : bossCards) byId.put(bc.getCardId(), bc);
-
-        String sql = """
-            SELECT ce.card_id,
-                   ce.effect_sequence,
-                   e.resource_type,
-                   e.operator,
-                   e.amount,
-                   e.effect_target
-            FROM card_effect_map ce
-            JOIN effect e ON e.effect_id = ce.effect_id
-            WHERE ce.card_id IN (%s)
-            ORDER BY ce.card_id, ce.effect_sequence
-        """.formatted(placeholders(bossCards.size()));
-
-        Map<String, List<Effect>> temp = new HashMap<>();
-        for (String id : byId.keySet()) temp.put(id, new ArrayList<>());
+        Map<String, List<Effect>> resEffectsByCard = new HashMap<>();
+        for (String id : byId.keySet()) resEffectsByCard.put(id, new ArrayList<>());
 
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             int i = 1;
@@ -230,12 +177,131 @@ public class CardStorage {
                 while (rs.next()) {
                     final String cardId = rs.getString("card_id");
 
-                    // --- NULL-sichere Konvertierungen ---
-                    String resStr = rs.getString("resource_type");
+                    String resStr  = rs.getString("resource_type");     // NULL -> MetaEffect
+                    String opStr   = rs.getString("operator");
+                    String tgtStr  = rs.getString("effect_target");
+                    String kindStr = rs.getString("effect_kind_id");
+                    String selMod  = rs.getString("selector_module");
+                    String moduleId= rs.getString("module_id");
+                    int amount     = rs.getInt("amount");
+                    if (rs.wasNull()) amount = 0;
+
+                    // META: resource_type ist NULL/blank
                     if (resStr == null || resStr.isBlank()) {
-                        System.out.println("[Warn] Boss effect skipped (NULL resource_type) for card " + cardId);
-                        continue; // Effektzeile überspringen
+                        EffectKind kind = parseEffectKindSafe(kindStr);
+                        if (kind == null) {
+                            System.out.println("[Warn] Player meta effect skipped (unknown effect_kind_id=" + kindStr + ") for card " + cardId);
+                            continue;
+                        }
+                        OperatorType op = mapOperator(opStr);
+                        if (op == null) {
+                            System.out.println("[Warn] Player meta effect skipped (operator=SET) for card " + cardId);
+                            continue;
+                        }
+                        EffectTarget tgt = parseEffectTargetSafe(tgtStr);
+
+                        EffectMeta me = new EffectMeta(kind, op, amount, tgt, selMod, moduleId);
+                        PlayerCard pc = byId.get(cardId);
+                        if (pc != null) pc.addMetaEffect(me);
+                        continue;
                     }
+
+                    // RESOURCE: normaler Effekt
+                    ResourceType res;
+                    try {
+                        res = ResourceType.valueOf(resStr.trim());
+                    } catch (IllegalArgumentException ex) {
+                        System.out.println("[Warn] Player effect skipped (unknown resource_type=" + resStr + ") for card " + cardId);
+                        continue;
+                    }
+
+                    OperatorType op = mapOperator(opStr);
+                    if (op == null) {
+                        System.out.println("[Warn] Player effect skipped (operator=SET) for card " + cardId);
+                        continue;
+                    }
+
+                    Effect e = new Effect(res, op, amount);
+                    EffectTarget tgt = parseEffectTargetSafe(tgtStr);
+                    if (tgt != null) e.setEffectTarget(tgt);
+
+                    resEffectsByCard.get(cardId).add(e);
+                }
+            }
+        }
+
+        // an Karten hängen
+        for (Map.Entry<String, List<Effect>> entry : resEffectsByCard.entrySet()) {
+            PlayerCard pc = byId.get(entry.getKey());
+            List<Effect> list = entry.getValue();
+            pc.setCardEffect(list.toArray(new Effect[0]));
+        }
+    }
+
+
+    public void loadAndAttachEffectsBoss(Connection connection, List<BossCard> bossCards) throws SQLException {
+        if (bossCards == null || bossCards.isEmpty()) return;
+
+        Map<String, BossCard> byId = new LinkedHashMap<>();
+        for (BossCard bc : bossCards) byId.put(bc.getCardId(), bc);
+
+        String sql = """
+        SELECT ce.card_id,
+               ce.effect_sequence,
+               e.resource_type,
+               e.operator,
+               e.amount,
+               e.effect_target,
+               e.selector_module,
+               e.module_id,
+               e.effect_kind_id
+        FROM card_effect_map ce
+        JOIN effect e ON e.effect_id = ce.effect_id
+        WHERE ce.card_id IN (%s)
+        ORDER BY ce.card_id, ce.effect_sequence
+    """.formatted(placeholders(bossCards.size()));
+
+        Map<String, List<Effect>> resEffectsByCard = new HashMap<>();
+        for (String id : byId.keySet()) resEffectsByCard.put(id, new ArrayList<>());
+
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            int i = 1;
+            for (String id : byId.keySet()) ps.setString(i++, id);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    final String cardId = rs.getString("card_id");
+
+                    String resStr  = rs.getString("resource_type");     // NULL -> MetaEffect
+                    String opStr   = rs.getString("operator");
+                    String tgtStr  = rs.getString("effect_target");
+                    String kindStr = rs.getString("effect_kind_id");
+                    String selMod  = rs.getString("selector_module");
+                    String moduleId= rs.getString("module_id");
+                    int amount     = rs.getInt("amount");
+                    if (rs.wasNull()) amount = 0;
+
+                    // META
+                    if (resStr == null || resStr.isBlank()) {
+                        EffectKind kind = parseEffectKindSafe(kindStr);
+                        if (kind == null) {
+                            System.out.println("[Warn] Boss meta effect skipped (unknown effect_kind_id=" + kindStr + ") for card " + cardId);
+                            continue;
+                        }
+                        OperatorType op = mapOperator(opStr);
+                        if (op == null) {
+                            System.out.println("[Warn] Boss meta effect skipped (operator=SET) for card " + cardId);
+                            continue;
+                        }
+                        EffectTarget tgt = parseEffectTargetSafe(tgtStr);
+
+                        EffectMeta me = new EffectMeta(kind, op, amount, tgt, selMod, moduleId);
+                        BossCard bc = byId.get(cardId);
+                        if (bc != null) bc.addMetaEffect(me);
+                        continue;
+                    }
+
+                    // RESOURCE
                     ResourceType res;
                     try {
                         res = ResourceType.valueOf(resStr.trim());
@@ -244,37 +310,28 @@ public class CardStorage {
                         continue;
                     }
 
-                    String opStr = rs.getString("operator");
                     OperatorType op = mapOperator(opStr);
                     if (op == null) {
                         System.out.println("[Warn] Boss effect skipped (operator=SET) for card " + cardId);
                         continue;
                     }
 
-                    int amount = rs.getInt("amount");
-                    if (rs.wasNull()) amount = 0;
-
                     Effect e = new Effect(res, op, amount);
+                    EffectTarget tgt = parseEffectTargetSafe(tgtStr);
+                    if (tgt != null) e.setEffectTarget(tgt);
 
-                    String tgt = rs.getString("effect_target");
-                    if (tgt != null && !tgt.isBlank()) {
-                        try {
-                            e.setEffectTarget(EffectTarget.valueOf(tgt.trim()));
-                        } catch (IllegalArgumentException ex) {
-                            System.out.println("[Warn] Unknown effect_target '" + tgt + "' for card " + cardId + " (ignored)");
-                        }
-                    }
-
-                    temp.get(cardId).add(e);
+                    resEffectsByCard.get(cardId).add(e);
                 }
             }
         }
 
-        for (Map.Entry<String, List<Effect>> entry : temp.entrySet()) {
+        // an Karten hängen
+        for (Map.Entry<String, List<Effect>> entry : resEffectsByCard.entrySet()) {
             BossCard bc = byId.get(entry.getKey());
             bc.setCardEffect(entry.getValue().toArray(new Effect[0]));
         }
     }
+
 
 
     /**
@@ -369,6 +426,8 @@ public class CardStorage {
 
     }
 
+    // Hilfsklassen
+
     /** Internal row holder for choice options. */
     private static class ChoiceRow {
         final String optionId;
@@ -398,7 +457,7 @@ public class CardStorage {
         if ("MULTIPLICATION".equalsIgnoreCase(s)) return OperatorType.MULTIPLICATION;
         if ("DIVISION".equalsIgnoreCase(s)) return OperatorType.DIVISION;
 
-        // Jetzt ignorieren bis andere Effeke implementiert wird
+        // Jetzt ignorieren bis komplexe Effeke implementiert wird
         if ("SET".equalsIgnoreCase(s)) return null;
 
         if ("Addition".equalsIgnoreCase(s)) return OperatorType.ADDITION;
@@ -407,5 +466,17 @@ public class CardStorage {
         if ("Division".equalsIgnoreCase(s)) return OperatorType.DIVISION;
 
         throw new IllegalArgumentException("Unknown operator: " + dbOperator);
+    }
+
+    private static EffectTarget parseEffectTargetSafe(String s) {
+        if (s == null || s.isBlank()) return null;
+        try { return EffectTarget.valueOf(s.trim()); }
+        catch (IllegalArgumentException ex) { return null; }
+    }
+
+    private static EffectKind parseEffectKindSafe(String s) {
+        if (s == null || s.isBlank()) return null;
+        try { return EffectKind.valueOf(s.trim()); }
+        catch (IllegalArgumentException ex) { return null; }
     }
 }

@@ -7,11 +7,11 @@ import de.uniol.studycards.gamelogic.dto.HandViewModel;
 import java.util.List;
 
 public final class CardGamePresenter {
-    private final CardGamePresenterInterface view;
+    private final CardGameViewInterface view;
     private final TurnManager turnManager;
     private final GameContext ctx;
 
-    public CardGamePresenter(CardGamePresenterInterface view, TurnManager tm, GameContext ctx) {
+    public CardGamePresenter(CardGameViewInterface view, TurnManager tm, GameContext ctx) {
         this.view = view;
         this.turnManager = tm;
         this.ctx = ctx;

@@ -227,7 +227,7 @@ public class ConsoleTestMethods {
             int eBefore = player.get(ResourceType.ENERGY).getCurrent();
             int sBefore = player.get(ResourceType.STRESS).getCurrent();
 
-            gameService.playCard(card, ctx);
+            gameService.playPlayerCard(card, ctx);
 
             int eAfter = player.get(ResourceType.ENERGY).getCurrent();
             int sAfter = player.get(ResourceType.STRESS).getCurrent();
@@ -973,7 +973,7 @@ public class ConsoleTestMethods {
                     var card = hand.get(idx);
                     int cost = Math.max(0, card.getEnergyConsumption());
                     if (cost > 0) player.applyToCurrentResource(ResourceType.ENERGY, OperatorType.SUBTRACTION, cost);
-                    gameService.playCard(card, ctx); // wendet Effekte in Kartenreihenfolge an
+                    gameService.playPlayerCard(card, ctx); // wendet Effekte in Kartenreihenfolge an
                 }
 
                 // Gespielte und nicht gespielte Handkarten zurück ins Deck und neu mischen

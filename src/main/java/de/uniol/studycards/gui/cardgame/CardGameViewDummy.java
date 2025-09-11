@@ -2,7 +2,7 @@ package de.uniol.studycards.gui.cardgame;
 
 import de.uniol.studycards.gamelogic.dto.HandViewModel;
 
-public class CardGameViewDummy implements CardGamePresenterInterface {
+public class CardGameViewDummy implements CardGameViewInterface {
 
     @Override
     public void showHand(HandViewModel vm) {

@@ -144,7 +144,7 @@ public class GameService implements InterfaceGameService {
 
     public Deck<BossCard> buildBossCardDeckForPhase(CardPhaseType phase, long seed) {
         List<BossCard> pool = getBossCardsForPhase(phase);
-        return new DeckBuilder<BossCard>(pool, seed)
+        return new DeckBuilder<>(pool, seed)
                 .apply(getGameParameters())
                 .limit(Math.max(1, getGameParameters().getBossMaxActiveCards() * 10))
                 .allowDuplicates(true)
@@ -159,11 +159,11 @@ public class GameService implements InterfaceGameService {
      * Player resources (ENERGY/STRESS) are applied directly.
      * LEARN_PROGRESS is forwarded to ModuleService when an active module is present; otherwise ignored.
      */
-    public void playCard(PlayerCard card, GameContext ctx) {
+    public void playPlayerCard(PlayerCard card, GameContext ctx) {
         cardService.play(card, ctx, currentPlayerId, moduleService);
     }
 
-    public void playBossCard(BossCard card, GameContext ctx, String playerId) {
+    public void playBossCard(BossCard card, GameContext ctx, String playerId) { // TODO: Umbauen, sodass es ähnlich wie PlayerCards funktioniert
         if (card == null) return;
         Effect[] effs = card.getCardEffect();
         if (effs == null) return;

@@ -10,12 +10,12 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class CardSelectionPresenter {
-    private final CardSelectionPresenterInterface view;
+    private final CardSelectionViewInterface view;
     private final CardGamePresenter kartenspielPresenter; // um zurück zu navigieren
     private final TurnManager turnManager;
     private final GameContext ctx;
 
-    public CardSelectionPresenter(CardSelectionPresenterInterface view,
+    public CardSelectionPresenter(CardSelectionViewInterface view,
                                   CardGamePresenter kartenspielPresenter,
                                   TurnManager tm, GameContext ctx) {
         this.view = view;
