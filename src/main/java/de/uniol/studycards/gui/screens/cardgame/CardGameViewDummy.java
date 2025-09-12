@@ -1,6 +1,6 @@
-package de.uniol.studycards.gui.cardgame;
+package de.uniol.studycards.gui.screens.cardgame;
 
-import de.uniol.studycards.gamelogic.dto.HandViewModel;
+import de.uniol.studycards.gui.dto.HandViewModel;
 
 public class CardGameViewDummy implements CardGameViewInterface {
 

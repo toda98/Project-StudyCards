@@ -1,4 +1,4 @@
-package de.uniol.studycards.gui.cardselection;
+package de.uniol.studycards.gui.screens.cardselection;
 
 import java.util.List;
 

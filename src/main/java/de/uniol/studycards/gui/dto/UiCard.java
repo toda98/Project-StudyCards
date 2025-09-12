@@ -1,4 +1,4 @@
-package de.uniol.studycards.gamelogic.dto;
+package de.uniol.studycards.gui.dto;
 
 public record UiCard(
         String cardId,
