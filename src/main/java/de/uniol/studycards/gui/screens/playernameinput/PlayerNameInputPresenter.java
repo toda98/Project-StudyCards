@@ -1,40 +1,43 @@
-package de.uniol.studycards.gui.playernameinput;
+package de.uniol.studycards.gui.screens.playernameinput;
 
-import de.uniol.studycards.gamelogic.domain.player.Player;
-import de.uniol.studycards.gamelogic.service.GameService;
+import de.uniol.studycards.gui.common.AppFacade;
+import de.uniol.studycards.gui.dto.PlayerDTO;
 import de.uniol.studycards.gui.scene.SceneManager;
+import de.uniol.studycards.gui.shared.GuiState;
 
 import java.util.Objects;
 
 public class PlayerNameInputPresenter {
-
+    private final GuiState state;
+    private final AppFacade app;
     private final IPlayerNameInputView view;
-    private final GameService gameService;
     private final SceneManager sceneManager;
 
-    public PlayerNameInputPresenter(IPlayerNameInputView view,
-                                    GameService gameService,
+    public PlayerNameInputPresenter(GuiState state, AppFacade app,
+                                    IPlayerNameInputView view,
                                     SceneManager sceneManager) {
+        this.state = Objects.requireNonNull(state);
+        this.app = Objects.requireNonNull(app);
         this.view = Objects.requireNonNull(view);
-        this.gameService = Objects.requireNonNull(gameService);
         this.sceneManager = Objects.requireNonNull(sceneManager);
     }
 
     public void onInit() {
+        if (state.getPlayer() == null) state.setPlayer(new PlayerDTO());
     }
 
     public void onConfirmButton() {
-        String name = trimOrNull(view.getNameInput());
-        if (name == null || name.length() < 3) {
+        PlayerDTO dto = state.getPlayer();
+        dto.setName(trimOrNull(view.getNameInput()));
+        if (dto.getName() == null || dto.getName().length() < 3) {
             view.showError("Bitte gib einen Spielernamen mit mindestens 3 Zeichen ein.");
             return;
         }
 
         // Spieler im GameService anlegen
-        Player player = gameService.createDefaultPlayerFromParams();
-        player.setPlayerName(name);
+        app.createPlayerFromDto(dto, state);
 
-        view.showInfo("Name übernommen: " + name);
+        view.showInfo("Name übernommen: " + dto.getName());
         view.clearInput();
 
         // TODO: Navigation zur nächsten View

@@ -1,4 +1,4 @@
-package de.uniol.studycards.gui.playernameinput;
+package de.uniol.studycards.gui.screens.playernameinput;
 
 public interface IPlayerNameInputView {
     String getNameInput();

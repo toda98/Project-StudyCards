@@ -1,4 +1,4 @@
-package de.uniol.studycards.gui.cardgame;
+package de.uniol.studycards.gui.screens.cardgame;
 
 import de.uniol.studycards.gui.dto.HandViewModel;
 

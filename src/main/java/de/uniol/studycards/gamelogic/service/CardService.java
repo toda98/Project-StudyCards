@@ -10,6 +10,7 @@ import de.uniol.studycards.gamelogic.domain.effect.EffectDelayed;
 import de.uniol.studycards.gamelogic.domain.effect.EffectEventTrigger;
 
 import java.util.List;
+import java.util.Objects;
 
 public final class CardService {
 
@@ -26,49 +27,62 @@ public final class CardService {
         return true;
     }
 
-    public void play(PlayerCard card, GameContext ctx, String playerId, ModuleService moduleService) {
+    public void play(PlayerCard card, GameContext ctx, ModuleService moduleService) {
+        Objects.requireNonNull(card, "card");
+        Objects.requireNonNull(ctx, "GameContext fehlt");
+        var player = Objects.requireNonNull(ctx.getPlayer(), "ctx.getPlayer() fehlt");
+        String playerId = Objects.requireNonNull(player.getPlayerId(), "playerId fehlt im Player/Context");
+
         if (!canPlay(card, ctx)) {
             System.out.println("Karte " + card.getCardName() + " kann nicht gespielt werden (Bedingung).");
             return;
         }
 
+        // Immediate Effects
         Effect[] immediate = card.getCardEffect();
         if (immediate != null) {
             for (Effect eff : immediate) {
-                applyIfPlayerEffect(eff, ctx, playerId, moduleService);
+                if (eff != null) applyIfPlayerEffect(eff, ctx, playerId, moduleService);
             }
         }
 
+        // Choice-Groups
         List<EffectChoiceGroup> groups = card.getChoiceGroups();
         if (groups != null && !groups.isEmpty()) {
             for (EffectChoiceGroup g : groups) {
                 Effect chosen = null;
                 try {
-                    chosen = g.pickRandomEffect(ctx.getRng());
+                    var rng = (ctx.getRng() != null ? ctx.getRng() : new java.util.Random());
+                    chosen = g.pickRandomEffect(rng);
                 } catch (IllegalStateException ex) {
                     System.out.println("[Warn] ChoiceGroup '" + g.getGroupId() + "' ohne valide Optionen: " + ex.getMessage());
                 }
-                applyIfPlayerEffect(chosen, ctx, playerId, moduleService);
+                if (chosen != null) applyIfPlayerEffect(chosen, ctx, playerId, moduleService);
             }
         }
 
+        // Delayed Effects
         List<EffectDelayed> delayed = card.getDelayedEffects();
         if (delayed != null && !delayed.isEmpty()) {
             for (EffectDelayed d : delayed) {
-                ctx.scheduleDelayedEffect(d);
+                if (d != null) ctx.scheduleDelayedEffect(d);
             }
         }
 
+        // Event-Trigger
         List<EffectEventTrigger> triggers = card.getEventTriggers();
         if (triggers != null && !triggers.isEmpty()) {
+            var rng = (ctx.getRng() != null ? ctx.getRng() : new java.util.Random());
             for (EffectEventTrigger t : triggers) {
-                double roll = ctx.getRng().nextDouble();
+                if (t == null) continue;
+                double roll = rng.nextDouble();
                 if (roll <= t.getChance()) {
                     ctx.fireEvent(t);
                 }
             }
         }
     }
+
 
     private void applyIfPlayerEffect(Effect eff, GameContext ctx, String playerId, ModuleService moduleService) {
         if (eff == null) return;

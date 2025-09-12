@@ -9,6 +9,7 @@ import de.uniol.studycards.gamelogic.domain.skill.Skill;
 
 /** Player aggregate holding resources, skills, field of study, and flags. */
 public class Player {
+    private String playerId;
     private String playerName;
     private FieldOfStudy fieldOfStudy;
     private ResourcePlayer energy;
@@ -94,6 +95,12 @@ public class Player {
     public Skill[] getSkillSet() { return skillSet; }
     public void setCharacteristicSet(Characteristic[] cs) { this.characteristicSet = cs; }
     public Characteristic[] getCharacteristicSet() { return characteristicSet; }
+    public String getPlayerId() {
+        return playerId;
+    }
+    public void setPlayerId(String playerId) {
+        this.playerId = playerId;
+    }
 
     public Skill getSkillById(String id) {
         if (skillSet == null) return null;

@@ -1,4 +1,4 @@
-package de.uniol.studycards.gui.playernameinput;
+package de.uniol.studycards.gui.screens.playernameinput;
 
 import javafx.application.Platform;
 import javafx.fxml.FXML;

@@ -160,7 +160,7 @@ public class GameService implements InterfaceGameService {
      * LEARN_PROGRESS is forwarded to ModuleService when an active module is present; otherwise ignored.
      */
     public void playPlayerCard(PlayerCard card, GameContext ctx) {
-        cardService.play(card, ctx, currentPlayerId, moduleService);
+        cardService.play(card, ctx, moduleService); // ohne playerId
     }
 
     public void playBossCard(BossCard card, GameContext ctx, String playerId) { // TODO: Umbauen, sodass es ähnlich wie PlayerCards funktioniert
@@ -542,5 +542,24 @@ public class GameService implements InterfaceGameService {
             }
         }
         return appliedTotal;
+    }
+
+
+
+    /* ----- Methods for Console Information [Handshake and Logs] ----- */
+    public void logPlayerHandshake(String playerId, String name) {
+        System.out.println("[INFO] Handshake --> OK (GUI --> GameService) | Playername = " + name + ", Player-UUID = " + playerId );
+    }
+
+    public void logPlayerSnapshot(Player p) {
+        ResourcePlayer e = p.get(ResourceType.ENERGY);
+        ResourcePlayer s = p.get(ResourceType.STRESS);
+        System.out.println("[INFO] Player snapshot" +
+                        " | PlayerID: " + p.getPlayerId() +
+                        " | Playername: " + p.getPlayerName() +
+                        " | Current Energy: " + e.getCurrent() +
+                        " | Max Energy: " + e.getMax() +
+                        " | Current Stress: " + s.getCurrent() +
+                        " | Max Stress: " + s.getMax());
     }
 }

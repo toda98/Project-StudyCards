@@ -1,8 +1,10 @@
 package de.uniol.studycards.gui.scene;
 
 import de.uniol.studycards.gamelogic.service.GameService;
-import de.uniol.studycards.gui.playernameinput.PlayerNameInputController;
-import de.uniol.studycards.gui.playernameinput.PlayerNameInputPresenter;
+import de.uniol.studycards.gui.common.AppFacade;
+import de.uniol.studycards.gui.screens.playernameinput.PlayerNameInputController;
+import de.uniol.studycards.gui.screens.playernameinput.PlayerNameInputPresenter;
+import de.uniol.studycards.gui.shared.GuiState;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -16,16 +18,20 @@ import java.util.function.Supplier;
 public final class SceneManager {
 
     private final Stage primaryStage;
-    private final GameService gameService;   // <- jetzt fest im Manager
+    private final GameService gameService;
+    private final GuiState guiState;
+    private final AppFacade appFacade;
 
     private final Map<SceneId, Parent> cache = new EnumMap<>(SceneId.class);
     private final Map<SceneId, Supplier<Parent>> builders = new EnumMap<>(SceneId.class);
 
-    public SceneManager(Stage primaryStage, GameService gameService) {
+    public SceneManager(Stage primaryStage, GameService gameService,
+                        GuiState guiState, AppFacade appFacade) {
         this.primaryStage = primaryStage;
         this.gameService = gameService;
+        this.guiState = guiState;
+        this.appFacade = appFacade;
 
-        // Register all views here
         builders.put(SceneId.PLAYER_NAME_INPUT, this::buildPlayerNameInput);
     }
 
@@ -53,13 +59,13 @@ public final class SceneManager {
     private Parent buildPlayerNameInput() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/de/uniol/studycards/gui/playernameinput/PlayerNameInputView.fxml"
+                    "/de/uniol/studycards/gui/screens/playernameinput/PlayerNameInputView.fxml"
             ));
             Parent root = loader.load();
 
             PlayerNameInputController controller = loader.getController();
             PlayerNameInputPresenter presenter =
-                    new PlayerNameInputPresenter(controller, gameService, this);
+                    new PlayerNameInputPresenter(guiState, appFacade, controller, this);
             controller.setPresenter(presenter);
             presenter.onInit();
 
