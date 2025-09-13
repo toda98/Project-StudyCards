@@ -20,38 +20,21 @@ public class AppFacade {
     }
 
     public void createPlayerFromDto(PlayerDTO dto, GuiState state) {
-        runtimePlayer = gameService.createDefaultPlayerFromParams();
-        runtimePlayer.setPlayerId(UUID.randomUUID().toString());
-        runtimePlayer.setPlayerName(dto.getName());
-
+        runtimePlayer = gameService.createAndInitPlayer(dto.getName());
         dto.setId(runtimePlayer.getPlayerId());
-
-        // DTO mit echten Werten befüllen
         syncDtoFromPlayer(dto, runtimePlayer);
         state.setPlayer(dto);
-
-        // Console Check
-        gameService.logPlayerHandshake(runtimePlayer.getPlayerId(), runtimePlayer.getPlayerName());
-        gameService.logPlayerSnapshot(runtimePlayer);
-    }
-
-    /** Loads Field of Study into FieldofStudyDTO list. */
-    public void loadFieldsOfStudy(FieldOfStudyDTO fosDto) {
-        List<FieldOfStudy> list = gameService.getAllFieldOfStudy();
-        ArrayList<FieldOfStudyDTO.Item> items = new ArrayList<>();
-        for (FieldOfStudy f : list) items.add(new FieldOfStudyDTO.Item(f.getFieldOfStudyId(), f.getFieldOfStudyName()));
-        fosDto.setItems(items);
     }
 
     /** Accepts selection, sets FieldOfStudy in the domain player context, and updates PlayerDTO. */
-    public void chooseFieldOfStudy(PlayerDTO playerDto, FieldOfStudyDTO fosDto) {
+    public boolean chooseFieldOfStudyById(PlayerDTO playerDto, String fieldId) {
         if (runtimePlayer == null) throw new IllegalStateException("Player fehlt");
-        if (gameService.chooseFieldOfStudyById(runtimePlayer, fosDto.getSelectedId())) {
-            playerDto.setFieldOfStudyId(fosDto.getSelectedId());
-
-            // falls Skills neu geladen wurden --> DTO updaten --> für die Skills-View
-            // syncDtoFromPlayer(playerDto, runtimePlayer);
+        boolean ok = gameService.chooseFieldOfStudyById(runtimePlayer, fieldId);
+        if (ok) {
+            playerDto.setFieldOfStudyId(fieldId);
+            gameService.logPlayerSnapshot(runtimePlayer);
         }
+        return ok;
     }
 
     /* ----- Private Helper-Methods ----- */
@@ -60,5 +43,10 @@ public class AppFacade {
         ResourcePlayer s = p.get(ResourceType.STRESS);
         dto.setEnergyCur(e.getCurrent()); dto.setEnergyMax(e.getMax());
         dto.setStressCur(s.getCurrent()); dto.setStressMax(s.getMax());
+    }
+
+    /* ----- Getter & Setter ----- */
+    public Player getRuntimePlayerOrNull() {
+        return runtimePlayer;
     }
 }

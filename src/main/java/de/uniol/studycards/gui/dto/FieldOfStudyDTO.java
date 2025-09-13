@@ -9,7 +9,11 @@ public class FieldOfStudyDTO {
     public static class Item {
         public final String id;
         public final String label;
-        public Item(String id, String label){ this.id=id; this.label=label; }
+
+        public Item(String id, String label){
+            this.id=id;
+            this.label=label;
+        }
     }
 
     // Getter & Setter

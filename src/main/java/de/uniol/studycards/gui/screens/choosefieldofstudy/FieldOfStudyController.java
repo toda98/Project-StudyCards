@@ -1,0 +1,90 @@
+package de.uniol.studycards.gui.screens.choosefieldofstudy;
+
+import de.uniol.studycards.gui.dto.FieldOfStudyDTO;
+import javafx.application.Platform;
+import javafx.fxml.FXML;
+import javafx.scene.control.*;
+import javafx.scene.input.MouseEvent;
+
+import java.util.List;
+
+public class FieldOfStudyController implements IFieldOfStudyView {
+
+    @FXML private ListView<FieldOfStudyDTO.Item> listFos;
+
+    private FieldOfStudyPresenter presenter;
+
+    @FXML
+    private void initialize() {
+        listFos.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(FieldOfStudyDTO.Item item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setStyle(null);
+                } else {
+                    setText(item.label);
+                }
+            }
+        });
+
+        // Single Selection
+        listFos.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
+
+        // Bei Doppelklick direkt bestätigen
+        listFos.addEventFilter(MouseEvent.MOUSE_CLICKED, e -> {
+            if (e.getClickCount() == 2 && presenter != null) {
+                presenter.onConfirm();
+            }
+        });
+
+        Platform.runLater(() -> listFos.requestFocus());
+    }
+
+    /* ---------- FXML Actions ---------- */
+    @FXML private void onOptionClicked() { showInfo("Optionen sind noch nicht implementiert."); }
+    @FXML private void onConfirmClicked() { if (presenter != null) presenter.onConfirm(); }
+    @FXML private void onBackClicked() { if (presenter != null) presenter.onBack(); }
+    @FXML private void onHelpClicked() { if (presenter != null) presenter.onHelp(); }
+
+    /* ---------- View-Interface ---------- */
+    @Override
+    public void setItems(List<FieldOfStudyDTO.Item> items) {
+        listFos.getItems().setAll(items);
+    }
+
+    @Override
+    public String getSelectedId() {
+        var sel = listFos.getSelectionModel().getSelectedItem();
+        return sel == null ? null : sel.id;
+    }
+
+    @Override
+    public void clearSelection() {
+        listFos.getSelectionModel().clearSelection();
+    }
+
+    @Override
+    public void showInfo(String message) {
+        showAlert(Alert.AlertType.INFORMATION, null, message);
+    }
+
+    @Override
+    public void showError(String message) {
+        showAlert(Alert.AlertType.ERROR, "Eingabe ungültig", message);
+    }
+
+    @Override
+    public void setPresenter(FieldOfStudyPresenter presenter) {
+        this.presenter = presenter;
+    }
+
+    /* ---------- Helper ---------- */
+    private static void showAlert(Alert.AlertType type, String header, String content) {
+        Alert a = new Alert(type);
+        a.setHeaderText(header);
+        a.setContentText(content);
+        a.showAndWait();
+    }
+}

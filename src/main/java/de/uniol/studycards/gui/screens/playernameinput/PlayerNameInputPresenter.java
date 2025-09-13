@@ -2,6 +2,7 @@ package de.uniol.studycards.gui.screens.playernameinput;
 
 import de.uniol.studycards.gui.common.AppFacade;
 import de.uniol.studycards.gui.dto.PlayerDTO;
+import de.uniol.studycards.gui.scene.SceneId;
 import de.uniol.studycards.gui.scene.SceneManager;
 import de.uniol.studycards.gui.shared.GuiState;
 
@@ -37,19 +38,22 @@ public class PlayerNameInputPresenter {
         // Spieler im GameService anlegen
         app.createPlayerFromDto(dto, state);
 
-        view.showInfo("Name übernommen: " + dto.getName());
         view.clearInput();
 
-        // TODO: Navigation zur nächsten View
-        // sceneManager.show(SceneId.FIELD_SELECTION, "Fach auswählen");
+        try {
+            sceneManager.navigateTo(SceneId.CHOOSE_FIELD_OF_STUDY, "Studienfach wählen");
+        } catch (Exception e) {
+            view.showError("Navigation fehlgeschlagen: " + e.getMessage());
+        }
     }
 
     public void onBackButton() {
         view.showInfo("Zurück.");
-        // TODO: Navigation zurück
+        // TODO: Navigation zurück --> später zum Hauptmenü
     }
 
     public void onHelpButton() {
+        // TODO Fürs erste so, später mit dem internen Wiki mit Erklärungen
         view.showInfo("Gib deinen Spielernamen ein und bestätige mit Enter oder „Bestätigen“.");
     }
 

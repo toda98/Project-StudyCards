@@ -1,7 +1,10 @@
 package de.uniol.studycards.gui.scene;
 
+import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.service.GameService;
 import de.uniol.studycards.gui.common.AppFacade;
+import de.uniol.studycards.gui.screens.choosefieldofstudy.FieldOfStudyController;
+import de.uniol.studycards.gui.screens.choosefieldofstudy.FieldOfStudyPresenter;
 import de.uniol.studycards.gui.screens.playernameinput.PlayerNameInputController;
 import de.uniol.studycards.gui.screens.playernameinput.PlayerNameInputPresenter;
 import de.uniol.studycards.gui.shared.GuiState;
@@ -11,8 +14,7 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 import java.io.IOException;
-import java.util.EnumMap;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Supplier;
 
 public final class SceneManager {
@@ -25,6 +27,9 @@ public final class SceneManager {
     private final Map<SceneId, Parent> cache = new EnumMap<>(SceneId.class);
     private final Map<SceneId, Supplier<Parent>> builders = new EnumMap<>(SceneId.class);
 
+    private final Deque<SceneId> backStack = new ArrayDeque<>();
+    private SceneId currentSceneId = null;
+
     public SceneManager(Stage primaryStage, GameService gameService,
                         GuiState guiState, AppFacade appFacade) {
         this.primaryStage = primaryStage;
@@ -33,9 +38,33 @@ public final class SceneManager {
         this.appFacade = appFacade;
 
         builders.put(SceneId.PLAYER_NAME_INPUT, this::buildPlayerNameInput);
+        builders.put(SceneId.CHOOSE_FIELD_OF_STUDY, this::buildFieldOfStudy);
+    }
+
+    public void navigateTo(SceneId id, String title) throws IOException {
+        if (currentSceneId != null) {
+            backStack.push(currentSceneId);
+        }
+        showInternal(id, title);
     }
 
     public void show(SceneId id, String title) throws IOException {
+        showInternal(id, title);
+    }
+
+    public void back() {
+        if (backStack.isEmpty()) {
+            return;
+        }
+        SceneId prev = backStack.pop();
+        try {
+            showInternal(prev, null); // Titel unverändert lassen
+        } catch (IOException e) {
+            throw new IllegalStateException("Fehler beim Zurück-Navigieren: " + e.getMessage(), e);
+        }
+    }
+
+    private void showInternal(SceneId id, String title) throws IOException {
         var supplier = builders.get(id);
         if (supplier == null) throw new IOException("Keine View registriert für " + id);
 
@@ -51,11 +80,14 @@ public final class SceneManager {
             if (title != null) primaryStage.setTitle(title);
             primaryStage.setResizable(false);
             primaryStage.show();
+
+            currentSceneId = id;
         } catch (Exception e) {
             throw new IOException("Fehler beim Anzeigen von " + id + ": " + e.getMessage(), e);
         }
     }
 
+    /* ---------- Builder Methods ---------- */
     private Parent buildPlayerNameInput() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
@@ -72,6 +104,25 @@ public final class SceneManager {
             return root;
         } catch (IOException e) {
             throw new IllegalStateException("Konnte PlayerNameInputView nicht laden.", e);
+        }
+    }
+
+    private Parent buildFieldOfStudy() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/de/uniol/studycards/gui/screens/choosefieldofstudy/FieldOfStudyView.fxml"
+            ));
+            Parent root = loader.load();
+
+            FieldOfStudyController controller = loader.getController();
+            FieldOfStudyPresenter presenter =
+                    new FieldOfStudyPresenter(guiState, gameService, appFacade, controller, this);
+            controller.setPresenter(presenter);
+            presenter.onInit();
+
+            return root;
+        } catch (IOException e) {
+            throw new IllegalStateException("Konnte FieldOfStudyView nicht laden.", e);
         }
     }
 }

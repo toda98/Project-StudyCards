@@ -115,6 +115,15 @@ public class GameService implements InterfaceGameService {
         );
     }
 
+    public Player createAndInitPlayer(String name) {
+        Player p = createDefaultPlayerFromParams();
+        p.setPlayerId(java.util.UUID.randomUUID().toString());
+        p.setPlayerName(name != null ? name.trim() : null);
+        logPlayerHandshake(p.getPlayerId(), p.getPlayerName());
+        logPlayerSnapshot(p);
+        return p;
+    }
+
     /**
      * Loads the relevant skills for the player's field and stores them on the Player instance.
      * (Needed so ModuleService can check matching skills reliably.)
@@ -211,6 +220,7 @@ public class GameService implements InterfaceGameService {
                 this.moduleService = new ModuleService(repo, fieldId, getGameParameters());
             }
             initializePlayerSkillsForField(player);
+            logFieldOfStudySelection(player, selected);
             return true;
         }
         return false;
@@ -546,7 +556,7 @@ public class GameService implements InterfaceGameService {
 
 
 
-    /* ----- Methods for Console Information [Handshake and Logs] ----- */
+    /* ---------- Methods for Console Information [Handshake and Logs] ---------- */
     public void logPlayerHandshake(String playerId, String name) {
         System.out.println("[INFO] Handshake --> OK (GUI --> GameService) | Playername = " + name + ", Player-UUID = " + playerId );
     }
@@ -561,5 +571,13 @@ public class GameService implements InterfaceGameService {
                         " | Max Energy: " + e.getMax() +
                         " | Current Stress: " + s.getCurrent() +
                         " | Max Stress: " + s.getMax());
+    }
+
+    public void logFieldOfStudySelection(Player p, FieldOfStudy fos) {
+        System.out.println("[INFO] FieldOfStudy set"
+                + " | PlayerID: " + (p != null ? p.getPlayerId() : "null")
+                + " | Playername: " + (p != null ? p.getPlayerName() : "null")
+                + " | FieldID: " + (fos != null ? fos.getFieldOfStudyId() : "null")
+                + " | FieldName: " + (fos != null ? fos.getFieldOfStudyName() : "null"));
     }
 }
