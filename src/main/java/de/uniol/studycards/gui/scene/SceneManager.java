@@ -1,12 +1,12 @@
 package de.uniol.studycards.gui.scene;
 
-import de.uniol.studycards.gamelogic.domain.player.Player;
-import de.uniol.studycards.gamelogic.service.GameService;
 import de.uniol.studycards.gui.common.AppFacade;
 import de.uniol.studycards.gui.screens.choosefieldofstudy.FieldOfStudyController;
 import de.uniol.studycards.gui.screens.choosefieldofstudy.FieldOfStudyPresenter;
 import de.uniol.studycards.gui.screens.playernameinput.PlayerNameInputController;
 import de.uniol.studycards.gui.screens.playernameinput.PlayerNameInputPresenter;
+import de.uniol.studycards.gui.screens.skilloverview.SkillOverviewController;
+import de.uniol.studycards.gui.screens.skilloverview.SkillOverviewPresenter;
 import de.uniol.studycards.gui.shared.GuiState;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -20,7 +20,6 @@ import java.util.function.Supplier;
 public final class SceneManager {
 
     private final Stage primaryStage;
-    private final GameService gameService;
     private final GuiState guiState;
     private final AppFacade appFacade;
 
@@ -30,15 +29,15 @@ public final class SceneManager {
     private final Deque<SceneId> backStack = new ArrayDeque<>();
     private SceneId currentSceneId = null;
 
-    public SceneManager(Stage primaryStage, GameService gameService,
+    public SceneManager(Stage primaryStage,
                         GuiState guiState, AppFacade appFacade) {
         this.primaryStage = primaryStage;
-        this.gameService = gameService;
         this.guiState = guiState;
         this.appFacade = appFacade;
 
         builders.put(SceneId.PLAYER_NAME_INPUT, this::buildPlayerNameInput);
         builders.put(SceneId.CHOOSE_FIELD_OF_STUDY, this::buildFieldOfStudy);
+        builders.put(SceneId.SKILL_OVERVIEW, this::buildSkillOverview);
     }
 
     public void navigateTo(SceneId id, String title) throws IOException {
@@ -116,13 +115,33 @@ public final class SceneManager {
 
             FieldOfStudyController controller = loader.getController();
             FieldOfStudyPresenter presenter =
-                    new FieldOfStudyPresenter(guiState, gameService, appFacade, controller, this);
+                    new FieldOfStudyPresenter(guiState, appFacade, controller, this);
             controller.setPresenter(presenter);
             presenter.onInit();
 
             return root;
         } catch (IOException e) {
             throw new IllegalStateException("Konnte FieldOfStudyView nicht laden.", e);
+        }
+    }
+
+    private Parent buildSkillOverview() {
+        try {
+            var loader = new javafx.fxml.FXMLLoader(getClass().getResource(
+                    "/de/uniol/studycards/gui/screens/skilloverview/SkillOverviewView.fxml"
+            ));
+            Parent root = loader.load();
+
+            SkillOverviewController controller = loader.getController();
+            SkillOverviewPresenter presenter  = new SkillOverviewPresenter(
+                    guiState, appFacade, controller, this
+            );
+            controller.setPresenter(presenter);
+            presenter.onInit();
+
+            return root;
+        } catch (IOException e) {
+            throw new IllegalStateException("Konnte SkillOverviewView nicht laden.", e);
         }
     }
 }

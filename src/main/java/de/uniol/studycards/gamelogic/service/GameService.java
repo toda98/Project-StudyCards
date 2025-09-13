@@ -132,6 +132,7 @@ public class GameService implements InterfaceGameService {
         try {
             List<Skill> skills = getSkillsForPlayer(p);
             p.setSkillSet(skills.toArray(new Skill[0]));
+            logPlayerSkillsInitialized(p, skills);
         } catch (Exception e) {
             throw new RuntimeException("Failed to initialize player skills", e);
         }
@@ -579,5 +580,28 @@ public class GameService implements InterfaceGameService {
                 + " | Playername: " + (p != null ? p.getPlayerName() : "null")
                 + " | FieldID: " + (fos != null ? fos.getFieldOfStudyId() : "null")
                 + " | FieldName: " + (fos != null ? fos.getFieldOfStudyName() : "null"));
+    }
+
+    public void logPlayerSkillsInitialized(Player p, java.util.List<Skill> skills) {
+        int total = (skills == null) ? 0 : skills.size();
+        int subj = 0, inter = 0;
+        if (skills != null) {
+            for (Skill s : skills) {
+                if (s.getType() == SkillType.SUBJECT_SPECIFIC) subj++;
+                else if (s.getType() == SkillType.INTERDISCIPLINARY) inter++;
+            }
+        }
+        String playerId = (p != null ? p.getPlayerId() : "null");
+        String playerName = (p != null ? p.getPlayerName() : "null");
+        String fieldId = (p != null && p.getFieldOfStudy() != null)
+                ? p.getFieldOfStudy().getFieldOfStudyId() : "n/a";
+
+        System.out.println("[INFO] Player skills initialized"
+                + " | PlayerID: " + playerId
+                + " | Playername: " + playerName
+                + " | FieldID: " + fieldId
+                + " | Total Skills: " + total
+                + " | Subject-specific: " + subj
+                + " | Interdisciplinary: " + inter);
     }
 }

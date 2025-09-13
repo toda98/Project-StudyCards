@@ -4,6 +4,7 @@ import de.uniol.studycards.gui.common.AppFacade;
 import de.uniol.studycards.gamelogic.service.GameService;
 import de.uniol.studycards.gui.dto.FieldOfStudyDTO;
 import de.uniol.studycards.gui.dto.PlayerDTO;
+import de.uniol.studycards.gui.scene.SceneId;
 import de.uniol.studycards.gui.scene.SceneManager;
 import de.uniol.studycards.gui.shared.GuiState;
 
@@ -13,18 +14,15 @@ import java.util.Objects;
 public class FieldOfStudyPresenter {
 
     private final GuiState state;
-    private final GameService gameService;
     private final AppFacade appFacade;
     private final IFieldOfStudyView view;
     private final SceneManager sceneManager;
 
     public FieldOfStudyPresenter(GuiState state,
-                                 GameService gameService,
                                  AppFacade appFacade,
                                  IFieldOfStudyView view,
                                  SceneManager sceneManager) {
         this.state = Objects.requireNonNull(state);
-        this.gameService = Objects.requireNonNull(gameService);
         this.appFacade = Objects.requireNonNull(appFacade);
         this.view = Objects.requireNonNull(view);
         this.sceneManager = Objects.requireNonNull(sceneManager);
@@ -33,10 +31,7 @@ public class FieldOfStudyPresenter {
     public void onInit() {
         if (state.getPlayer() == null) state.setPlayer(new PlayerDTO());
 
-        ArrayList<FieldOfStudyDTO.Item> items = new ArrayList<>();
-        gameService.getAllFieldOfStudy().forEach(f ->
-                items.add(new FieldOfStudyDTO.Item(f.getFieldOfStudyId(), f.getFieldOfStudyName()))
-        );
+        var items = appFacade.listFieldOfStudyItems();
         view.setItems(items);
     }
 
@@ -53,8 +48,11 @@ public class FieldOfStudyPresenter {
             view.showError("Studienfach konnte nicht gesetzt werden.");
         }
 
-        // TODO: nächste View aufrufen:
-        // sceneManager.navigateTo(SceneId.NEXT_VIEW, "Nächster Schritt");
+        try {
+            sceneManager.navigateTo(SceneId.SKILL_OVERVIEW, "Skillübersicht");
+        } catch (Exception e) {
+            view.showError("Navigation fehlgeschlagen: " + e.getMessage());
+        }
     }
 
     public void onBack() { sceneManager.back(); }

@@ -21,7 +21,7 @@ public class ClientApp extends Application {
         AppFacade appFacade = new AppFacade(gameService);
 
         // SceneManager mit GameService übergeben
-        SceneManager sceneManager = new SceneManager(primaryStage, gameService, guiState, appFacade);
+        SceneManager sceneManager = new SceneManager(primaryStage, guiState, appFacade);
 
         // Startscreen --> später zu MAIN_MENU ändern, sobald dieser implementiert wurde
         sceneManager.show(SceneId.PLAYER_NAME_INPUT, "StudyCards");
