@@ -78,21 +78,4 @@ public class SkillOverviewPresenter {
         // TODO: Hier die nächste View eintragen, sobald festgelegt.
         view.showInfo("Fortsetzen: Nächster Screen ist noch nicht angebunden.");
     }
-
-
-    /* ------- Helpers ------- */
-    private List<SkillRow> toRows(Player p, List<Skill> skills) {
-        List<SkillRow> rows = new ArrayList<>();
-        for (Skill s : skills) {
-            Skill ps = p.getSkillById(s.getSkillId());
-            Skill src = (ps != null) ? ps : s;
-
-            String name = src.getSkillName();
-            int cur     = src.getSkillCurrentValue();
-            int max     = src.getSkillMaxValue();
-
-            rows.add(new SkillRow(src.getSkillId(), name, cur, max));
-        }
-        return rows;
-    }
 }
