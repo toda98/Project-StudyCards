@@ -2,6 +2,7 @@ package de.uniol.studycards.gui.screens.cardgame;
 
 import de.uniol.studycards.gui.dto.HandViewModel;
 
+// TODO [ALTE VERSION] An die neue Struktur anpassen
 public class CardGameViewDummy implements CardGameViewInterface {
 
     @Override

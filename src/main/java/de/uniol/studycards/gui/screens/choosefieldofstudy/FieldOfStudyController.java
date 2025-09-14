@@ -56,7 +56,7 @@ public class FieldOfStudyController implements IFieldOfStudyView {
 
     @Override
     public String getSelectedId() {
-        var sel = listFos.getSelectionModel().getSelectedItem();
+        FieldOfStudyDTO.Item sel = listFos.getSelectionModel().getSelectedItem();
         return sel == null ? null : sel.id;
     }
 

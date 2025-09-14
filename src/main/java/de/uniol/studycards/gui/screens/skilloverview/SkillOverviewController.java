@@ -31,6 +31,9 @@ public class SkillOverviewController implements ISkillOverviewView {
         // Tabellen-Grundsetup
         setupTable(tblSubject, colSubjName, colSubjPoints);
         setupTable(tblInter,   colInterName, colInterPoints);
+
+        colSubjName.setStyle("-fx-padding: 0 0 0 12;");
+        colInterName.setStyle("-fx-padding: 0 0 0 12;");
     }
 
     private static void setupTable(TableView<SkillRow> table,
@@ -71,14 +74,14 @@ public class SkillOverviewController implements ISkillOverviewView {
 
     @Override
     public void showInfo(String message) {
-        var a = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
+        Alert a = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
         a.setHeaderText(null);
         a.showAndWait();
     }
 
     @Override
     public void showError(String message) {
-        var a = new Alert(Alert.AlertType.ERROR, message, ButtonType.OK);
+        Alert a = new Alert(Alert.AlertType.ERROR, message, ButtonType.OK);
         a.setHeaderText("Hinweis");
         a.showAndWait();
     }
@@ -88,7 +91,7 @@ public class SkillOverviewController implements ISkillOverviewView {
         this.presenter = presenter;
     }
 
-    /* ---------- Row-VM für TableView ---------- */
+    /* ---------- Generate Rows for Skills in TableView ---------- */
     public static class SkillRow {
         private final String skillId;
         private final StringProperty name = new SimpleStringProperty();
@@ -102,13 +105,13 @@ public class SkillOverviewController implements ISkillOverviewView {
             this.cur.set(cur);
             this.max.set(max);
             recomputeText();
-            // Auto-Update der Textdarstellung
+            // Auto-Update Text
             this.cur.addListener((obs, o, n) -> recomputeText());
             this.max.addListener((obs, o, n) -> recomputeText());
         }
 
         private void recomputeText() {
-            // „03 / 10“ Format
+            // „03 | 10“ Format
             this.pointsText.set(String.format("%02d | %02d", cur.get(), max.get()));
         }
 

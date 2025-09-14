@@ -1,16 +1,19 @@
 package de.uniol.studycards.gui.common;
 
+import de.uniol.studycards.gamelogic.common.OperatorType;
+import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
+import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
 import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import de.uniol.studycards.gamelogic.domain.skill.Skill;
+import de.uniol.studycards.gamelogic.domain.skill.SkillType;
 import de.uniol.studycards.gamelogic.service.GameService;
-import de.uniol.studycards.gui.dto.FieldOfStudyDTO;
-import de.uniol.studycards.gui.dto.PlayerDTO;
-import de.uniol.studycards.gui.dto.SkillDTO;
+import de.uniol.studycards.gui.dto.*;
 import de.uniol.studycards.gui.shared.GuiState;
 
+import java.sql.SQLException;
 import java.util.*;
 
 public class AppFacade {
@@ -40,11 +43,80 @@ public class AppFacade {
     }
 
     public List<FieldOfStudyDTO.Item> listFieldOfStudyItems() {
-        var out = new ArrayList<FieldOfStudyDTO.Item>();
-        for (var f : gameService.getAllFieldOfStudy()) {
+        ArrayList<FieldOfStudyDTO.Item> out = new ArrayList<>();
+        for (FieldOfStudy f : gameService.getAllFieldOfStudy()) {
             out.add(new FieldOfStudyDTO.Item(f.getFieldOfStudyId(), f.getFieldOfStudyName()));
         }
         return out;
+    }
+
+    public List<CharacteristicDTO> listCharacteristicsWithStars(String playerId) {
+        List<CharacteristicDTO> out = new ArrayList<>();
+        try {
+            Map<String,Integer> stars = gameService.getCharacteristicStarsForPlayer(playerId);
+            for (Characteristic c : gameService.getAllCharacteristics()) {
+                int s = stars.getOrDefault(c.getCharacteristicId(), 0);
+                out.add(new CharacteristicDTO(
+                        c.getCharacteristicId(),
+                        c.getCharacteristicName(),
+                        c.getCharacteristicDescription(),
+                        s
+                ));
+            }
+        } catch (Exception ignored) {
+
+        }
+        return out;
+    }
+
+    public Map<SkillType, List<EffectLineDTO>> previewDeltasGrouped(String playerId) {
+        Map<SkillType, List<EffectLineDTO>> out = new EnumMap<>(SkillType.class);
+        try {
+            Map<SkillType, List<GameService.SkillPreview>> grouped = gameService.previewSkillDeltasGrouped(playerId); // liefert Skill + delta
+            for (Map.Entry<SkillType, List<GameService.SkillPreview>> e : grouped.entrySet()) {
+                List<EffectLineDTO> lines = new ArrayList<>();
+                for (GameService.SkillPreview sp : e.getValue()) {
+                    String skillName = sp.skill.getSkillName();
+                    lines.add(new EffectLineDTO(sp.skill.getSkillId(), skillName, sp.delta));
+                }
+                out.put(e.getKey(), lines);
+            }
+        } catch (Exception ignored) {}
+        return out;
+    }
+
+    public List<EffectLineDTO> effectLinesForTrait(String traitId, String playerId) {
+        List<EffectLineDTO> out = new ArrayList<>();
+        try {
+            Map<String, Skill> byId = new HashMap<>();
+            for (Skill s : gameService.getAllSkills()) byId.put(s.getSkillId(), s);
+
+            // aktuelle Sterne aus Cache
+            int stars = gameService.getCharacteristicStarsForPlayer(playerId).getOrDefault(traitId, 0);
+
+            for (CharTraitSkillBonus b : gameService.getBonusesForCharacteristic(traitId)) {
+                int clamped = b.clamp(stars);
+                int delta = clamped * b.perStar();
+                if (b.operator == OperatorType.SUBTRACTION) {
+                    delta = -delta;
+                } else if (b.operator != OperatorType.ADDITION) {
+                    continue; // nur +/-
+                }
+                Skill sk = byId.get(b.skillId);
+                String name = (sk != null ? sk.getSkillName() : b.skillId);
+                out.add(new EffectLineDTO(b.skillId, name, delta));
+            }
+        } catch (Exception ignored) {}
+        return out;
+    }
+
+    public Map<String,Integer> finalizeCharacteristics(String playerId) {
+        if (runtimePlayer == null) throw new IllegalStateException("Player fehlt");
+        try {
+            return gameService.finalizeCharacteristicsAndApply(playerId, runtimePlayer);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     public List<SkillDTO> listSubjectSkillsForCurrentPlayer() {
@@ -85,7 +157,7 @@ public class AppFacade {
     }
 
     private List<SkillDTO> mapSkills(Player p, List<Skill> skills) {
-        var out = new ArrayList<SkillDTO>();
+        ArrayList<SkillDTO> out = new ArrayList<>();
         for (Skill s : skills) {
             Skill src = (p.getSkillById(s.getSkillId()) != null) ? p.getSkillById(s.getSkillId()) : s;
             out.add(new SkillDTO(
@@ -102,5 +174,8 @@ public class AppFacade {
     /* ----- Getter & Setter ----- */
     public Player getRuntimePlayerOrNull() {
         return runtimePlayer;
+    }
+    public void setCharacteristicStars(String playerId, String traitId, int stars) {
+        gameService.setCharacteristicStarsInCache(playerId, traitId, stars);
     }
 }

@@ -65,7 +65,7 @@ public class PlayerNameInputController implements IPlayerNameInputView {
 
     /* -------- Helper -------- */
     private static void showAlert(Alert.AlertType type, String header, String content) {
-        var a = new Alert(type);
+        Alert a = new Alert(type);
         a.setHeaderText(header);
         a.setContentText(content);
         a.showAndWait();

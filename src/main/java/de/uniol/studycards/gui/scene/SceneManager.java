@@ -1,6 +1,8 @@
 package de.uniol.studycards.gui.scene;
 
 import de.uniol.studycards.gui.common.AppFacade;
+import de.uniol.studycards.gui.screens.characterrating.CharacterRatingController;
+import de.uniol.studycards.gui.screens.characterrating.CharacterRatingPresenter;
 import de.uniol.studycards.gui.screens.choosefieldofstudy.FieldOfStudyController;
 import de.uniol.studycards.gui.screens.choosefieldofstudy.FieldOfStudyPresenter;
 import de.uniol.studycards.gui.screens.playernameinput.PlayerNameInputController;
@@ -37,6 +39,7 @@ public final class SceneManager {
 
         builders.put(SceneId.PLAYER_NAME_INPUT, this::buildPlayerNameInput);
         builders.put(SceneId.CHOOSE_FIELD_OF_STUDY, this::buildFieldOfStudy);
+        builders.put(SceneId.CHARACTER_RATING, this::buildCharacterRating);
         builders.put(SceneId.SKILL_OVERVIEW, this::buildSkillOverview);
     }
 
@@ -64,7 +67,7 @@ public final class SceneManager {
     }
 
     private void showInternal(SceneId id, String title) throws IOException {
-        var supplier = builders.get(id);
+        Supplier<Parent> supplier = builders.get(id);
         if (supplier == null) throw new IOException("Keine View registriert für " + id);
 
         try {
@@ -125,9 +128,28 @@ public final class SceneManager {
         }
     }
 
+    private Parent buildCharacterRating() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/de/uniol/studycards/gui/screens/characterrating/CharacterRatingView.fxml"
+            ));
+            Parent root = loader.load();
+
+            CharacterRatingController controller = loader.getController();
+            CharacterRatingPresenter presenter =
+                    new CharacterRatingPresenter(guiState, appFacade, controller, this);
+            controller.setPresenter(presenter);
+            presenter.onInit();
+
+            return root;
+        } catch (IOException e) {
+            throw new IllegalStateException("Konnte CharacterRatingView nicht laden.", e);
+        }
+    }
+
     private Parent buildSkillOverview() {
         try {
-            var loader = new javafx.fxml.FXMLLoader(getClass().getResource(
+            FXMLLoader loader = new javafx.fxml.FXMLLoader(getClass().getResource(
                     "/de/uniol/studycards/gui/screens/skilloverview/SkillOverviewView.fxml"
             ));
             Parent root = loader.load();

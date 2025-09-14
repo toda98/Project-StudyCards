@@ -2,6 +2,7 @@ package de.uniol.studycards.gui.screens.cardselection;
 
 import java.util.List;
 
+// TODO [ALTE VERSION] An die neue Struktur anpassen
 public class CardSelectionViewDummy implements CardSelectionViewInterface {
 
     @Override

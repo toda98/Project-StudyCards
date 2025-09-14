@@ -8,9 +8,11 @@ import de.uniol.studycards.gamelogic.domain.effect.EffectChoiceGroup;
 import de.uniol.studycards.gamelogic.domain.effect.EffectCondition;
 import de.uniol.studycards.gamelogic.domain.effect.EffectDelayed;
 import de.uniol.studycards.gamelogic.domain.effect.EffectEventTrigger;
+import de.uniol.studycards.gamelogic.domain.player.Player;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Random;
 
 public final class CardService {
 
@@ -30,7 +32,7 @@ public final class CardService {
     public void play(PlayerCard card, GameContext ctx, ModuleService moduleService) {
         Objects.requireNonNull(card, "card");
         Objects.requireNonNull(ctx, "GameContext fehlt");
-        var player = Objects.requireNonNull(ctx.getPlayer(), "ctx.getPlayer() fehlt");
+        Player player = Objects.requireNonNull(ctx.getPlayer(), "ctx.getPlayer() fehlt");
         String playerId = Objects.requireNonNull(player.getPlayerId(), "playerId fehlt im Player/Context");
 
         if (!canPlay(card, ctx)) {
@@ -52,7 +54,7 @@ public final class CardService {
             for (EffectChoiceGroup g : groups) {
                 Effect chosen = null;
                 try {
-                    var rng = (ctx.getRng() != null ? ctx.getRng() : new java.util.Random());
+                    Random rng = (ctx.getRng() != null ? ctx.getRng() : new Random());
                     chosen = g.pickRandomEffect(rng);
                 } catch (IllegalStateException ex) {
                     System.out.println("[Warn] ChoiceGroup '" + g.getGroupId() + "' ohne valide Optionen: " + ex.getMessage());
@@ -72,7 +74,7 @@ public final class CardService {
         // Event-Trigger
         List<EffectEventTrigger> triggers = card.getEventTriggers();
         if (triggers != null && !triggers.isEmpty()) {
-            var rng = (ctx.getRng() != null ? ctx.getRng() : new java.util.Random());
+            Random rng = (ctx.getRng() != null ? ctx.getRng() : new Random());
             for (EffectEventTrigger t : triggers) {
                 if (t == null) continue;
                 double roll = rng.nextDouble();

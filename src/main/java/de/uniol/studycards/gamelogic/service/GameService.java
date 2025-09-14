@@ -117,7 +117,7 @@ public class GameService implements InterfaceGameService {
 
     public Player createAndInitPlayer(String name) {
         Player p = createDefaultPlayerFromParams();
-        p.setPlayerId(java.util.UUID.randomUUID().toString());
+        p.setPlayerId(UUID.randomUUID().toString());
         p.setPlayerName(name != null ? name.trim() : null);
         logPlayerHandshake(p.getPlayerId(), p.getPlayerName());
         logPlayerSnapshot(p);
@@ -582,7 +582,7 @@ public class GameService implements InterfaceGameService {
                 + " | FieldName: " + (fos != null ? fos.getFieldOfStudyName() : "null"));
     }
 
-    public void logPlayerSkillsInitialized(Player p, java.util.List<Skill> skills) {
+    public void logPlayerSkillsInitialized(Player p, List<Skill> skills) {
         int total = (skills == null) ? 0 : skills.size();
         int subj = 0, inter = 0;
         if (skills != null) {

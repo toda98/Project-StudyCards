@@ -6,13 +6,10 @@ import de.uniol.studycards.gamelogic.domain.module.Module;
 import de.uniol.studycards.gamelogic.domain.module.ModuleState;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceModule;
 
-
 /**
  * Binds a player to a specific {@link Module} and tracks:
  * state (ENROLLED/IN_PROGRESS/PASSED/FAILED), bounded learning progress (0..required),
  * attempts, exam registration, and miniboss flags.
- *
- * <p>Mutable by design (progress/state change during play).</p>
  */
 public final class PlayerModule {
     private final String playerId;

@@ -9,6 +9,7 @@ import de.uniol.studycards.gamelogic.domain.card.BossCard;
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
 import de.uniol.studycards.gamelogic.common.OperatorType;
+import de.uniol.studycards.gamelogic.domain.effect.Effect;
 import de.uniol.studycards.gamelogic.domain.skill.Skill;
 import de.uniol.studycards.gamelogic.domain.skill.SkillType;
 import de.uniol.studycards.gamelogic.service.GameService;
@@ -872,7 +873,7 @@ public class ConsoleTestMethods {
         try {
             Player player = CURRENT_PLAYER;
             GameContext ctx = new GameContext(player, 42L); // deterministisch machen
-            var params = gameService.getGameParameters();
+            GameParameters params = gameService.getGameParameters();
 
             // Phase wählen
             System.out.println("Verfügbare Phasen: LECTURE, EXAM, BAM, BOTH");
@@ -938,14 +939,14 @@ public class ConsoleTestMethods {
                 // Handkarten anzeigen + Preview je Karte
                 System.out.println("\n--- Turn " + turnCounter + " | Hand (" + hand.size() + " Karten) ---");
                 for (int i = 0; i < hand.size(); i++) {
-                    var c = hand.get(i);
-                    var prev = previewCardImmediate(c);
+                    PlayerCard c = hand.get(i);
+                    ConsoleTestMethods.Preview prev = previewCardImmediate(c);
                     System.out.printf("  [%d] %s  (Cost=%d)  Preview: ΔE=%+d, ΔS=%+d, Learn=%+d%n",
                             i, c.getCardName(), c.getEnergyConsumption(),
                             prev.deltaEnergy, prev.deltaStress, prev.deltaLearn);
                 }
-                var energy = player.get(ResourceType.ENERGY);
-                var stress = player.get(ResourceType.STRESS);
+                ResourcePlayer energy = player.get(ResourceType.ENERGY);
+                ResourcePlayer stress = player.get(ResourceType.STRESS);
                 System.out.printf("Player: ENERGY %d/%d, STRESS %d/%d%n",
                         energy.getCurrent(), energy.getMax(), stress.getCurrent(), stress.getMax());
 
@@ -970,7 +971,7 @@ public class ConsoleTestMethods {
 
                 // Ausführung in Reihenfolge: pro Karte Energiekosten abziehen, dann play()
                 for (int idx : idxOrder) {
-                    var card = hand.get(idx);
+                    PlayerCard card = hand.get(idx);
                     int cost = Math.max(0, card.getEnergyConsumption());
                     if (cost > 0) player.applyToCurrentResource(ResourceType.ENERGY, OperatorType.SUBTRACTION, cost);
                     gameService.playPlayerCard(card, ctx); // wendet Effekte in Kartenreihenfolge an
@@ -1055,7 +1056,7 @@ public class ConsoleTestMethods {
     private static String repeat(char ch, int n) {
         if (n <= 0) return "";
         char[] arr = new char[n];
-        java.util.Arrays.fill(arr, ch);
+        Arrays.fill(arr, ch);
         return new String(arr);
     }
 
@@ -1101,7 +1102,7 @@ public class ConsoleTestMethods {
         try {
             baselines = gameService.previewSkillDeltas(playerId); // kann SQLException werfen
         } catch (Exception e) {
-            baselines = java.util.Collections.emptyMap();
+            baselines = Collections.emptyMap();
         }
 
         boolean printedHeader = false;
@@ -1131,14 +1132,14 @@ public class ConsoleTestMethods {
 
     private static Preview previewCardImmediate(PlayerCard card) {
         Preview p = new Preview();
-        var effects = card.getCardEffect();
+        Effect[] effects = card.getCardEffect();
         if (effects == null) return p;
 
-        for (var eff : effects) {
-            var rt = eff.getAffectedResourceType();
-            var op = eff.getOperatorType(); // kann null sein → default ADDITION
+        for (Effect eff : effects) {
+            ResourceType rt = eff.getAffectedResourceType();
+            OperatorType op = eff.getOperatorType(); // kann null sein → default ADDITION
             int val = eff.getEffectValue();
-            int sign = (op == de.uniol.studycards.gamelogic.common.OperatorType.SUBTRACTION) ? -1 : 1;
+            int sign = (op == OperatorType.SUBTRACTION) ? -1 : 1;
 
             switch (rt) {
                 case ENERGY -> p.deltaEnergy += sign * val;
@@ -1153,8 +1154,8 @@ public class ConsoleTestMethods {
     private static List<Integer> parseIndexOrder(String line, int handSize) {
         if (line.isBlank()) return List.of();
         String[] parts = line.split(",");
-        List<Integer> out = new java.util.ArrayList<>();
-        java.util.Set<Integer> used = new java.util.HashSet<>();
+        List<Integer> out = new ArrayList<>();
+        Set<Integer> used = new HashSet<>();
         try {
             for (String s : parts) {
                 int i = Integer.parseInt(s.trim());
@@ -1172,7 +1173,7 @@ public class ConsoleTestMethods {
         StringBuilder sb = new StringBuilder();
         for (int k = 0; k < idxOrder.size(); k++) {
             int i = idxOrder.get(k);
-            var c = hand.get(i);
+            PlayerCard c = hand.get(i);
             sb.append('[').append(i).append("] ").append(c.getCardName());
             if (k < idxOrder.size() - 1) sb.append(", ");
         }

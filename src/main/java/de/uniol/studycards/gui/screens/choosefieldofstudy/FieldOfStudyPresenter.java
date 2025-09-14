@@ -1,14 +1,13 @@
 package de.uniol.studycards.gui.screens.choosefieldofstudy;
 
 import de.uniol.studycards.gui.common.AppFacade;
-import de.uniol.studycards.gamelogic.service.GameService;
 import de.uniol.studycards.gui.dto.FieldOfStudyDTO;
 import de.uniol.studycards.gui.dto.PlayerDTO;
 import de.uniol.studycards.gui.scene.SceneId;
 import de.uniol.studycards.gui.scene.SceneManager;
 import de.uniol.studycards.gui.shared.GuiState;
 
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 public class FieldOfStudyPresenter {
@@ -31,7 +30,7 @@ public class FieldOfStudyPresenter {
     public void onInit() {
         if (state.getPlayer() == null) state.setPlayer(new PlayerDTO());
 
-        var items = appFacade.listFieldOfStudyItems();
+        List<FieldOfStudyDTO.Item> items = appFacade.listFieldOfStudyItems();
         view.setItems(items);
     }
 
@@ -49,7 +48,7 @@ public class FieldOfStudyPresenter {
         }
 
         try {
-            sceneManager.navigateTo(SceneId.SKILL_OVERVIEW, "Skillübersicht");
+            sceneManager.navigateTo(SceneId.CHARACTER_RATING, "Charaktereigenschaften bewerten");
         } catch (Exception e) {
             view.showError("Navigation fehlgeschlagen: " + e.getMessage());
         }

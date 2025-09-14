@@ -414,7 +414,7 @@ public class ModuleService {
         if (cur == null) {
             player.setSkillSet(new Skill[]{ fresh });
         } else {
-            Skill[] next = java.util.Arrays.copyOf(cur, cur.length + 1);
+            Skill[] next = Arrays.copyOf(cur, cur.length + 1);
             next[cur.length] = fresh;
             player.setSkillSet(next);
         }
