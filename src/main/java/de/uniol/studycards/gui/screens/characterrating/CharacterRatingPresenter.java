@@ -133,11 +133,10 @@ public class CharacterRatingPresenter {
         view.showSummaryEffects(flatSummed);
 
         Map<String, List<EffectLineDTO>> byTypeLabel = new LinkedHashMap<>();
-        for (Map.Entry<SkillType, List<EffectLineDTO>> e : grouped.entrySet()) {
-            String label = (e.getKey() == SkillType.SUBJECT_SPECIFIC)
-                    ? "Fachspezifische Skills" : "Überfachliche Skills";
-            byTypeLabel.put(label, e.getValue());
-        }
+        byTypeLabel.put("Fachspezifische Skills",
+                grouped.getOrDefault(SkillType.SUBJECT_SPECIFIC, List.of()));
+        byTypeLabel.put("Überfachliche Skills",
+                grouped.getOrDefault(SkillType.INTERDISCIPLINARY, List.of()));
         view.showSummarySkillsByType(byTypeLabel);
     }
 }

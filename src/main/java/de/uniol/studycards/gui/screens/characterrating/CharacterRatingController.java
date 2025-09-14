@@ -161,10 +161,24 @@ public class CharacterRatingController implements ICharacterRatingView {
     @Override
     public void showSummarySkillsByType(Map<String, List<EffectLineDTO>> byTypeLabel) {
         List<String> rows = new ArrayList<>();
-        for (Map.Entry<String, List<EffectLineDTO>> e : byTypeLabel.entrySet()) {
-            rows.add("— " + e.getKey() + " —");
-            rows.addAll(format(e.getValue()));
+
+        List<EffectLineDTO> subj = byTypeLabel.getOrDefault("Fachspezifische Skills", List.of());
+        List<EffectLineDTO> inter = byTypeLabel.getOrDefault("Überfachliche Skills", List.of());
+
+        if (!subj.isEmpty()) {
+            rows.add("=== Fachspezifische Skills ===");
+            rows.addAll(format(subj));
         }
+
+        if (!subj.isEmpty() && !inter.isEmpty()) {
+            rows.add("");
+        }
+
+        if (!inter.isEmpty()) {
+            rows.add("=== Überfachliche Skills ===");
+            rows.addAll(format(inter));
+        }
+
         summarySkillsData.setAll(rows);
         listSummarySkills.refresh();
     }

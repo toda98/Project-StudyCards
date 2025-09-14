@@ -93,7 +93,7 @@ public final class SceneManager {
     private Parent buildPlayerNameInput() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/de/uniol/studycards/gui/screens/playernameinput/PlayerNameInputView.fxml"
+                    "/de/uniol/studycards/gui/views/PlayerNameInputView.fxml"
             ));
             Parent root = loader.load();
 
@@ -112,7 +112,7 @@ public final class SceneManager {
     private Parent buildFieldOfStudy() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/de/uniol/studycards/gui/screens/choosefieldofstudy/FieldOfStudyView.fxml"
+                    "/de/uniol/studycards/gui/views/FieldOfStudyView.fxml"
             ));
             Parent root = loader.load();
 
@@ -131,7 +131,7 @@ public final class SceneManager {
     private Parent buildCharacterRating() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/de/uniol/studycards/gui/screens/characterrating/CharacterRatingView.fxml"
+                    "/de/uniol/studycards/gui/views/CharacterRatingView.fxml"
             ));
             Parent root = loader.load();
 
@@ -150,7 +150,7 @@ public final class SceneManager {
     private Parent buildSkillOverview() {
         try {
             FXMLLoader loader = new javafx.fxml.FXMLLoader(getClass().getResource(
-                    "/de/uniol/studycards/gui/screens/skilloverview/SkillOverviewView.fxml"
+                    "/de/uniol/studycards/gui/views/SkillOverviewView.fxml"
             ));
             Parent root = loader.load();
 
