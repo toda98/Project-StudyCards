@@ -39,7 +39,7 @@ public class SkillOverviewPresenter {
             List<SkillDTO> subject = appFacade.listSubjectSkillsForCurrentPlayer();
             List<SkillDTO> inter   = appFacade.listInterdisciplinarySkillsForCurrentPlayer();
 
-            // Mapping DTO -> ViewRows (zeige Format "03 / 10")
+            // Mapping DTO -> ViewRows (zeigt Format "03 / 10")
             view.setSubjectItems(subject.stream()
                     .map(d -> new SkillOverviewController.SkillRow(d.getId(), d.getName(), d.getCurrent(), d.getMax()))
                     .toList());
@@ -53,17 +53,17 @@ public class SkillOverviewPresenter {
         }
     }
 
-    // Nachdem Skills erhöht wurden
+    // Nachdem Skills durch Modul erhöht wurden
     public void refresh() {
         onInit();
         view.refreshTables();
     }
 
-    public void onBack() {
+    public void onBackButton() {
         sceneManager.back();
     }
 
-    public void onHelp() {
+    public void onHelpButton() {
         view.showInfo("""
                 Diese Übersicht zeigt deine Skills in zwei Gruppen:
                 • Fachspezifische Skills (abhängig vom gewählten Studienfach)
@@ -74,10 +74,11 @@ public class SkillOverviewPresenter {
                 """);
     }
 
-    public void onNext() {
+    public void onNextButton() {
         // TODO: Hier die nächste View eintragen, sobald festgelegt.
         view.showInfo("Fortsetzen: Nächster Screen ist noch nicht angebunden.");
     }
+
 
     /* ------- Helpers ------- */
     private List<SkillRow> toRows(Player p, List<Skill> skills) {

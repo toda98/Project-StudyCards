@@ -34,7 +34,7 @@ public class FieldOfStudyPresenter {
         view.setItems(items);
     }
 
-    public void onConfirm() {
+    public void onConfirmButton() {
         String selectedId = view.getSelectedId();
         if (selectedId == null || selectedId.isBlank()) {
             view.showError("Bitte wähle ein Studienfach aus.");
@@ -54,9 +54,9 @@ public class FieldOfStudyPresenter {
         }
     }
 
-    public void onBack() { sceneManager.back(); }
+    public void onBackButton() { sceneManager.back(); }
 
-    public void onHelp() {
+    public void onHelpButton() {
         // TODO Fürs erste so, später mit dem internen Wiki mit Erklärungen
         view.showInfo("Wähle eines der angezeigten Studienfächer aus. "
                 + "Per Doppelklick oder über „Bestätigen“ übernimmst du die Auswahl.");

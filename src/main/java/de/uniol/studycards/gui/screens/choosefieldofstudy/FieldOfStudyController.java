@@ -35,18 +35,20 @@ public class FieldOfStudyController implements IFieldOfStudyView {
         // Bei Doppelklick direkt bestätigen
         listFos.addEventFilter(MouseEvent.MOUSE_CLICKED, e -> {
             if (e.getClickCount() == 2 && presenter != null) {
-                presenter.onConfirm();
+                presenter.onConfirmButton();
             }
         });
 
         Platform.runLater(() -> listFos.requestFocus());
     }
 
+
     /* ---------- FXML Actions ---------- */
     @FXML private void onOptionClicked() { showInfo("Optionen sind noch nicht implementiert."); }
-    @FXML private void onConfirmClicked() { if (presenter != null) presenter.onConfirm(); }
-    @FXML private void onBackClicked() { if (presenter != null) presenter.onBack(); }
-    @FXML private void onHelpClicked() { if (presenter != null) presenter.onHelp(); }
+    @FXML private void onConfirmClicked() { if (presenter != null) presenter.onConfirmButton(); }
+    @FXML private void onBackClicked() { if (presenter != null) presenter.onBackButton(); }
+    @FXML private void onHelpClicked() { if (presenter != null) presenter.onHelpButton(); }
+
 
     /* ---------- View-Interface ---------- */
     @Override

@@ -72,7 +72,7 @@ public class CharacterRatingPresenter {
         refreshSummary(playerId);
     }
 
-    public void onConfirm() {
+    public void onConfirmButton() {
         Player player = app.getRuntimePlayerOrNull();
         if (player == null) {
             view.showError("Kein Spieler vorhanden.");
@@ -92,9 +92,9 @@ public class CharacterRatingPresenter {
         }
     }
 
-    public void onBack() { sceneManager.back(); }
+    public void onBackButton() { sceneManager.back(); }
 
-    public void onHelp() {
+    public void onHelpButton() {
         view.showInfo("""
                 Vergib 0–3 Sterne pro Eigenschaft (0 = nicht gewählt).
                 Links klickst du die Sterne. Die Effekte werden in der Mitte
@@ -104,7 +104,8 @@ public class CharacterRatingPresenter {
                 """);
     }
 
-    /* ---------- Private Methods ---------- */
+
+    /* ---------- Helper ---------- */
     private void updateMiddleForTrait(String playerId, String traitId, String nameOrNull, String descOrNull) {
         if (nameOrNull != null || descOrNull != null) {
             view.showSelectedCharacteristic(nameOrNull, descOrNull);

@@ -117,12 +117,14 @@ public class CharacterRatingController implements ICharacterRatingView {
         txtTraitDescription.setWrapText(true);
     }
 
+
     /* --- Actions --- */
     @FXML private void onOptionClicked() { showInfo("Optionen sind noch nicht implementiert."); }
-    @FXML private void onBackClicked()   { if (presenter != null) presenter.onBack(); }
-    @FXML private void onHelpClicked()   { if (presenter != null) presenter.onHelp(); }
+    @FXML private void onBackClicked()   { if (presenter != null) presenter.onBackButton(); }
+    @FXML private void onHelpClicked()   { if (presenter != null) presenter.onHelpButton(); }
     @FXML private void onRulesClicked()  { showInfo("Spielregeln sind noch nicht implementiert."); }
-    @FXML private void onConfirmClicked(){ if (presenter != null) presenter.onConfirm(); }
+    @FXML private void onConfirmClicked(){ if (presenter != null) presenter.onConfirmButton(); }
+
 
     /* --- View-Interface --- */
     @Override

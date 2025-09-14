@@ -36,20 +36,13 @@ public class SkillOverviewController implements ISkillOverviewView {
         colInterName.setStyle("-fx-padding: 0 0 0 12;");
     }
 
-    private static void setupTable(TableView<SkillRow> table,
-                                   TableColumn<SkillRow, String> colName,
-                                   TableColumn<SkillRow, String> colPoints) {
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        colName.setCellValueFactory(new PropertyValueFactory<>("name"));
-        colPoints.setCellValueFactory(new PropertyValueFactory<>("pointsText"));
-        colPoints.setStyle("-fx-alignment: CENTER;");
-    }
 
     /* ---------- Actions ---------- */
     @FXML private void onOptionClicked() { showInfo("Optionen sind noch nicht implementiert."); }
-    @FXML private void onBackClicked()   { if (presenter != null) presenter.onBack(); }
-    @FXML private void onHelpClicked()   { if (presenter != null) presenter.onHelp(); }
-    @FXML private void onNextClicked()   { if (presenter != null) presenter.onNext(); }
+    @FXML private void onBackClicked()   { if (presenter != null) presenter.onBackButton(); }
+    @FXML private void onHelpClicked()   { if (presenter != null) presenter.onHelpButton(); }
+    @FXML private void onNextClicked()   { if (presenter != null) presenter.onNextButton(); }
+
 
     /* ---------- View-Interface ---------- */
     @Override
@@ -91,6 +84,7 @@ public class SkillOverviewController implements ISkillOverviewView {
         this.presenter = presenter;
     }
 
+
     /* ---------- Generate Rows for Skills in TableView ---------- */
     public static class SkillRow {
         private final String skillId;
@@ -125,5 +119,15 @@ public class SkillOverviewController implements ISkillOverviewView {
 
         public String getPointsText() { return pointsText.get(); }
         public StringProperty pointsTextProperty() { return pointsText; }
+    }
+
+    /* -------- Helper -------- */
+    private static void setupTable(TableView<SkillRow> table,
+                                   TableColumn<SkillRow, String> colName,
+                                   TableColumn<SkillRow, String> colPoints) {
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        colName.setCellValueFactory(new PropertyValueFactory<>("name"));
+        colPoints.setCellValueFactory(new PropertyValueFactory<>("pointsText"));
+        colPoints.setStyle("-fx-alignment: CENTER;");
     }
 }
