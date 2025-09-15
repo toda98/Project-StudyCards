@@ -3,12 +3,7 @@ package de.uniol.studycards.app;
 import de.uniol.studycards.datastorage.DataRepository;
 import de.uniol.studycards.datastorage.DatabaseManager;
 import de.uniol.studycards.gamelogic.service.GameService;
-import de.uniol.studycards.gui.scene.SceneId;
-import de.uniol.studycards.gui.scene.SceneManager;
-import javafx.application.Application;
-import javafx.stage.Stage;
 
-import java.io.IOException;
 import java.sql.SQLException;
 
 /**

@@ -3,23 +3,25 @@ package de.uniol.studycards.gui.screens.cardselection;
 import de.uniol.studycards.gamelogic.GameContext;
 import de.uniol.studycards.gamelogic.TurnManager;
 import de.uniol.studycards.gamelogic.TurnResult;
+import de.uniol.studycards.gui.dto.HandViewModel;
 import de.uniol.studycards.gui.dto.UiCard;
 import de.uniol.studycards.gui.screens.cardgame.CardGamePresenter;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
+// TODO [ALTE VERSION] An die neue Struktur anpassen
 public class CardSelectionPresenter {
     private final CardSelectionViewInterface view;
-    private final CardGamePresenter kartenspielPresenter; // um zurück zu navigieren
+    private final CardGamePresenter cardGamePresenter; // um zurück zu navigieren
     private final TurnManager turnManager;
     private final GameContext ctx;
 
     public CardSelectionPresenter(CardSelectionViewInterface view,
-                                  CardGamePresenter kartenspielPresenter,
+                                  CardGamePresenter cardGamePresenter,
                                   TurnManager tm, GameContext ctx) {
         this.view = view;
-        this.kartenspielPresenter = kartenspielPresenter;
+        this.cardGamePresenter = cardGamePresenter;
         this.turnManager = tm;
         this.ctx = ctx;
     }
@@ -37,7 +39,7 @@ public class CardSelectionPresenter {
                 view.phaseEnded();
                 return;
             }
-            var vm = turnManager.beginTurn(ctx);
+            HandViewModel vm = turnManager.beginTurn(ctx);
             view.showCardGameView();
         } catch (Exception e) {
             view.showError(e.getMessage());

@@ -6,6 +6,7 @@ import de.uniol.studycards.gui.dto.HandViewModel;
 
 import java.util.List;
 
+// TODO [ALTE VERSION] An die neue Struktur anpassen
 public final class CardGamePresenter {
     private final CardGameViewInterface view;
     private final TurnManager turnManager;

@@ -30,7 +30,7 @@ public class CardCache<T extends Card> {
         if (phase == null) return List.of();
         return allCards.stream()
                 .filter(c -> {
-                    var phases = c.getCardPhaseType();
+                    CardPhaseType[] phases = c.getCardPhaseType();
                     return phases != null && Arrays.asList(phases).contains(phase);
                 })
                 .collect(Collectors.toList());

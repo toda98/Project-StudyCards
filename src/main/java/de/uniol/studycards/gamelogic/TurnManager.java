@@ -6,6 +6,8 @@ import de.uniol.studycards.gamelogic.domain.card.BossCard;
 import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.card.deck.Deck;
+import de.uniol.studycards.gamelogic.domain.effect.Effect;
+import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import de.uniol.studycards.gui.dto.HandViewModel;
 import de.uniol.studycards.gui.dto.UiCard;
@@ -62,7 +64,7 @@ public final class TurnManager {
         // Energie pro Zug
         int refill = params.getPlayerEnergyPerTurn();
         if (refill > 0) {
-            var e = ctx.getPlayer().get(ResourceType.ENERGY);
+            ResourcePlayer e = ctx.getPlayer().get(ResourceType.ENERGY);
             e.setCurrent(Math.min(e.getMax(), e.getCurrent() + refill));
         }
 
@@ -163,7 +165,7 @@ public final class TurnManager {
         // Energie pro Zug auffüllen (clamped auf Max)
         int refill = params.getPlayerEnergyPerTurn();
         if (refill > 0) {
-            var energy = ctx.getPlayer().get(ResourceType.ENERGY);
+            ResourcePlayer energy = ctx.getPlayer().get(ResourceType.ENERGY);
             int newVal = Math.min(energy.getMax(), energy.getCurrent() + refill);
             energy.setCurrent(newVal);
         }
@@ -207,9 +209,9 @@ public final class TurnManager {
 
     private void playBossCard(BossCard card, GameContext ctx) {
         if (card.getCardEffect() != null) {
-            for (var eff : card.getCardEffect()) {
+            for (Effect eff : card.getCardEffect()) {
                 eff.applyEffect(ctx.getPlayer()); // Stress/Energie wirken sofort
-                // LEARN_PROGRESS → ModuleService, analog wie bei PlayerCards
+                // LEARN_PROGRESS --> ModuleService, analog wie bei PlayerCards
             }
         }
     }
@@ -273,7 +275,7 @@ public final class TurnManager {
     private HandViewModel buildHandVM(GameContext ctx, List<PlayerCard> hand) {
         List<UiCard> ui = new ArrayList<>(hand.size());
         for (PlayerCard c : hand) {
-            var prev = previewCardImmediate(c);
+            TurnManager.Preview prev = previewCardImmediate(c);
             ui.add(new UiCard(
                     c.getCardId(),
                     c.getCardName(),
@@ -281,19 +283,19 @@ public final class TurnManager {
                     prev.deltaEnergy, prev.deltaStress, prev.deltaLearn
             ));
         }
-        var e = ctx.getPlayer().get(ResourceType.ENERGY);
-        var s = ctx.getPlayer().get(ResourceType.STRESS);
+        ResourcePlayer e = ctx.getPlayer().get(ResourceType.ENERGY);
+        ResourcePlayer s = ctx.getPlayer().get(ResourceType.STRESS);
         return new HandViewModel(ui, e.getCurrent(), e.getMax(), s.getCurrent(), s.getMax());
     }
 
     private static final class Preview { int deltaEnergy, deltaStress, deltaLearn; }
     private static Preview previewCardImmediate(PlayerCard card) {
         Preview p = new Preview();
-        var effects = card.getCardEffect();
+        Effect[] effects = card.getCardEffect();
         if (effects == null) return p;
-        for (var eff : effects) {
-            var rt = eff.getAffectedResourceType();
-            var op = eff.getOperatorType();
+        for (Effect eff : effects) {
+            ResourceType rt = eff.getAffectedResourceType();
+            OperatorType op = eff.getOperatorType();
             int val = eff.getEffectValue();
             int sign = (op == OperatorType.SUBTRACTION) ? -1 : 1;
             switch (rt) {

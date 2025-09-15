@@ -22,7 +22,6 @@ public class PlayerNameInputController implements IPlayerNameInputView {
 
 
     /* -------- FXML Action -------- */
-
     @FXML private void onOptionClicked() {
         showInfo("Optionen sind noch nicht implementiert.");
     }
@@ -38,7 +37,6 @@ public class PlayerNameInputController implements IPlayerNameInputView {
 
 
     /* -------- View-Interface -------- */
-
     @Override
     public String getNameInput() {
         return txtPlayerName != null ? txtPlayerName.getText() : null;
@@ -67,7 +65,7 @@ public class PlayerNameInputController implements IPlayerNameInputView {
 
     /* -------- Helper -------- */
     private static void showAlert(Alert.AlertType type, String header, String content) {
-        var a = new Alert(type);
+        Alert a = new Alert(type);
         a.setHeaderText(header);
         a.setContentText(content);
         a.showAndWait();
