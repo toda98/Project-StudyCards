@@ -9,7 +9,8 @@ import de.uniol.studycards.gui.screens.playernameinput.PlayerNameInputController
 import de.uniol.studycards.gui.screens.playernameinput.PlayerNameInputPresenter;
 import de.uniol.studycards.gui.screens.skilloverview.SkillOverviewController;
 import de.uniol.studycards.gui.screens.skilloverview.SkillOverviewPresenter;
-import de.uniol.studycards.gui.shared.GuiState;
+import de.uniol.studycards.gui.screens.studymoduleoverview.StudyModuleOverviewController;
+import de.uniol.studycards.gui.screens.studymoduleoverview.StudyModuleOverviewPresenter;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -22,7 +23,6 @@ import java.util.function.Supplier;
 public final class SceneManager {
 
     private final Stage primaryStage;
-    private final GuiState guiState;
     private final AppFacade appFacade;
 
     private final Map<SceneId, Parent> cache = new EnumMap<>(SceneId.class);
@@ -31,16 +31,15 @@ public final class SceneManager {
     private final Deque<SceneId> backStack = new ArrayDeque<>();
     private SceneId currentSceneId = null;
 
-    public SceneManager(Stage primaryStage,
-                        GuiState guiState, AppFacade appFacade) {
+    public SceneManager(Stage primaryStage, AppFacade appFacade) {
         this.primaryStage = primaryStage;
-        this.guiState = guiState;
         this.appFacade = appFacade;
 
         builders.put(SceneId.PLAYER_NAME_INPUT, this::buildPlayerNameInput);
         builders.put(SceneId.CHOOSE_FIELD_OF_STUDY, this::buildFieldOfStudy);
         builders.put(SceneId.CHARACTER_RATING, this::buildCharacterRating);
         builders.put(SceneId.SKILL_OVERVIEW, this::buildSkillOverview);
+        builders.put(SceneId.STUDY_MODULE_OVERVIEW, this::buildStudyModuleOverview);
     }
 
     public void navigateTo(SceneId id, String title) throws IOException {
@@ -99,7 +98,7 @@ public final class SceneManager {
 
             PlayerNameInputController controller = loader.getController();
             PlayerNameInputPresenter presenter =
-                    new PlayerNameInputPresenter(guiState, appFacade, controller, this);
+                    new PlayerNameInputPresenter(appFacade, controller, this);
             controller.setPresenter(presenter);
             presenter.onInit();
 
@@ -118,7 +117,7 @@ public final class SceneManager {
 
             FieldOfStudyController controller = loader.getController();
             FieldOfStudyPresenter presenter =
-                    new FieldOfStudyPresenter(guiState, appFacade, controller, this);
+                    new FieldOfStudyPresenter(appFacade, controller, this);
             controller.setPresenter(presenter);
             presenter.onInit();
 
@@ -137,7 +136,7 @@ public final class SceneManager {
 
             CharacterRatingController controller = loader.getController();
             CharacterRatingPresenter presenter =
-                    new CharacterRatingPresenter(guiState, appFacade, controller, this);
+                    new CharacterRatingPresenter(appFacade, controller, this);
             controller.setPresenter(presenter);
             presenter.onInit();
 
@@ -155,15 +154,32 @@ public final class SceneManager {
             Parent root = loader.load();
 
             SkillOverviewController controller = loader.getController();
-            SkillOverviewPresenter presenter  = new SkillOverviewPresenter(
-                    guiState, appFacade, controller, this
-            );
+            SkillOverviewPresenter presenter  = new SkillOverviewPresenter(appFacade, controller, this);
             controller.setPresenter(presenter);
             presenter.onInit();
 
             return root;
         } catch (IOException e) {
             throw new IllegalStateException("Konnte SkillOverviewView nicht laden.", e);
+        }
+    }
+
+    private Parent buildStudyModuleOverview() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/de/uniol/studycards/gui/views/StudyModuleOverviewView.fxml"
+            ));
+            Parent root = loader.load();
+
+            StudyModuleOverviewController controller = loader.getController();
+            StudyModuleOverviewPresenter presenter =
+                    new StudyModuleOverviewPresenter(appFacade, controller, this);
+            controller.setPresenter(presenter);
+            presenter.onInit();
+
+            return root;
+        } catch (IOException e) {
+            throw new IllegalStateException("Konnte StudyModuleOverviewView nicht laden.", e);
         }
     }
 }

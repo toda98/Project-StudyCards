@@ -2,26 +2,21 @@ package de.uniol.studycards.gui.screens.skilloverview;
 
 import de.uniol.studycards.gui.common.AppFacade;
 import de.uniol.studycards.gamelogic.domain.player.Player;
-import de.uniol.studycards.gamelogic.domain.skill.Skill;
 import de.uniol.studycards.gui.dto.SkillDTO;
-import de.uniol.studycards.gui.screens.skilloverview.SkillOverviewController.SkillRow;
+import de.uniol.studycards.gui.scene.SceneId;
 import de.uniol.studycards.gui.scene.SceneManager;
-import de.uniol.studycards.gui.shared.GuiState;
 
 import java.util.*;
 
 public class SkillOverviewPresenter {
 
-    private final GuiState state;
     private final AppFacade appFacade;
     private final ISkillOverviewView view;
     private final SceneManager sceneManager;
 
-    public SkillOverviewPresenter(GuiState state,
-                                  AppFacade appFacade,
+    public SkillOverviewPresenter( AppFacade appFacade,
                                   ISkillOverviewView view,
                                   SceneManager sceneManager) {
-        this.state = Objects.requireNonNull(state);
         this.appFacade = Objects.requireNonNull(appFacade);
         this.view = Objects.requireNonNull(view);
         this.sceneManager = Objects.requireNonNull(sceneManager);
@@ -39,7 +34,7 @@ public class SkillOverviewPresenter {
             List<SkillDTO> subject = appFacade.listSubjectSkillsForCurrentPlayer();
             List<SkillDTO> inter   = appFacade.listInterdisciplinarySkillsForCurrentPlayer();
 
-            // Mapping DTO -> ViewRows (zeigt Format "03 / 10")
+            // Mapping DTO -> ViewRows (zeigt Format "03 | 10")
             view.setSubjectItems(subject.stream()
                     .map(d -> new SkillOverviewController.SkillRow(d.getId(), d.getName(), d.getCurrent(), d.getMax()))
                     .toList());
@@ -75,7 +70,10 @@ public class SkillOverviewPresenter {
     }
 
     public void onNextButton() {
-        // TODO: Hier die nächste View eintragen, sobald festgelegt.
-        view.showInfo("Fortsetzen: Nächster Screen ist noch nicht angebunden.");
+        try {
+            sceneManager.navigateTo(SceneId.STUDY_MODULE_OVERVIEW, "Studienmodulübersicht");
+        } catch (Exception e) {
+            view.showError("Navigation fehlgeschlagen: " + e.getMessage());
+        }
     }
 }

@@ -93,6 +93,7 @@ public class CurriculumStorage {
             SELECT area_id, curriculum_type_id, name, required_credits, min_required_credits, max_required_credits
             FROM curriculum_area
             WHERE field_of_study_id = ?
+            ORDER BY sort_order, ROWID
         """;
 
         List<AreaRequirementRow> list = new ArrayList<>();
@@ -145,7 +146,7 @@ public class CurriculumStorage {
             LEFT JOIN module m
                  ON m.module_id = camm.module_id
             WHERE ca.field_of_study_id = ?
-            ORDER BY ca.ROWID, camm.ROWID
+            ORDER BY ca.sort_order, camm.ROWID
         """;
 
         List<TypeAreaModuleRow> rows = new ArrayList<>();

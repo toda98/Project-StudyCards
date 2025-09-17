@@ -3,7 +3,6 @@ package de.uniol.studycards.gamelogic.service;
 import de.uniol.studycards.datastorage.DataRepository;
 import de.uniol.studycards.datastorage.storage.CurriculumStorage;
 import de.uniol.studycards.gamelogic.GameContext;
-import de.uniol.studycards.gamelogic.InterfaceGameService;
 import de.uniol.studycards.gamelogic.cache.CardCache;
 import de.uniol.studycards.gamelogic.common.Clamp;
 import de.uniol.studycards.gamelogic.common.GameParameters;
@@ -17,6 +16,7 @@ import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
 import de.uniol.studycards.gamelogic.domain.effect.Effect;
 import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
+import de.uniol.studycards.gamelogic.domain.module.ModuleState;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
@@ -34,12 +34,11 @@ import java.util.*;
  * <ul>
  *   <li><strong>Read-only DB:</strong> all data is read via {@link DataRepository}; no writes.</li>
  *   <li><strong>Caching:</strong> cards and fields of study are cached in memory;
- *       player-specific star selections are kept in {@code characteristicStarsCache}.</li>
- *   <li><strong>Bonuses:</strong> trait→skill bonus mappings are loaded lazily on first use.</li>
+ *   <li><strong>Bonuses:</strong> trait -> skill bonus mappings are loaded on first use.</li>
  *   <li><strong>Stars:</strong> valid range is {@code 0..3}; {@code 0} means “not selected” and is ignored.</li>
  * </ul>
  */
-public class GameService implements InterfaceGameService {
+public class GameService {
     private final DataRepository repo;
     private GameParameters gameParameters;
     private CardCache<PlayerCard> playerCardCache;
@@ -349,6 +348,14 @@ public class GameService implements InterfaceGameService {
     public List<Skill> getAllSkills() throws SQLException {
         return repo.loadAllSkills();
     }
+    public ModuleState getModuleState(String playerId, String moduleId) {
+        requireModuleServiceReady();
+        return moduleService.getState(playerId, moduleId);
+    }
+    public int getModuleAttemptsOrZero(String playerId, String moduleId) {
+        requireModuleServiceReady();
+        return moduleService.getAttemptsOrZero(playerId, moduleId);
+    }
 
     /**
      * Stores a star rating in the in-memory cache (clamped to {@code 0..3}).
@@ -472,6 +479,43 @@ public class GameService implements InterfaceGameService {
         return repo.loadTypeAreaModulesOrdered(fieldId);
     }
 
+    public Map<String,Integer> getEarnedCreditsByArea(String playerId, String fieldId) throws SQLException {
+        Map<String,Integer> earned = new LinkedHashMap<>();
+        if (fieldId == null || moduleService == null) return earned;
+
+        // Module --> (areaId, credits)
+        List<CurriculumStorage.TypeAreaModuleRow> rows = getTypeAreaModulesOrdered(fieldId);
+
+        Map<String, String> modToArea = new HashMap<>();
+        Map<String, Integer> modToCredits = new HashMap<>();
+
+        for (CurriculumStorage.TypeAreaModuleRow r : rows) {
+            if (r.areaId != null) {
+                earned.putIfAbsent(r.areaId, 0);
+            }
+
+            if (r.moduleId == null) continue;
+
+            modToArea.put(r.moduleId, r.areaId);
+            int credits = (r.moduleCredits != null) ? r.moduleCredits : 0;
+            modToCredits.put(r.moduleId, credits);
+        }
+
+        // Für alle Module prüfen, ob PASSED, dann credits addieren
+        for (Map.Entry<String,String> e : modToArea.entrySet()) {
+            String mid    = e.getKey();
+            String areaId = e.getValue();
+            ModuleState st = moduleService.getState(playerId, mid);
+            if (st == ModuleState.PASSED) {
+                int add = modToCredits.getOrDefault(mid, 0);
+                if (areaId != null) {
+                    earned.merge(areaId, add, Integer::sum);
+                }
+            }
+        }
+        return earned;
+    }
+
     private void requireModuleServiceReady() {
         if (moduleService == null) {
             throw new IllegalStateException("ModuleService ist nicht initialisiert. "
@@ -557,7 +601,7 @@ public class GameService implements InterfaceGameService {
 
 
 
-    /* ---------- Methods for Console Information [Handshake and Logs] ---------- */
+    /* ---------- Console Information [Handshake and Logs] ---------- */
     public void logPlayerHandshake(String playerId, String name) {
         System.out.println("[INFO] Handshake --> OK (GUI --> GameService) | Playername = " + name + ", Player-UUID = " + playerId );
     }
