@@ -7,22 +7,19 @@ import de.uniol.studycards.gui.dto.EffectLineDTO;
 import de.uniol.studycards.gamelogic.domain.skill.SkillType;
 import de.uniol.studycards.gui.scene.SceneId;
 import de.uniol.studycards.gui.scene.SceneManager;
-import de.uniol.studycards.gui.shared.GuiState;
 
 import java.util.*;
 
 public class CharacterRatingPresenter {
 
-    private final GuiState state;
     private final AppFacade app;
     private final ICharacterRatingView view;
     private final SceneManager sceneManager;
 
     private String selectedTraitId = null;
 
-    public CharacterRatingPresenter(GuiState state, AppFacade app,
+    public CharacterRatingPresenter(AppFacade app,
                                     ICharacterRatingView view, SceneManager sceneManager) {
-        this.state = Objects.requireNonNull(state);
         this.app = Objects.requireNonNull(app);
         this.view = Objects.requireNonNull(view);
         this.sceneManager = Objects.requireNonNull(sceneManager);

@@ -4,39 +4,37 @@ import de.uniol.studycards.gui.common.AppFacade;
 import de.uniol.studycards.gui.dto.PlayerDTO;
 import de.uniol.studycards.gui.scene.SceneId;
 import de.uniol.studycards.gui.scene.SceneManager;
-import de.uniol.studycards.gui.shared.GuiState;
 
 import java.util.Objects;
 
 public class PlayerNameInputPresenter {
-    private final GuiState state;
     private final AppFacade app;
     private final IPlayerNameInputView view;
     private final SceneManager sceneManager;
 
-    public PlayerNameInputPresenter(GuiState state, AppFacade app,
+    public PlayerNameInputPresenter(AppFacade app,
                                     IPlayerNameInputView view,
                                     SceneManager sceneManager) {
-        this.state = Objects.requireNonNull(state);
         this.app = Objects.requireNonNull(app);
         this.view = Objects.requireNonNull(view);
         this.sceneManager = Objects.requireNonNull(sceneManager);
     }
 
     public void onInit() {
-        if (state.getPlayer() == null) state.setPlayer(new PlayerDTO());
     }
 
     public void onConfirmButton() {
-        PlayerDTO dto = state.getPlayer();
-        dto.setName(trimOrNull(view.getNameInput()));
-        if (dto.getName() == null || dto.getName().length() < 3) {
+        String name = trimOrNull(view.getNameInput());
+        if (name == null || name.length() < 3) {
             view.showError("Bitte gib einen Spielernamen mit mindestens 3 Zeichen ein.");
             return;
         }
 
         // Spieler im GameService anlegen
-        app.createPlayerFromDto(dto, state);
+        PlayerDTO dto = new PlayerDTO();
+        dto.setName(name);
+
+        app.createPlayerFromDto(dto);
 
         view.clearInput();
 

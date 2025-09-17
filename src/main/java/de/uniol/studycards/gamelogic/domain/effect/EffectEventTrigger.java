@@ -1,5 +1,7 @@
 package de.uniol.studycards.gamelogic.domain.effect;
 
+import de.uniol.studycards.gamelogic.TriggerTiming;
+
 /**
  * Describes a probabilistic event trigger attached to a card/effect.
  * <p>
@@ -16,7 +18,7 @@ public class EffectEventTrigger {
     private double chance;
     private String eventTag;
     private String eventCardId;
-    private String triggerTiming; // IMMEDIATE, NEXT_BOSS, END_OF_TURN, ...
+    private TriggerTiming triggerTiming; // IMMEDIATE, NEXT_BOSS, END_OF_TURN, ...
 
     /**
      * Returns true if a uniform roll in [0,1) is less than or equal to {@code chance}.

@@ -5,31 +5,25 @@ import de.uniol.studycards.gui.dto.FieldOfStudyDTO;
 import de.uniol.studycards.gui.dto.PlayerDTO;
 import de.uniol.studycards.gui.scene.SceneId;
 import de.uniol.studycards.gui.scene.SceneManager;
-import de.uniol.studycards.gui.shared.GuiState;
 
 import java.util.List;
 import java.util.Objects;
 
 public class FieldOfStudyPresenter {
 
-    private final GuiState state;
     private final AppFacade appFacade;
     private final IFieldOfStudyView view;
     private final SceneManager sceneManager;
 
-    public FieldOfStudyPresenter(GuiState state,
-                                 AppFacade appFacade,
+    public FieldOfStudyPresenter(AppFacade appFacade,
                                  IFieldOfStudyView view,
                                  SceneManager sceneManager) {
-        this.state = Objects.requireNonNull(state);
         this.appFacade = Objects.requireNonNull(appFacade);
         this.view = Objects.requireNonNull(view);
         this.sceneManager = Objects.requireNonNull(sceneManager);
     }
 
     public void onInit() {
-        if (state.getPlayer() == null) state.setPlayer(new PlayerDTO());
-
         List<FieldOfStudyDTO.Item> items = appFacade.listFieldOfStudyItems();
         view.setItems(items);
     }
@@ -41,10 +35,17 @@ public class FieldOfStudyPresenter {
             return;
         }
 
-        PlayerDTO dto = state.getPlayer();
+        PlayerDTO dto = appFacade.getPlayerDtoOrNull();
+        if (dto == null) {
+            view.showError("Kein Spieler vorhanden. Bitte zuerst einen Namen anlegen.");
+            sceneManager.back();
+            return;
+        }
+
         boolean ok = appFacade.chooseFieldOfStudyById(dto, selectedId);
         if (!ok) {
             view.showError("Studienfach konnte nicht gesetzt werden.");
+            return;
         }
 
         try {

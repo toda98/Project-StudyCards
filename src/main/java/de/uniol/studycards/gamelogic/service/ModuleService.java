@@ -322,6 +322,11 @@ public class ModuleService {
             });
     }
 
+    public int getAttemptsOrZero(String playerId, String moduleId) {
+        PlayerModule pm = getPlayerModule(playerId, moduleId);
+        return (pm == null) ? 0 : pm.getAttempts();
+    }
+
     /**
      * Returns the required learning for the module's miniboss (exercise).
      * Semantics: miniboss_required = round(exam_required * max(0, module_miniboss_prelearning_factor)).

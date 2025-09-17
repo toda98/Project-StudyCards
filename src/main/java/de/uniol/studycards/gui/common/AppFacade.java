@@ -1,9 +1,11 @@
 package de.uniol.studycards.gui.common;
 
+import de.uniol.studycards.datastorage.storage.CurriculumStorage;
 import de.uniol.studycards.gamelogic.common.OperatorType;
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
 import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
+import de.uniol.studycards.gamelogic.domain.module.ModuleState;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
@@ -11,7 +13,6 @@ import de.uniol.studycards.gamelogic.domain.skill.Skill;
 import de.uniol.studycards.gamelogic.domain.skill.SkillType;
 import de.uniol.studycards.gamelogic.service.GameService;
 import de.uniol.studycards.gui.dto.*;
-import de.uniol.studycards.gui.shared.GuiState;
 
 import java.sql.SQLException;
 import java.util.*;
@@ -20,15 +21,18 @@ public class AppFacade {
     private final GameService gameService;
     private Player runtimePlayer;
 
+    private PlayerDTO playerDto;
+    private List<String> selectedModuleIds = new ArrayList<>();
+
     public AppFacade(GameService gameService) {
         this.gameService = gameService;
     }
 
-    public void createPlayerFromDto(PlayerDTO dto, GuiState state) {
+    public void createPlayerFromDto(PlayerDTO dto) {
         runtimePlayer = gameService.createAndInitPlayer(dto.getName());
         dto.setId(runtimePlayer.getPlayerId());
         syncDtoFromPlayer(dto, runtimePlayer);
-        state.setPlayer(dto);
+        this.playerDto = dto;
     }
 
     /** Accepts selection, sets FieldOfStudy in the domain player context, and updates PlayerDTO. */
@@ -36,7 +40,7 @@ public class AppFacade {
         if (runtimePlayer == null) throw new IllegalStateException("Player fehlt");
         boolean ok = gameService.chooseFieldOfStudyById(runtimePlayer, fieldId);
         if (ok) {
-            playerDto.setFieldOfStudyId(fieldId);
+            playerDto.setFieldOfStudyId(fieldId);   // UI-DTO spiegeln
             gameService.logPlayerSnapshot(runtimePlayer);
         }
         return ok;
@@ -148,6 +152,66 @@ public class AppFacade {
         }
     }
 
+    public List<CurriculumAreaDTO> buildCurriculumAreasWithModules() {
+        Player p = getRuntimePlayerOrNull();
+        if (p == null || p.getFieldOfStudy() == null) return List.of();
+
+        String fieldId  = p.getFieldOfStudy().getFieldOfStudyId();
+        String playerId = p.getPlayerId();
+
+        try {
+            // KP Anforderungen je Bereich
+            List<CurriculumStorage.AreaRequirementRow> reqs = gameService.getCreditRequirementsByArea(fieldId);
+
+            // Modulstruktur geordnet
+            List<CurriculumStorage.TypeAreaModuleRow> rows = gameService.getTypeAreaModulesOrdered(fieldId);
+
+            // Erreichte KP je Bereich
+            Map<String,Integer> earnedByArea = gameService.getEarnedCreditsByArea(playerId, fieldId);
+
+            // Module pro Bereich sammeln
+            Map<String, List<ModuleItemDTO>> byArea = new LinkedHashMap<>();
+
+            for (CurriculumStorage.TypeAreaModuleRow r : rows) {
+                if (r.moduleId == null) continue;
+
+                int credits   = (r.moduleCredits != null) ? r.moduleCredits : 0;
+                ModuleState st = gameService.getModuleState(playerId, r.moduleId);
+                int attempts   = gameService.getModuleAttemptsOrZero(playerId, r.moduleId);
+
+                ModuleItemDTO dto = new ModuleItemDTO(
+                        r.moduleId, r.moduleName, credits, attempts, st, r.areaId, r.areaName
+                );
+                byArea.computeIfAbsent(r.areaId, k -> new ArrayList<>()).add(dto);
+            }
+
+            // Bereiche in der Reihenfolge der Anforderungen zusammensetzen
+            List<CurriculumAreaDTO> out = new ArrayList<>();
+            for (CurriculumStorage.AreaRequirementRow req : reqs) {
+                String areaId   = req.areaId;
+                String areaName = req.areaName;
+                String ctId     = req.curriculumTypeId;
+
+                // required: bevorzugt requiredCredits; wenn 0, nimm maxRequired; wenn null, nimm minRequired; sonst 0
+                int required = req.requiredCredits;
+                if (required <= 0) {
+                    if (req.maxRequired != null) required = req.maxRequired;
+                    else if (req.minRequired != null) required = req.minRequired;
+                    else required = 0;
+                }
+
+                int earned = earnedByArea.getOrDefault(areaId, 0);
+                List<ModuleItemDTO> modules = byArea.getOrDefault(areaId, List.of());
+                out.add(new CurriculumAreaDTO(areaId, areaName, ctId, earned, required, modules));
+            }
+            return out;
+
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
+
     /* ----- Private Helper-Methods ----- */
     private static void syncDtoFromPlayer(PlayerDTO dto, Player p) {
         ResourcePlayer e = p.get(ResourceType.ENERGY);
@@ -171,11 +235,24 @@ public class AppFacade {
         return out;
     }
 
+
     /* ----- Getter & Setter ----- */
     public Player getRuntimePlayerOrNull() {
         return runtimePlayer;
     }
+    public PlayerDTO getPlayerDtoOrNull() { return playerDto; }
     public void setCharacteristicStars(String playerId, String traitId, int stars) {
         gameService.setCharacteristicStarsInCache(playerId, traitId, stars);
+    }
+    public void setSelectedModuleIds(List<String> moduleIds) {
+        this.selectedModuleIds = (moduleIds == null) ? new ArrayList<>() : new ArrayList<>(moduleIds);
+    }
+    public List<String> getSelectedModuleIds() {
+        return Collections.unmodifiableList(selectedModuleIds);
+    }
+    public ModuleState getModuleState(String moduleId) {
+        Player p = getRuntimePlayerOrNull();
+        if (p == null) return ModuleState.LOCKED;
+        return gameService.getModuleState(p.getPlayerId(), moduleId);
     }
 }
