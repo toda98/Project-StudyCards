@@ -123,7 +123,7 @@ public class DataRepository {
     }
 
     /**
-     * Loads the complete mapping of characteristic → skill bonuses.
+     * Loads the complete mapping of characteristic --> skill bonuses.
      * <p>
      * The returned map is keyed by {@code characteristic_id}. Database values
      * for {@code operator} must match {@link OperatorType} names.
@@ -131,7 +131,7 @@ public class DataRepository {
      * {@link ResultSet#getObject(String)} to preserve nulls.
      * </p>
      *
-     * @return map of characteristicId → list of {@link CharTraitSkillBonus}
+     * @return map of characteristicId --> list of {@link CharTraitSkillBonus}
      * @throws SQLException if the query fails
      */
     public Map<String, List<CharTraitSkillBonus>> loadAllCharTraitSkillBonuses() throws SQLException {

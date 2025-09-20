@@ -169,36 +169,15 @@ public class GameService {
      * LEARN_PROGRESS is forwarded to ModuleService when an active module is present; otherwise ignored.
      */
     public void playPlayerCard(PlayerCard card, GameContext ctx) {
-        cardService.play(card, ctx, moduleService); // ohne playerId
+        cardService.play(card, ctx, moduleService);
     }
 
-    public void playBossCard(BossCard card, GameContext ctx, String playerId) { // TODO: Umbauen, sodass es ähnlich wie PlayerCards funktioniert
+    public void playBossCard(BossCard card, GameContext ctx, String playerId) {
         if (card == null) return;
         Effect[] effs = card.getCardEffect();
         if (effs == null) return;
 
-        for (Effect eff : effs) {
-            switch (eff.getAffectedResourceType()) {
-                case ENERGY, STRESS -> eff.applyEffect(ctx.getPlayer());
-
-                case LEARN_PROGRESS -> {
-                    if (moduleService == null) {
-                        System.out.println("[Info] ModuleService not initialized – skipping boss LEARN_PROGRESS.");
-                        break;
-                    }
-                    String moduleId = ctx.getActiveModuleId();
-                    if (moduleId == null) {
-                        System.out.println("[Info] Boss LEARN_PROGRESS ohne aktives Modul ignoriert.");
-                        break;
-                    }
-                    int val = eff.getEffectValue();
-                    OperatorType op = (eff.getOperatorType() != null) ? eff.getOperatorType() : OperatorType.ADDITION;
-                    moduleService.applyLearning(playerId, moduleId, ctx.getPlayer(), op, val);
-                }
-
-                default -> System.out.println("[Info] Boss effect skipped: " + eff.getAffectedResourceType());
-            }
-        }
+        cardService.playImmediateCardLike(effs, ctx, playerId, moduleService);
     }
 
     /**
@@ -230,7 +209,7 @@ public class GameService {
      * Computes skill deltas from the cached star ratings and applies them to the given player.
      * Skill values are clamped inside the {@code Player/Skill} logic.
      *
-     * @return a map of {@code skillId → applied delta}
+     * @return a map of {@code skillId --> applied delta}
      * @throws SQLException if bonus mappings could not be loaded
      */
     public Map<String,Integer> finalizeCharacteristicsAndApply(String playerId, Player player) throws SQLException {
@@ -251,7 +230,7 @@ public class GameService {
         return deltas;
     }
 
-    /** Ensures trait→skill bonuses are loaded into memory. */
+    /** Ensures trait --> skill bonuses are loaded into memory. */
     private void ensureBonusesLoaded() throws SQLException {
         if (bonusByCharTrait == null) bonusByCharTrait = repo.loadAllCharTraitSkillBonuses();
     }
@@ -264,7 +243,7 @@ public class GameService {
      *   <li>Only ADDITION/SUBTRACTION are applied; other operators are ignored here.</li>
      * </ul>
      *
-     * @return map of {@code skillId → delta} (can be negative)
+     * @return map of {@code skillId --> delta} (can be negative)
      * @throws SQLException if bonus mappings could not be loaded
      */
     public Map<String,Integer> previewSkillDeltas(String playerId) throws SQLException {
@@ -565,46 +544,10 @@ public class GameService {
         return moduleService.getProgressAndRequired(playerId, moduleId, player);
     }
 
-    public int distributeLearningPoolRandom(String playerId, Player player, int pool,
-                                            List<String> moduleIds, Random rng) {
-        if (moduleService == null || pool <= 0 || moduleIds == null || moduleIds.isEmpty()) return 0;
-
-        List<String> candidates = new ArrayList<>(moduleIds);
-        int appliedTotal = 0;
-
-        while (pool > 0 && !candidates.isEmpty()) {
-            int idx = rng.nextInt(candidates.size());
-            String mid = candidates.get(idx);
-
-            if (moduleService.isComplete(playerId, mid, player)) {
-                candidates.remove(idx);
-                continue;
-            }
-
-            int space = moduleService.remainingToPass(playerId, mid, player);
-            if (space <= 0) {
-                candidates.remove(idx);
-                continue;
-            }
-
-            int chunk = Math.min(pool, Math.max(1, rng.nextInt(space + 1))); // 1..space (inkl.)
-            int applied = moduleService.applyCappedAddition(playerId, mid, player, chunk);
-            if (applied <= 0) {
-                candidates.remove(idx);
-                continue;
-            }
-
-            appliedTotal += applied;
-            pool -= applied;
-
-            if (moduleService.isComplete(playerId, mid, player)) {
-                candidates.remove(idx);
-            }
-        }
-        return appliedTotal;
+    public List<String> listRegisteredModuleIds(String playerId) {
+        requireModuleServiceReady();
+        return moduleService.listRegisteredModuleIds(playerId);
     }
-
-
 
     /* ---------- Console Information [Handshake and Logs] ---------- */
     public void logPlayerHandshake(String playerId, String name) {
@@ -653,4 +596,9 @@ public class GameService {
                 + " | Subject-specific: " + subj
                 + " | Interdisciplinary: " + inter);
     }
+
+
+    /* ---------- For ConsoleTestMethods ---------- */
+    public ModuleService getModuleService() { return moduleService; }
+
 }

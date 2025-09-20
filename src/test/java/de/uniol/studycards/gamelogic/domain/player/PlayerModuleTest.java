@@ -125,7 +125,7 @@ class PlayerModuleTest {
         assertEquals(2, pm.getAttempts());
     }
 
-    @DisplayName("Dynamisches Maximum: 9 KP → benötigt 65")
+    @DisplayName("Dynamisches Maximum: 9 KP --> benötigt 65")
     @Test
     void dynamicMaxWith9CP() {
         PlayerModule pm = mkPM("p1", "mX", 9); // (9*5 + 20) * 1.0 = 65
@@ -142,7 +142,7 @@ class PlayerModuleTest {
     }
 
     @Test
-    @DisplayName("Prüfungs-Startbonus respektiert den Faktor (16 KP → Bedarf 80 → 8 Punkte; kein Reward → kein Penalty)")
+    @DisplayName("Prüfungs-Startbonus respektiert den Faktor (16 KP --> Bedarf 80 --> 8 Punkte; kein Reward --> kein Penalty)")
     void grantMinibossExamStartBonus_respectsFactor() {
         GameParameters gp = params();
         ModuleService svc = new ModuleService(new FakeRepo(), "CS_BSC", gp);
@@ -153,7 +153,7 @@ class PlayerModuleTest {
     }
 
     @Test
-    @DisplayName("Miniboss-Anforderung = 75% der Prüfungsanforderung (16 KP → 80 → 60; kein Reward → kein Penalty)")
+    @DisplayName("Miniboss-Anforderung = 75% der Prüfungsanforderung (16 KP --> 80 --> 60; kein Reward --> kein Penalty)")
     void minibossRequirement_usesPrelearningFactor() {
         GameParameters gp = params();
         ModuleService svc = new ModuleService(new FakeRepo(), "CS_BSC", gp);

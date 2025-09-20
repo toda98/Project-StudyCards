@@ -36,7 +36,7 @@ public final class PlayerModule {
     /**
      * Applies an operator to the module's learning progress (clamped to 0..required).
      * Division by zero throws {@link IllegalArgumentException}.
-     * ENROLLED → IN_PROGRESS as soon as progress > 0.
+     * ENROLLED --> IN_PROGRESS as soon as progress > 0.
      */
     public void addLearning(OperatorType op, int value) {
         switch (op) {

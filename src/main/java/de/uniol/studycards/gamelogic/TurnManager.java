@@ -144,14 +144,14 @@ public final class TurnManager {
         return new TurnResult(phaseEnded);
     }
 
-    // Führt genau einen vollständigen Zug aus: Spieler → Boss → Cleanup
+    // Führt genau einen vollständigen Zug aus: Spieler --> Boss --> Cleanup
     public TurnResult runSingleTurn(GameContext ctx) {
         onTurnStart(ctx);
 
-        playerPhase(ctx);      // Karten ziehen, auswählen, spielen
+        // Spieleraktion wurde bereits extern durchgeführt (playSelectedInOrder)
         onPlayerActionEnd(ctx);
 
-        bossPhase(ctx);        // TODO BossCards (Datenbank holen, Logik, Effekte) implementieren
+        bossPhase(ctx);        // Boss zieht & spielt
         onBossActionEnd(ctx);
 
         boolean phaseEnded = onTurnEnd(ctx);
@@ -174,19 +174,6 @@ public final class TurnManager {
     }
 
     private void playerPhase(GameContext ctx) {
-        if (playerDeck == null) return;
-
-        // Handkarten ziehen
-        List<PlayerCard> hand = playerDeck.drawHand();
-        if (hand.isEmpty()) return;
-
-        // TODO Auswahl + Energiekostenprüfung + Vorschau
-        // Spielt fürs erste alle Handkarten nach Reihenfolge
-        for (PlayerCard c : hand) {
-            gameService.playPlayerCard(c, ctx);
-        }
-
-        // TODO Discard/Keep & echte Auswahl/UI.  --> später
     }
 
     private void onPlayerActionEnd(GameContext ctx) {

@@ -280,8 +280,11 @@ public class ConsoleTestMethods {
 
         String pick = prompt("Bitte gib die ID eines Studienfachs ein: ");
 
-        // EINEN Player erzeugen und behalten
+        // Player erzeugen und **ID setzen**, damit CardService/ModuleService dieselbe ID sehen
         CURRENT_PLAYER = gameService.createDefaultPlayerFromParams();
+        CURRENT_PLAYER.setPlayerId(playerId);               // <<< WICHTIG
+        CURRENT_PLAYER.setPlayerName("ConsoleTester");      // optional
+
         boolean ok = gameService.chooseFieldOfStudyById(CURRENT_PLAYER, pick);
         if (!ok) { System.out.println("Ungültige ID."); CURRENT_PLAYER = null; return; }
 
@@ -998,6 +1001,162 @@ public class ConsoleTestMethods {
         System.out.println("\n========================================================================================================\n");
     }
 
+    public static void methodPreviewSequentialOrder() {
+        System.out.println("=== Reihenfolge-Vorschau (nur Rechnen, keine Anwendung) ===");
+        // Drei synthetische Karten:   (+1), (+2), (*3)  -> 1 + 2 * 3 = 9 (wenn Reihenfolge 0,1,2)
+        PlayerCard c1 = makePlayerCard("Seq +1", 0, new Effect(ResourceType.LEARN_PROGRESS, OperatorType.ADDITION, 1));
+        PlayerCard c2 = makePlayerCard("Seq +2", 0, new Effect(ResourceType.LEARN_PROGRESS, OperatorType.ADDITION, 2));
+        PlayerCard c3 = makePlayerCard("Seq *3", 0, new Effect(ResourceType.LEARN_PROGRESS, OperatorType.MULTIPLICATION, 3));
+        List<PlayerCard> hand = List.of(c1, c2, c3);
+
+        String line = prompt("Index-Reihenfolge eingeben (z. B. 0,1,2): ");
+        List<Integer> idx = parseIndexOrder(line, hand.size());
+        if (idx == null) { System.out.println("Ungültige Eingabe."); return; }
+
+        int accE = 0, accS = 0, accL = 0;
+        for (int step = 0; step < idx.size(); step++) {
+            PlayerCard card = hand.get(idx.get(step));
+            System.out.println("Card[" + step + "]: " + card.getCardName());
+            Effect[] effs = card.getCardEffect();
+            if (effs != null) {
+                for (Effect eff : effs) {
+                    OperatorType op = (eff.getOperatorType() != null) ? eff.getOperatorType() : OperatorType.ADDITION;
+                    switch (eff.getAffectedResourceType()) {
+                        case ENERGY -> accE = applySeq(accE, op, eff.getEffectValue());
+                        case STRESS -> accS = applySeq(accS, op, eff.getEffectValue());
+                        case LEARN_PROGRESS -> accL = applySeq(accL, op, eff.getEffectValue());
+                        default -> {}
+                    }
+                }
+            }
+            System.out.printf("  --> kumulativ: ΔE=%d, ΔS=%d, ΔLearn=%d%n", accE, accS, accL);
+        }
+        System.out.println("Ergebnis: Learn=" + accL + "  (Beispiel 0,1,2 ==> 9)");
+        System.out.println("\n========================================================================================================\n");
+    }
+
+    public static void methodDistributeLearningOverRegistered(GameService gameService, String playerId) {
+        if (CURRENT_PLAYER == null) { System.out.println("Bitte zuerst methodChooseFieldOfStudy(...) ausführen."); return; }
+        Player player = CURRENT_PLAYER;
+        // GameContext ctx = new GameContext(player, 1234L); // --> Wenn Ergebnis immer gleich sein soll
+        GameContext ctx = new GameContext(player, System.currentTimeMillis()); // --> Wenn Ergebnis unterschiedlich sein soll
+
+        // Prüfungsanmeldungen erfassen
+        List<String> plannedExamRegs = new ArrayList<>();
+        while (true) {
+            String mid = prompt("Modul-ID für PRÜFUNGSANMELDUNG eingeben (leer = fertig): ").trim();
+            if (mid.isEmpty()) break;
+            try {
+                gameService.moduleRegisterForExam(playerId, mid, player);
+                plannedExamRegs.add(mid);
+                System.out.println("Prüfungsangemeldet: " + mid);
+            } catch (Exception e) {
+                System.out.println("Fehler bei Prüfungsanmeldung: " + e.getMessage());
+            }
+        }
+
+        // Optionales Fokus-Modul (nur Fallback)
+        String focus = prompt("Optional: FOKUS-Modul (nur Fallback) setzen (leer = keines): ").trim();
+        if (!focus.isEmpty()) {
+            ctx.setActiveModuleId(focus);
+            System.out.println("Fokus-Modul gesetzt: " + focus + "  (Hinweis: wirkt nur, wenn keine prüfungsangemeldeten Module offen sind)");
+        }
+
+        int pool = promptIntInRange("LEARN_PROGRESS (ADD) Pool (z. B. 30/120): ", 0, 100000);
+
+        // Debug: echte Kandidaten anzeigen
+        List<String> registeredNow = gameService.listRegisteredModuleIds(playerId);
+        System.out.println("\nPrüfungsangemeldete (offene) Module aktuell: " + (registeredNow.isEmpty() ? "(keine)" : registeredNow));
+
+        // Verteilungs-Breakdown (identische Logik wie im CardService)
+        Map<String,Integer> breakdown = gameService.getModuleService()
+                .distributeLearningPoolRandomWithBreakdown(playerId, player, pool, registeredNow, ctx.getRng());
+
+        System.out.println("\nVerteilungs-Breakdown (prüfungsangemeldete & offene Module):");
+        if (breakdown.isEmpty()) System.out.println(" (leer – evtl. keine Anmeldungen oder alle bereits voll)");
+        for (Map.Entry<String,Integer> e : breakdown.entrySet()) {
+            System.out.printf(" - %s: +%d%n", e.getKey(), e.getValue());
+        }
+
+        // Fallback nur wenn es KEINE prüfungsangemeldeten Kandidaten gab
+        if (breakdown.isEmpty() && !focus.isEmpty() && pool > 0) {
+            gameService.moduleApplyLearning(playerId, focus, player, OperatorType.ADDITION, pool);
+            System.out.println("Fallback: +" + pool + " auf Fokus-Modul " + focus);
+        }
+
+        // Fortschritt ausgeben
+        System.out.println("\nFortschritt nach Anwendung:");
+        Set<String> all = new LinkedHashSet<>(plannedExamRegs);
+        if (!focus.isEmpty()) all.add(focus);
+        for (String mid : all) {
+            int[] pr = gameService.moduleProgressAndRequired(playerId, mid, player);
+            System.out.printf(" - %s: %d / %d%n", mid, pr[0], pr[1]);
+        }
+        System.out.println("\n========================================================================================================\n");
+    }
+
+    public static void methodBossImmediateEffectsDemo(GameService gameService, String playerId) {
+        if (CURRENT_PLAYER == null) { System.out.println("Bitte zuerst methodChooseFieldOfStudy(...) ausführen."); return; }
+        Player player = CURRENT_PLAYER;
+        GameContext ctx = new GameContext(player, 5678L);
+
+        String mid = prompt("Ein Modul für PRÜFUNGSANMELDUNG (Primärziel) eingeben (leer = keines): ").trim();
+        if (!mid.isEmpty()) {
+            gameService.moduleRegisterForExam(playerId, mid, player);
+            ctx.setActiveModuleId(mid); // optionaler Fallback ist dasselbe Modul; schadet nicht
+            System.out.println("Prüfungsangemeldet + Fokus-Modul gesetzt: " + mid);
+        } else {
+            System.out.println("Kein prüfungsangemeldetes Modul. (Fokus-Modul-Fallback greift nur, wenn gesetzt.)");
+        }
+
+        BossCard boss = makeBossCard("Boss: Mix(+E,+S,+L)",
+                new Effect(ResourceType.ENERGY, OperatorType.ADDITION, 2),
+                new Effect(ResourceType.STRESS, OperatorType.ADDITION, 1),
+                new Effect(ResourceType.LEARN_PROGRESS, OperatorType.ADDITION, 10));
+
+        int e0 = player.get(ResourceType.ENERGY).getCurrent();
+        int s0 = player.get(ResourceType.STRESS).getCurrent();
+
+        gameService.playBossCard(boss, ctx, player.getPlayerId());
+
+        int e1 = player.get(ResourceType.ENERGY).getCurrent();
+        int s1 = player.get(ResourceType.STRESS).getCurrent();
+        System.out.printf("Player Δ: ENERGY %+d, STRESS %+d%n", (e1 - e0), (s1 - s0));
+
+        if (!mid.isEmpty()) {
+            int[] pr = gameService.moduleProgressAndRequired(playerId, mid, player);
+            System.out.printf("Modul %s: %d / %d%n", mid, pr[0], pr[1]);
+        }
+        System.out.println("\n========================================================================================================\n");
+    }
+
+    public static void methodActiveModuleFallback(GameService gameService, String playerId) {
+        if (CURRENT_PLAYER == null) { System.out.println("Bitte zuerst methodChooseFieldOfStudy(...) ausführen."); return; }
+        Player player = CURRENT_PLAYER;
+        GameContext ctx = new GameContext(player, 9999L);
+
+        String focus = prompt("FOKUS-Modul (nur Fallback) setzen – ohne Prüfungsanmeldung: ").trim();
+        if (focus.isEmpty()) { System.out.println("Abbruch: kein Fokus-Modul gesetzt."); return; }
+        ctx.setActiveModuleId(focus);
+
+        List<String> registeredNow = gameService.listRegisteredModuleIds(playerId);
+        if (!registeredNow.isEmpty()) {
+            System.out.println("[Hinweis] Es existieren prüfungsangemeldete Module: " + registeredNow
+                    + " – Fallback auf Fokus-Modul greift erst, wenn diese Liste leer ist.");
+        }
+
+        int pool = promptIntInRange("LEARN_PROGRESS (ADD) Pool (z. B. 15): ", 0, 100000);
+        PlayerCard learnCard = makePlayerCard("Learn +" + pool, 0,
+                new Effect(ResourceType.LEARN_PROGRESS, OperatorType.ADDITION, pool));
+
+        gameService.playPlayerCard(learnCard, ctx);
+
+        int[] pr = gameService.moduleProgressAndRequired(playerId, focus, player);
+        System.out.printf("Fokus-Modul %s: %d / %d%n", focus, pr[0], pr[1]);
+        System.out.println("\n========================================================================================================\n");
+    }
+
+
 
 
 
@@ -1112,12 +1271,12 @@ public class ConsoleTestMethods {
             Skill s = p.getSkillById(id);
             String name = (s != null ? s.getSkillName() : id);
 
-            // Fall A: Baseline=0 → Reward komplett für Freischaltung verbraucht, Wert bleibt 0
+            // Fall A: Baseline=0 --> Reward komplett für Freischaltung verbraucht, Wert bleibt 0
             if (val == 0 && base == 0) {
                 if (!printedHeader) { System.out.println("Neu freigeschaltet:"); printedHeader = true; }
                 System.out.println(" - " + name + " (" + id + "): Wert 0 (Reward für Freischaltung verbraucht)");
             }
-            // Fall B: Baseline>0 → Reward verbraucht, Baseline gesetzt
+            // Fall B: Baseline>0 --> Reward verbraucht, Baseline gesetzt
             else if (val == base && base > 0) {
                 if (!printedHeader) { System.out.println("Neu freigeschaltet:"); printedHeader = true; }
                 System.out.println(" - " + name + " (" + id + "): Wert " + val + " (Baseline +" + base + ", Reward für Freischaltung verbraucht)");
@@ -1137,7 +1296,7 @@ public class ConsoleTestMethods {
 
         for (Effect eff : effects) {
             ResourceType rt = eff.getAffectedResourceType();
-            OperatorType op = eff.getOperatorType(); // kann null sein → default ADDITION
+            OperatorType op = eff.getOperatorType(); // kann null sein --> default ADDITION
             int val = eff.getEffectValue();
             int sign = (op == OperatorType.SUBTRACTION) ? -1 : 1;
 
@@ -1179,5 +1338,35 @@ public class ConsoleTestMethods {
         }
         return sb.toString();
     }
+
+    private static int applySeq(int acc, OperatorType op, int val) {
+        if (op == null) op = OperatorType.ADDITION;
+        return switch (op) {
+            case ADDITION       -> acc + val;
+            case SUBTRACTION    -> acc - val;
+            case MULTIPLICATION -> acc * val;
+            case DIVISION       -> (val == 0 ? acc : acc / val);
+        };
+    }
+
+    private static PlayerCard makePlayerCard(String name, int energyCost, Effect... effects) {
+        PlayerCard c = new PlayerCard();
+        c.setCardId(UUID.randomUUID().toString());
+        c.setCardName(name);
+        c.setEnergyConsumption(energyCost);
+        c.setCardEffect(effects);
+        c.setCardPhaseType(new CardPhaseType[]{ CardPhaseType.BOTH });
+        return c;
+    }
+
+    private static BossCard makeBossCard(String name, Effect... effects) {
+        BossCard c = new BossCard();
+        c.setCardId(UUID.randomUUID().toString());
+        c.setCardName(name);
+        c.setCardEffect(effects);
+        c.setCardPhaseType(new CardPhaseType[]{ CardPhaseType.BOTH });
+        return c;
+    }
+
 
 }
