@@ -5,6 +5,7 @@ import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gui.common.AppFacade;
 import de.uniol.studycards.gui.dto.CurriculumAreaDTO;
 import de.uniol.studycards.gui.dto.ModuleItemDTO;
+import de.uniol.studycards.gui.scene.SceneId;
 import de.uniol.studycards.gui.scene.SceneManager;
 
 import java.util.*;
@@ -117,8 +118,12 @@ public class StudyModuleOverviewPresenter {
         selected.clear();
         selected.addAll(chosen);
         appFacade.setSelectedModuleIds(chosen);
-        view.showInfo("Auswahl gespeichert: " + chosen.size() + " Modul(e)."); // <-- kann später weg
-        // TODO: sceneManager.navigateTo(SceneId.MODULE_SELECTION_SUMMARY, "Auswahl");
+
+        try {
+            sceneManager.navigateTo(SceneId.PROGRESS_OVERVIEW, "Fortschrittsübersicht");
+        } catch (Exception e) {
+            view.showError("Konnte nicht zur Fortschrittsübersicht wechseln: " + e.getMessage());
+        }
     }
 
     public void onBack() {

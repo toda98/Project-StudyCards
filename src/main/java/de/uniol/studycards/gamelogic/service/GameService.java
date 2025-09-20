@@ -352,6 +352,11 @@ public class GameService {
         requireModuleServiceReady();
         return moduleService.getState(playerId, moduleId);
     }
+    public Map<String,Integer> moduleGetSkillRewardsForModule(String moduleId) {
+        requireModuleServiceReady();
+        return moduleService.getSkillRewardsForModule(moduleId);
+    }
+
     public int getModuleAttemptsOrZero(String playerId, String moduleId) {
         requireModuleServiceReady();
         return moduleService.getAttemptsOrZero(playerId, moduleId);

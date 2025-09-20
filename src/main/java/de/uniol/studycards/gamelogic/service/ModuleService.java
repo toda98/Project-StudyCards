@@ -448,4 +448,9 @@ public class ModuleService {
         }
         return apply;
     }
+
+    public Map<String,Integer> getSkillRewardsForModule(String moduleId) {
+        Map<String,Integer> m = skillRewardsByModule.getOrDefault(moduleId, Map.of());
+        return Map.copyOf(m);
+    }
 }
