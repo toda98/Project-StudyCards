@@ -39,7 +39,7 @@ public final class CardService {
             return;
         }
 
-        // 1) Sofort-Effekte (vereinheitlicht)
+        // Sofort-Effekte (vereinheitlicht)
         Effect[] immediate = card.getCardEffect();
         if (immediate != null) {
             for (Effect eff : immediate) {
@@ -47,7 +47,7 @@ public final class CardService {
             }
         }
 
-        // 2) Choice-Gruppen
+        // Choice-Gruppen
         List<EffectChoiceGroup> groups = card.getChoiceGroups();
         if (groups != null && !groups.isEmpty()) {
             Random rng = (ctx.getRng() != null ? ctx.getRng() : new Random());
@@ -61,13 +61,13 @@ public final class CardService {
             }
         }
 
-        // 3) Delayed (TODO)
+        // Delayed (TODO)
         List<EffectDelayed> delayed = card.getDelayedEffects();
         if (delayed != null && !delayed.isEmpty()) {
             for (EffectDelayed d : delayed) if (d != null) ctx.scheduleDelayedEffect(d); // TODO
         }
 
-        // 4) Event-Trigger (TODO)
+        // Event-Trigger (TODO)
         List<EffectEventTrigger> triggers = card.getEventTriggers();
         if (triggers != null && !triggers.isEmpty()) {
             Random rng = (ctx.getRng() != null ? ctx.getRng() : new Random());
@@ -101,7 +101,7 @@ public final class CardService {
                 int val = eff.getEffectValue();
                 if (val == 0) return;
 
-                // 1) prüfungsangemeldete & offene Module (Primärziel)
+                // prüfungsangemeldete & offene Module (Primärziel)
                 List<String> registered = moduleService.listRegisteredModuleIds(playerId);
                 if (registered != null && !registered.isEmpty()) {
                     int before = val;
@@ -111,7 +111,7 @@ public final class CardService {
                     return;
                 }
 
-                // 2) Fallback: Fokus-Modul (früher 'aktiv')
+                // Fallback: Fokus-Modul (früher 'aktiv')
                 String moduleId = ctx.getActiveModuleId();
                 if (moduleId != null) {
                     OperatorType op = (eff.getOperatorType() != null) ? eff.getOperatorType() : OperatorType.ADDITION;

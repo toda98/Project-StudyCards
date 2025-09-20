@@ -48,7 +48,7 @@ public class MainApp {
 
 
         // Studiengang wählen (setzt SELECTED_FIELD_ID --> nötig für viele Folge-Demos)
-        ConsoleTestMethods.methodChooseFieldOfStudy(gameService, PID);
+//        ConsoleTestMethods.methodChooseFieldOfStudy(gameService, PID);
 
         // Curriculum-Überblick (benötigt Feldwahl)
 //        ConsoleTestMethods.methodShowCurriculumOverview(gameService);               // fasst die beiden nächsten zusammen
@@ -76,5 +76,8 @@ public class MainApp {
 //        ConsoleTestMethods.methodDistributeLearningOverRegistered(gameService, PID);
 //        ConsoleTestMethods.methodBossImmediateEffectsDemo(gameService, PID);
 //        ConsoleTestMethods.methodActiveModuleFallback(gameService, PID);
+
+        ConsoleTestMethods.methodPlayRandomPlayerCardDemo(gameService);
+        ConsoleTestMethods.methodPlayRandomBossCardDemo(gameService);
     }
 }

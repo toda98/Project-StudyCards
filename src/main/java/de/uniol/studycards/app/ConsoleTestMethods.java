@@ -432,14 +432,14 @@ public class ConsoleTestMethods {
 
     public static void methodShowTraitSkillInfluences(GameService gameService) {
         try {
-            // 1) Eigenschaften laden
+            // Eigenschaften laden
             List<Characteristic> traits = gameService.getAllCharacteristics();
             if (traits.isEmpty()) {
                 System.out.println("Keine Charaktereigenschaften gefunden.");
                 return;
             }
 
-            // 2) Skill-Namen + optionaler Studiengangsfilter vorbereiten (allowedSkillIds effektiv final!)
+            // Skill-Namen + optionaler Studiengangsfilter vorbereiten (allowedSkillIds effektiv final!)
             final List<Skill> skillsForNames;
             final Set<String> allowedSkillIds;
 
@@ -462,7 +462,7 @@ public class ConsoleTestMethods {
 
             System.out.println("\n=== Einfluss der Charaktereigenschaften auf Skills (aus Mapping) ===");
 
-            // 3) Pro Eigenschaft die Regeln ausgeben
+            // Pro Eigenschaft die Regeln ausgeben
             for (Characteristic t : traits) {
                 // IMMER mutable Kopie erzeugen, bevor wir filtern/sortieren:
                 List<CharTraitSkillBonus> rules =
@@ -1156,11 +1156,103 @@ public class ConsoleTestMethods {
         System.out.println("\n========================================================================================================\n");
     }
 
+    public static void methodPlayRandomPlayerCardDemo(GameService gameService) {
+        // Demo-Player & Studienfach/Modul setzen (stand-alone)
+        Player player = gameService.createAndInitPlayer("ConsoleDemo_Player");
+        String playerId = player.getPlayerId();
+        // Versuch: CS_BSC wählen; Fallback auf erstes verfügbares Feld
+        boolean fosOk = gameService.chooseFieldOfStudyById(player, "CS_BSC");
+        if (!fosOk) {
+            List<FieldOfStudy> all = gameService.getAllFieldOfStudy();
+            if (!all.isEmpty()) fosOk = gameService.chooseFieldOfStudyById(player, all.get(0).getFieldOfStudyId());
+        }
+        GameContext ctx = new GameContext(player, System.currentTimeMillis());
+        try { gameService.moduleRegisterForExam(playerId, "inf030", player); } catch (Exception ignored) {}
+        ctx.setActiveModuleId("inf030");
+
+        // Zufällige PlayerCard ziehen
+        List<PlayerCard> all = gameService.getAllPlayerCards();
+        if (all == null || all.isEmpty()) {
+            System.out.println("Keine PlayerCards geladen.");
+            System.out.println("\n========================================================================================================\n");
+            return;
+        }
+        PlayerCard card = all.get(ctx.getRng().nextInt(all.size()));
+
+        // Vorher-Snapshot
+        int e0 = player.get(ResourceType.ENERGY).getCurrent();
+        int s0 = player.get(ResourceType.STRESS).getCurrent();
+        int[] pr0 = progressOrZero(gameService, playerId, "inf030", player);
+
+        // Ausgabe: Karte + Sofort-Effekte
+        System.out.println("=== Random PlayerCard Demo ===");
+        System.out.println("Karte: " + card.getCardName() + " [" + card.getCardId() + "]");
+        System.out.println("Energiekosten: " + Math.max(0, card.getEnergyConsumption()));
+        printImmediateEffects(card.getCardEffect(), "  ");
+
+        // Energiekosten wie im Spiel abziehen, dann Karte spielen
+        int cost = Math.max(0, card.getEnergyConsumption());
+        if (cost > 0) player.applyToCurrentResource(ResourceType.ENERGY, OperatorType.SUBTRACTION, cost);
+        gameService.playPlayerCard(card, ctx);
+
+        // Nachher-Snapshot + Ausgabe
+        int e1 = player.get(ResourceType.ENERGY).getCurrent();
+        int s1 = player.get(ResourceType.STRESS).getCurrent();
+        int[] pr1 = progressOrZero(gameService, playerId, "inf030", player);
+
+        System.out.printf("Player Δ: ENERGY %+d, STRESS %+d%n", (e1 - e0), (s1 - s0));
+        System.out.printf("Modul inf030: %d → %d / %d%n", pr0[0], pr1[0], pr1[1]);
+        System.out.println("\n========================================================================================================\n");
+    }
+
+    public static void methodPlayRandomBossCardDemo(GameService gameService) {
+        // Demo-Player & Studienfach/Modul setzen (stand-alone)
+        Player player = gameService.createAndInitPlayer("ConsoleDemo_Boss");
+        String playerId = player.getPlayerId();
+        boolean fosOk = gameService.chooseFieldOfStudyById(player, "CS_BSC");
+        if (!fosOk) {
+            List<FieldOfStudy> all = gameService.getAllFieldOfStudy();
+            if (!all.isEmpty()) fosOk = gameService.chooseFieldOfStudyById(player, all.get(0).getFieldOfStudyId());
+        }
+        GameContext ctx = new GameContext(player, System.currentTimeMillis());
+        try { gameService.moduleRegisterForExam(playerId, "inf030", player); } catch (Exception ignored) {}
+        ctx.setActiveModuleId("inf030");
+
+        // Zufällige BossCard ziehen
+        List<BossCard> all = gameService.getAllBossCards();
+        if (all == null || all.isEmpty()) {
+            System.out.println("Keine BossCards geladen.");
+            System.out.println("\n========================================================================================================\n");
+            return;
+        }
+        BossCard card = all.get(ctx.getRng().nextInt(all.size()));
+
+        // Vorher-Snapshot
+        int e0 = player.get(ResourceType.ENERGY).getCurrent();
+        int s0 = player.get(ResourceType.STRESS).getCurrent();
+        int[] pr0 = progressOrZero(gameService, playerId, "inf030", player);
+
+        // Ausgabe: Karte + Sofort-Effekte
+        System.out.println("=== Random BossCard Demo ===");
+        System.out.println("Boss-Karte: " + card.getCardName() + " [" + card.getCardId() + "]");
+        printImmediateEffects(card.getCardEffect(), "  ");
+
+        // Karte spielen (vereinheitlichte Sofort-Effekt-Logik)
+        gameService.playBossCard(card, ctx, playerId);
+
+        // Nachher-Snapshot + Ausgabe
+        int e1 = player.get(ResourceType.ENERGY).getCurrent();
+        int s1 = player.get(ResourceType.STRESS).getCurrent();
+        int[] pr1 = progressOrZero(gameService, playerId, "inf030", player);
+
+        System.out.printf("Player Δ: ENERGY %+d, STRESS %+d%n", (e1 - e0), (s1 - s0));
+        System.out.printf("Modul inf030: %d → %d / %d%n", pr0[0], pr1[0], pr1[1]);
+        System.out.println("\n========================================================================================================\n");
+    }
 
 
 
-
-    // Hilfsmethoden
+    // ---------- Private Helper ----------
     // Generic table printer
     /**
      * Prints a table with dynamic column widths.
@@ -1368,5 +1460,28 @@ public class ConsoleTestMethods {
         return c;
     }
 
+    private static void printImmediateEffects(Effect[] effects, String prefix) {
+        if (effects == null || effects.length == 0) {
+            System.out.println(prefix + "(keine Sofort-Effekte)");
+            return;
+        }
+        System.out.println(prefix + "Sofort-Effekte:");
+        for (Effect e : effects) {
+            if (e == null) continue;
+            System.out.printf("%s- %s %s %d%n",
+                    prefix,
+                    e.getAffectedResourceType(),
+                    e.getOperatorType(),
+                    e.getEffectValue());
+        }
+    }
+
+    private static int[] progressOrZero(GameService gameService, String playerId, String moduleId, Player player) {
+        try {
+            return gameService.moduleProgressAndRequired(playerId, moduleId, player);
+        } catch (Exception ex) {
+            return new int[]{0,0};
+        }
+    }
 
 }

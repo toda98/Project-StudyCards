@@ -173,9 +173,6 @@ public final class TurnManager {
         //Stress-Tick: params.getPlayerStressIncreaseRate() --> später
     }
 
-    private void playerPhase(GameContext ctx) {
-    }
-
     private void onPlayerActionEnd(GameContext ctx) {
         // TODO processTriggers(TriggerTiming.ON_PLAYER_ACTION_END, ctx) --> später
     }
