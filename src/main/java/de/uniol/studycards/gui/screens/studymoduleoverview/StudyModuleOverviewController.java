@@ -108,7 +108,7 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
                     btn.setStyle(baseStyle + " -fx-background-color: -fx-shadow-highlight-color, #5cb85c;");
                 } else if (areaFulfilled && !t.selected) {
                     btn.setDisable(true);
-                    btn.setStyle(baseStyle + " -fx-background-color: #cfe9cf;"); // Bereich erfüllt → dezent grün
+                    btn.setStyle(baseStyle + " -fx-background-color: #cfe9cf;"); // Bereich erfüllt --> dezent grün
                 } else if (t.selected) {
                     btn.setStyle(baseStyle + " -fx-background-color: #3498db; -fx-text-fill: white;");
                 } else {

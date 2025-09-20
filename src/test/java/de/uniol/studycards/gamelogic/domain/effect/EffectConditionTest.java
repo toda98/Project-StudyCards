@@ -59,7 +59,7 @@ class EffectConditionTest {
     }
 
     @Test
-    @DisplayName("Unbekannter conditionType → IllegalArgumentException")
+    @DisplayName("Unbekannter conditionType --> IllegalArgumentException")
     void unknownTypeThrows() {
         GameContext ctx = new GameContext(basePlayer(), 1L);
         EffectCondition cond = new EffectCondition("X1", "UNKNOWN", "foo");

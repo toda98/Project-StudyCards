@@ -37,7 +37,7 @@ class GameContextTest {
     }
 
     @Test
-    @DisplayName("isPhase: invalid oder null → false")
+    @DisplayName("isPhase: invalid oder null --> false")
     void isPhaseInvalidOrNull() {
         GameContext ctx = new GameContext(newPlayer(), 1L);
         assertFalse(ctx.isPhase("NOT_A_PHASE"));

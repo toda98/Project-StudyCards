@@ -9,6 +9,7 @@ import de.uniol.studycards.gamelogic.domain.effect.EffectCondition;
 import de.uniol.studycards.gamelogic.domain.effect.EffectDelayed;
 import de.uniol.studycards.gamelogic.domain.effect.EffectEventTrigger;
 import de.uniol.studycards.gamelogic.domain.player.Player;
+import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 
 import java.util.List;
 import java.util.Objects;
@@ -20,73 +21,73 @@ public final class CardService {
     public boolean canPlay(PlayerCard card, GameContext ctx) {
         List<EffectCondition> conditions = card.getConditions();
         if (conditions == null || conditions.isEmpty()) return true;
-
         for (EffectCondition cond : conditions) {
-            if (!cond.isSatisfied(ctx)) {
-                return false;
-            }
+            if (!cond.isSatisfied(ctx)) return false;
         }
         return true;
     }
 
+    /** Vollständige PlayerCard-Pipeline (Sofort, Choice, Delayed, Trigger). */
     public void play(PlayerCard card, GameContext ctx, ModuleService moduleService) {
         Objects.requireNonNull(card, "card");
-        Objects.requireNonNull(ctx, "GameContext fehlt");
-        Player player = Objects.requireNonNull(ctx.getPlayer(), "ctx.getPlayer() fehlt");
-        String playerId = Objects.requireNonNull(player.getPlayerId(), "playerId fehlt im Player/Context");
+        Objects.requireNonNull(ctx, "GameContext missing");
+        Player player = Objects.requireNonNull(ctx.getPlayer(), "ctx.getPlayer() missing");
+        String playerId = Objects.requireNonNull(player.getPlayerId(), "playerId missing in Player/Context");
 
         if (!canPlay(card, ctx)) {
-            System.out.println("Karte " + card.getCardName() + " kann nicht gespielt werden (Bedingung).");
+            System.out.println("Card " + card.getCardName() + " cannot be played (condition).");
             return;
         }
 
-        // Immediate Effects
+        // Sofort-Effekte (vereinheitlicht)
         Effect[] immediate = card.getCardEffect();
         if (immediate != null) {
             for (Effect eff : immediate) {
-                if (eff != null) applyIfPlayerEffect(eff, ctx, playerId, moduleService);
+                if (eff != null) applyImmediateEffect(eff, ctx, playerId, moduleService);
             }
         }
 
-        // Choice-Groups
+        // Choice-Gruppen
         List<EffectChoiceGroup> groups = card.getChoiceGroups();
         if (groups != null && !groups.isEmpty()) {
+            Random rng = (ctx.getRng() != null ? ctx.getRng() : new Random());
             for (EffectChoiceGroup g : groups) {
-                Effect chosen = null;
                 try {
-                    Random rng = (ctx.getRng() != null ? ctx.getRng() : new Random());
-                    chosen = g.pickRandomEffect(rng);
+                    Effect chosen = g.pickRandomEffect(rng);
+                    if (chosen != null) applyImmediateEffect(chosen, ctx, playerId, moduleService);
                 } catch (IllegalStateException ex) {
-                    System.out.println("[Warn] ChoiceGroup '" + g.getGroupId() + "' ohne valide Optionen: " + ex.getMessage());
+                    System.out.println("[Warn] ChoiceGroup '" + g.getGroupId() + "' without valid options: " + ex.getMessage());
                 }
-                if (chosen != null) applyIfPlayerEffect(chosen, ctx, playerId, moduleService);
             }
         }
 
-        // Delayed Effects
+        // Delayed (TODO)
         List<EffectDelayed> delayed = card.getDelayedEffects();
         if (delayed != null && !delayed.isEmpty()) {
-            for (EffectDelayed d : delayed) {
-                if (d != null) ctx.scheduleDelayedEffect(d);
-            }
+            for (EffectDelayed d : delayed) if (d != null) ctx.scheduleDelayedEffect(d); // TODO
         }
 
-        // Event-Trigger
+        // Event-Trigger (TODO)
         List<EffectEventTrigger> triggers = card.getEventTriggers();
         if (triggers != null && !triggers.isEmpty()) {
             Random rng = (ctx.getRng() != null ? ctx.getRng() : new Random());
             for (EffectEventTrigger t : triggers) {
                 if (t == null) continue;
                 double roll = rng.nextDouble();
-                if (roll <= t.getChance()) {
-                    ctx.fireEvent(t);
-                }
+                if (roll <= t.getChance()) ctx.fireEvent(t); // TODO
             }
         }
     }
 
+    public void playImmediateCardLike(Effect[] effects, GameContext ctx, String playerId, ModuleService moduleService) {
+        if (effects == null) return;
+        for (Effect eff : effects) {
+            if (eff != null) applyImmediateEffect(eff, ctx, playerId, moduleService);
+        }
+    }
 
-    private void applyIfPlayerEffect(Effect eff, GameContext ctx, String playerId, ModuleService moduleService) {
+    // ---------- Private Helper ----------
+    private void applyImmediateEffect(Effect eff, GameContext ctx, String playerId, ModuleService moduleService) {
         if (eff == null) return;
 
         switch (eff.getAffectedResourceType()) {
@@ -97,14 +98,29 @@ public final class CardService {
                     System.out.println("[Info] ModuleService not initialized – skipping LEARN_PROGRESS.");
                     return;
                 }
-                String moduleId = ctx.getActiveModuleId();
-                if (moduleId == null) {
-                    System.out.println("[Info] LEARN_PROGRESS ohne aktives Modul ignoriert.");
+                int val = eff.getEffectValue();
+                if (val == 0) return;
+
+                // prüfungsangemeldete & offene Module (Primärziel)
+                List<String> registered = moduleService.listRegisteredModuleIds(playerId);
+                if (registered != null && !registered.isEmpty()) {
+                    int before = val;
+                    int applied = moduleService.distributeLearningPoolRandom(playerId, ctx.getPlayer(), val, registered, ctx.getRng());
+                    System.out.println("[Debug] LEARN_PROGRESS: distributed across exam-registered (open) modules: +"
+                            + before + " --> applied = " + applied + " (Module = " + registered.size() + ")");
                     return;
                 }
-                int val = eff.getEffectValue();
-                OperatorType op = (eff.getOperatorType() != null) ? eff.getOperatorType() : OperatorType.ADDITION;
-                moduleService.applyLearning(playerId, moduleId, ctx.getPlayer(), op, val);
+
+                // Fallback: Fokus-Modul (früher 'aktiv')
+                String moduleId = ctx.getActiveModuleId();
+                if (moduleId != null) {
+                    OperatorType op = (eff.getOperatorType() != null) ? eff.getOperatorType() : OperatorType.ADDITION;
+                    moduleService.applyLearning(playerId, moduleId, ctx.getPlayer(), op, val);
+                    System.out.println("[Debug] LEARN_PROGRESS: Fallback --> Fokus-Modul '" + moduleId + "': " + op + " " + val);
+                    return;
+                }
+
+                System.out.println("[Info] LEARN_PROGRESS ignored: no modules registered for examination and no focus module (+" + val + ").");
             }
 
             default -> {

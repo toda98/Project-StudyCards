@@ -20,13 +20,13 @@ class CharacteristicServiceTest {
     @Test
     @DisplayName("ADDITION: Stars werden geklemmt; perStar wird angewendet (increments=2)")
     void additionWithClampingAndPerStar() {
-        // Trait T1 → Skill S1, min=0, max=3, perStar=2
+        // Trait T1 --> Skill S1, min=0, max=3, perStar=2
         Map<String, List<CharTraitSkillBonus>> map = Map.of(
                 "T1", List.of(bonus("T1", "S1", OperatorType.ADDITION, 0, 3, 2))
         );
         CharacteristicService svc = new CharacteristicService(map);
 
-        // Rating mit 5 Sternen → clamp auf 3 → 3 * 2 = 6
+        // Rating mit 5 Sternen --> clamp auf 3 --> 3 * 2 = 6
         List<CharacteristicRating> ratings = List.of(new CharacteristicRating("T1", 5));
         Map<String, Integer> deltas = svc.computeSkillDeltas(ratings);
 
@@ -37,13 +37,13 @@ class CharacteristicServiceTest {
     @Test
     @DisplayName("SUBTRACTION: negative Deltas; perStar default = 1 bei null")
     void subtractionNegativeWithDefaultPerStar() {
-        // perStar=null → perStar()=1
+        // perStar=null --> perStar()=1
         Map<String, List<CharTraitSkillBonus>> map = Map.of(
                 "T2", List.of(bonus("T2", "S2", OperatorType.SUBTRACTION, 0, 3, null))
         );
         CharacteristicService svc = new CharacteristicService(map);
 
-        // 2 Sterne → -2
+        // 2 Sterne --> -2
         List<CharacteristicRating> ratings = List.of(new CharacteristicRating("T2", 2));
         Map<String, Integer> deltas = svc.computeSkillDeltas(ratings);
 
@@ -58,7 +58,7 @@ class CharacteristicServiceTest {
         );
         CharacteristicService svc = new CharacteristicService(map);
 
-        // 3 Sterne, perStar=1 (Default) → 3
+        // 3 Sterne, perStar=1 (Default) --> 3
         Map<String, Integer> deltas = svc.computeSkillDeltas(List.of(new CharacteristicRating("T3", 3)));
         assertEquals(3, deltas.get("S3"));
     }
@@ -80,10 +80,10 @@ class CharacteristicServiceTest {
     void aggregationAcrossMultipleTraitsToSameSkill() {
         Map<String, List<CharTraitSkillBonus>> map = new HashMap<>();
         map.put("T5A", List.of(
-                bonus("T5A", "S5", OperatorType.ADDITION, 0, 3, 2) // 2 Sterne → 4
+                bonus("T5A", "S5", OperatorType.ADDITION, 0, 3, 2) // 2 Sterne --> 4
         ));
         map.put("T5B", List.of(
-                bonus("T5B", "S5", OperatorType.SUBTRACTION, 0, 3, 1) // 1 Stern → -1
+                bonus("T5B", "S5", OperatorType.SUBTRACTION, 0, 3, 1) // 1 Stern --> -1
         ));
 
         CharacteristicService svc = new CharacteristicService(map);
@@ -98,7 +98,7 @@ class CharacteristicServiceTest {
     }
 
     @Test
-    @DisplayName("Kein Mapping für Trait → keine Änderung")
+    @DisplayName("Kein Mapping für Trait --> keine Änderung")
     void missingTraitMappingIsIgnored() {
         CharacteristicService svc = new CharacteristicService(Collections.emptyMap());
         Map<String, Integer> deltas = svc.computeSkillDeltas(List.of(new CharacteristicRating("UNKNOWN", 3)));
@@ -108,13 +108,13 @@ class CharacteristicServiceTest {
     @Test
     @DisplayName("Clamping mit valueMin > 0: 0 Sterne werden auf valueMin hochgeklemmt")
     void clampingWithValueMinRaisesZero() {
-        // min=1, max=null → max=3 default
+        // min=1, max=null --> max=3 default
         Map<String, List<CharTraitSkillBonus>> map = Map.of(
                 "T6", List.of(bonus("T6", "S6", OperatorType.ADDITION, 1, null, 1))
         );
         CharacteristicService svc = new CharacteristicService(map);
 
-        // Rating 0 Sterne → clamp auf 1 → Delta = 1
+        // Rating 0 Sterne --> clamp auf 1 --> Delta = 1
         Map<String, Integer> deltas = svc.computeSkillDeltas(List.of(new CharacteristicRating("T6", 0)));
         assertEquals(1, deltas.get("S6"));
     }
@@ -127,7 +127,7 @@ class CharacteristicServiceTest {
         );
         CharacteristicService svc = new CharacteristicService(map);
 
-        // 5 Sterne → clamp auf max=2 → Delta = 2 * 3 = 6
+        // 5 Sterne --> clamp auf max=2 --> Delta = 2 * 3 = 6
         Map<String, Integer> deltas = svc.computeSkillDeltas(List.of(new CharacteristicRating("T7", 5)));
         assertEquals(6, deltas.get("S7"));
     }

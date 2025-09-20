@@ -23,7 +23,7 @@ import java.util.*;
  *
  * <h2>Responsibilities</h2>
  * <ul>
- *   <li>Load and cache modules and module→skill reward mappings.</li>
+ *   <li>Load and cache modules and module --> skill reward mappings.</li>
  *   <li>Create and track {@link PlayerModule} instances per player and module.</li>
  *   <li>Check enrollment prerequisites (min. credits and prerequisite modules).</li>
  *   <li>Apply learning points and compute pre-learning granted by minibosses.</li>
@@ -46,6 +46,8 @@ public class ModuleService {
     private final Map<String, Map<String, PlayerModule>> pmByPlayer = new HashMap<>();
     private final Map<String, Integer> earnedCreditsByPlayer = new HashMap<>();
     private Map<String, Skill> skillById = null;
+
+    private static final int maxRandomChunk = 4; // TODO: In GameParameters auslagern
 
     public ModuleService(DataRepository repo, String fieldOfStudyId, GameParameters params) {
         this.repo = repo;
@@ -441,16 +443,111 @@ public class ModuleService {
     public int applyCappedAddition(String playerId, String moduleId, Player player, int value) {
         if (value <= 0) return 0;
         PlayerModule pm = getOrCreate(playerId, moduleId, player);
-        int space = Math.max(0, pm.getLearningRequired() - pm.getLearningProgress());
-        int apply = Math.min(space, value);
+        int remaining  = Math.max(0, pm.getLearningRequired() - pm.getLearningProgress());
+        int apply = Math.min(remaining, value);
         if (apply > 0) {
             pm.addLearning(OperatorType.ADDITION, apply);
         }
         return apply;
     }
 
+    public List<String> listRegisteredModuleIds(String playerId) {
+        Map<String, PlayerModule> map = pmByPlayer.get(playerId);
+        if (map == null || map.isEmpty()) return List.of();
+
+        List<String> ids = new ArrayList<>();
+        for (Map.Entry<String, PlayerModule> e : map.entrySet()) {
+            PlayerModule pm = e.getValue();
+            if (pm != null && pm.getState() != ModuleState.PASSED && pm.isExamRegistered()) {
+                ids.add(e.getKey());
+            }
+        }
+        return ids;
+    }
+
     public Map<String,Integer> getSkillRewardsForModule(String moduleId) {
         Map<String,Integer> m = skillRewardsByModule.getOrDefault(moduleId, Map.of());
         return Map.copyOf(m);
+    }
+
+    public int distributeLearningPoolRandom(String playerId,
+                                            Player player,
+                                            int pool,
+                                            List<String> moduleIds,
+                                            Random rng) {
+        if (pool <= 0 || moduleIds == null || moduleIds.isEmpty()) return 0;
+
+        List<String> candidates = new ArrayList<>(moduleIds);
+        int appliedTotal = 0;
+
+        while (pool > 0 && !candidates.isEmpty()) {
+            int idx = rng.nextInt(candidates.size());
+            String mid = candidates.get(idx);
+
+            if (isComplete(playerId, mid, player)) {
+                candidates.remove(idx);
+                continue;
+            }
+
+            int remaining = remainingToPass(playerId, mid, player);
+            if (remaining <= 0) {
+                candidates.remove(idx);
+                continue;
+            }
+
+            int chunk = pickChunk(pool, remaining, rng);
+            int applied = applyCappedAddition(playerId, mid, player, chunk);
+            if (applied <= 0) {
+                candidates.remove(idx);
+                continue;
+            }
+
+            appliedTotal += applied;
+            pool -= applied;
+
+            if (isComplete(playerId, mid, player)) {
+                candidates.remove(idx);
+            }
+        }
+        return appliedTotal;
+    }
+
+    /* ----------  Private Helper ---------- */
+    /** Selects a random chunk in [1 .. cap], where cap = min(MAX_RANDOM_CHUNK, remaining, pool). */
+    private int pickChunk(int pool, int remaining, Random rng) {
+        int cap = Math.min(maxRandomChunk, Math.min(remaining, pool));
+        return 1 + rng.nextInt(Math.max(1, cap));
+    }
+
+
+    /* ---------- For ConsoleTestMethods ---------- */
+    public Map<String,Integer> distributeLearningPoolRandomWithBreakdown(String playerId,
+                                                                         Player player,
+                                                                         int pool,
+                                                                         List<String> moduleIds,
+                                                                         Random rng) {
+        Map<String,Integer> breakdown = new LinkedHashMap<>();
+        if (pool <= 0 || moduleIds == null || moduleIds.isEmpty()) return breakdown;
+
+        List<String> candidates = new ArrayList<>(moduleIds);
+        while (pool > 0 && !candidates.isEmpty()) {
+            int idx = rng.nextInt(candidates.size());
+            String mid = candidates.get(idx);
+
+            if (isComplete(playerId, mid, player)) { candidates.remove(idx); continue; }
+
+            int remaining = remainingToPass(playerId, mid, player);
+            if (remaining <= 0) { candidates.remove(idx); continue; }
+
+            int chunk = pickChunk(pool, remaining, rng);
+            int applied = applyCappedAddition(playerId, mid, player, chunk);
+            if (applied <= 0) { candidates.remove(idx); continue; }
+
+            breakdown.merge(mid, applied, Integer::sum);
+            pool -= applied;
+
+            if (isComplete(playerId, mid, player)) { candidates.remove(idx); }
+        }
+        return breakdown;
     }
 }

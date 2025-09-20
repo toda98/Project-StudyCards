@@ -218,12 +218,12 @@ public class AppFacade {
 
             // Skill-Namen auflösen
             Map<String,String> nameById = new HashMap<>();
-            for (var s : gameService.getAllSkills()) {
+            for (Skill s : gameService.getAllSkills()) {
                 nameById.put(s.getSkillId(), s.getSkillName());
             }
 
             List<String> lines = new ArrayList<>();
-            for (var e : map.entrySet()) {
+            for (Map.Entry<String, Integer> e : map.entrySet()) {
                 String skillName = nameById.getOrDefault(e.getKey(), e.getKey());
                 int delta = e.getValue();
                 String sign = delta >= 0 ? "+" : "";

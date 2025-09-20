@@ -15,7 +15,7 @@ import java.util.Map;
  * <h3>Notable semantics</h3>
  * <ul>
  *   <li><b>miniboss_prelearning_factor</b> – fraction of a module’s required learning that is granted
- *       as pre-learning when its miniboss is beaten (e.g. {@code 0.75} → 75%).</li>
+ *       as pre-learning when its miniboss is beaten (e.g. {@code 0.75} --> 75%).</li>
  *   <li><b>module_learning_factor/missing_skill_penalty/difficulty_multiplier</b> – parameters used to compute
  *       a module’s required learning: {@code (credits * factor + penaltyIfMissingSkill) * multiplier}.</li>
  *   <li><b>player_max_hand_cards</b> – hand size when drawing; <b>deck_player_size</b> – maximum deck size for a phase.</li>
@@ -49,7 +49,7 @@ public class GameParameters {
 
 
     /**
-     * Constructs a new {@code GameParameters} instance from a string→double map.
+     * Constructs a new {@code GameParameters} instance from a string --> double map.
      *
      * @param hashMap parameter values loaded from persistence (expected to contain all keys listed in the class documentation)
      * @throws NullPointerException if any required key is missing in {@code hashMap}

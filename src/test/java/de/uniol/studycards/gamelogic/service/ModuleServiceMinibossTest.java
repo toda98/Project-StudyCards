@@ -71,7 +71,7 @@ class ModuleServiceMinibossTest {
         GameParameters gp = GameParametersTest.create();
         ModuleService svc = new ModuleService(new FakeRepo(), "CS_BSC", gp);
 
-        Player player = mkPlayerWithSkillS1(1); // in [0..2] → cap 3
+        Player player = mkPlayerWithSkillS1(1); // in [0..2] --> cap 3
         String pid = "p1", mid = "m1";
 
         svc.registerForExam(pid, mid, player);

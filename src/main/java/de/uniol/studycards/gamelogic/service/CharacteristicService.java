@@ -8,7 +8,7 @@ import java.util.*;
 
 /**
  * Pure service that computes cumulative skill deltas from star ratings,
- * using an injected mapping of characteristic → (skill bonus rules).
+ * using an injected mapping of characteristic --> (skill bonus rules).
  * Stars are clamped per mapping; only ADDITION/SUBTRACTION are applied.
  */
 public class CharacteristicService {
@@ -28,7 +28,7 @@ public class CharacteristicService {
      * </ul>
      *
      * @param ratings star ratings ({@code 0} means not selected)
-     * @return map of {@code skillId → cumulative delta} (can be negative)
+     * @return map of {@code skillId --> cumulative delta} (can be negative)
      */
     public Map<String, Integer> computeSkillDeltas(List<CharacteristicRating> ratings) {
         Map<String, Integer> deltas = new HashMap<>();
