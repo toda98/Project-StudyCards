@@ -77,10 +77,7 @@ public class CharacterRatingPresenter {
         }
         String playerId = player.getPlayerId();
 
-        Map<String, Integer> applied = app.finalizeCharacteristics(playerId);
-        if (applied == null || applied.isEmpty()) {
-            view.showInfo("Keine Änderungen angewendet.");
-        }
+        app.finalizeCharacteristics(playerId);
 
         try {
             sceneManager.navigateTo(SceneId.SKILL_OVERVIEW, "Skillübersicht");

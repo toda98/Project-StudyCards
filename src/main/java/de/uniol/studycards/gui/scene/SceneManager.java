@@ -7,6 +7,8 @@ import de.uniol.studycards.gui.screens.choosefieldofstudy.FieldOfStudyController
 import de.uniol.studycards.gui.screens.choosefieldofstudy.FieldOfStudyPresenter;
 import de.uniol.studycards.gui.screens.playernameinput.PlayerNameInputController;
 import de.uniol.studycards.gui.screens.playernameinput.PlayerNameInputPresenter;
+import de.uniol.studycards.gui.screens.progressoverview.ProgressOverviewController;
+import de.uniol.studycards.gui.screens.progressoverview.ProgressOverviewPresenter;
 import de.uniol.studycards.gui.screens.skilloverview.SkillOverviewController;
 import de.uniol.studycards.gui.screens.skilloverview.SkillOverviewPresenter;
 import de.uniol.studycards.gui.screens.studymoduleoverview.StudyModuleOverviewController;
@@ -40,6 +42,7 @@ public final class SceneManager {
         builders.put(SceneId.CHARACTER_RATING, this::buildCharacterRating);
         builders.put(SceneId.SKILL_OVERVIEW, this::buildSkillOverview);
         builders.put(SceneId.STUDY_MODULE_OVERVIEW, this::buildStudyModuleOverview);
+        builders.put(SceneId.PROGRESS_OVERVIEW, this::buildProgressOverview);
     }
 
     public void navigateTo(SceneId id, String title) throws IOException {
@@ -180,6 +183,25 @@ public final class SceneManager {
             return root;
         } catch (IOException e) {
             throw new IllegalStateException("Konnte StudyModuleOverviewView nicht laden.", e);
+        }
+    }
+
+    private Parent buildProgressOverview() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/de/uniol/studycards/gui/views/ProgressOverviewView.fxml"
+            ));
+            Parent root = loader.load();
+
+            ProgressOverviewController controller = loader.getController();
+            ProgressOverviewPresenter presenter =
+                    new ProgressOverviewPresenter(appFacade, controller, this);
+            controller.setPresenter(presenter);
+            presenter.onInit();
+
+            return root;
+        } catch (IOException e) {
+            throw new IllegalStateException("Konnte ProgressOverviewView nicht laden.", e);
         }
     }
 }

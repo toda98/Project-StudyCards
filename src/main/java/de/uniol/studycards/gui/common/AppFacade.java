@@ -211,6 +211,32 @@ public class AppFacade {
         }
     }
 
+    public List<String> listModuleSkillRewardsAsText(String moduleId) {
+        try {
+            Map<String,Integer> map = gameService.moduleGetSkillRewardsForModule(moduleId);
+            if (map == null || map.isEmpty()) return List.of();
+
+            // Skill-Namen auflösen
+            Map<String,String> nameById = new HashMap<>();
+            for (var s : gameService.getAllSkills()) {
+                nameById.put(s.getSkillId(), s.getSkillName());
+            }
+
+            List<String> lines = new ArrayList<>();
+            for (var e : map.entrySet()) {
+                String skillName = nameById.getOrDefault(e.getKey(), e.getKey());
+                int delta = e.getValue();
+                String sign = delta >= 0 ? "+" : "";
+                lines.add(sign + delta + " in " + skillName);
+            }
+            // stabile Reihenfolge
+            lines.sort(String::compareTo);
+            return lines;
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
 
     /* ----- Private Helper-Methods ----- */
     private static void syncDtoFromPlayer(PlayerDTO dto, Player p) {
