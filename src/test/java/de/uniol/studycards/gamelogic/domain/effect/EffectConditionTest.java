@@ -1,6 +1,7 @@
 package de.uniol.studycards.gamelogic.domain.effect;
 
 import de.uniol.studycards.gamelogic.GameContext;
+import de.uniol.studycards.gamelogic.RoundPhaseType;
 import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
@@ -35,10 +36,10 @@ class EffectConditionTest {
     @DisplayName("PHASE: true/false je nach aktueller Phase")
     void phaseCondition() {
         GameContext ctx = new GameContext(basePlayer(), 1L);
-        ctx.setCurrentPhase(CardPhaseType.LECTURE);
+        ctx.setRoundPhase(RoundPhaseType.LECTURE_PERIOD);
 
-        assertTrue(new EffectCondition("C1", "PHASE", "LECTURE").isSatisfied(ctx));
-        assertFalse(new EffectCondition("C2", "PHASE", "EXAM").isSatisfied(ctx));
+        assertTrue(new EffectCondition("C1", "PHASE", "LECTURE_PERIOD").isSatisfied(ctx));
+        assertFalse(new EffectCondition("C2", "PHASE", "EXAMINATION_PERIOD").isSatisfied(ctx));
     }
 
     @Test

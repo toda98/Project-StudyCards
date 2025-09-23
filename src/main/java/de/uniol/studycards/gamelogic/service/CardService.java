@@ -1,7 +1,9 @@
 package de.uniol.studycards.gamelogic.service;
 
 import de.uniol.studycards.gamelogic.GameContext;
+import de.uniol.studycards.gamelogic.RoundPhaseType;
 import de.uniol.studycards.gamelogic.common.OperatorType;
+import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.effect.Effect;
 import de.uniol.studycards.gamelogic.domain.effect.EffectChoiceGroup;
@@ -39,7 +41,7 @@ public final class CardService {
             return;
         }
 
-        // Sofort-Effekte (vereinheitlicht)
+        // Sofort-Effekte
         Effect[] immediate = card.getCardEffect();
         if (immediate != null) {
             for (Effect eff : immediate) {
@@ -94,33 +96,13 @@ public final class CardService {
             case ENERGY, STRESS -> eff.applyEffect(ctx.getPlayer());
 
             case LEARN_PROGRESS -> {
-                if (moduleService == null) {
-                    System.out.println("[Info] ModuleService not initialized – skipping LEARN_PROGRESS.");
-                    return;
-                }
+                // Lernfortschritt NICHT sofort verteilen – erst Turn-weit sammeln.
+                OperatorType op = (eff.getOperatorType() != null) ? eff.getOperatorType() : OperatorType.ADDITION;
                 int val = eff.getEffectValue();
-                if (val == 0) return;
-
-                // prüfungsangemeldete & offene Module (Primärziel)
-                List<String> registered = moduleService.listRegisteredModuleIds(playerId);
-                if (registered != null && !registered.isEmpty()) {
-                    int before = val;
-                    int applied = moduleService.distributeLearningPoolRandom(playerId, ctx.getPlayer(), val, registered, ctx.getRng());
-                    System.out.println("[Debug] LEARN_PROGRESS: distributed across exam-registered (open) modules: +"
-                            + before + " --> applied = " + applied + " (Module = " + registered.size() + ")");
-                    return;
+                if (val != 0) {
+                    ctx.applyLearnProgressEffect(op, val);
+                    System.out.println("[Trace] LEARN_PROGRESS accumulate: " + op + " " + val);
                 }
-
-                // Fallback: Fokus-Modul (früher 'aktiv')
-                String moduleId = ctx.getActiveModuleId();
-                if (moduleId != null) {
-                    OperatorType op = (eff.getOperatorType() != null) ? eff.getOperatorType() : OperatorType.ADDITION;
-                    moduleService.applyLearning(playerId, moduleId, ctx.getPlayer(), op, val);
-                    System.out.println("[Debug] LEARN_PROGRESS: Fallback --> Fokus-Modul '" + moduleId + "': " + op + " " + val);
-                    return;
-                }
-
-                System.out.println("[Info] LEARN_PROGRESS ignored: no modules registered for examination and no focus module (+" + val + ").");
             }
 
             default -> {

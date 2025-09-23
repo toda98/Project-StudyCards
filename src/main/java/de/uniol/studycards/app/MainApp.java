@@ -41,7 +41,6 @@ public class MainApp {
 //        ConsoleTestMethods.methodAllPlayerCards(gameService);                       // Liste aller SpielerKarten
 //        ConsoleTestMethods.methodAllBossCards(gameService);                         // Liste aller Bosskarten
 //        ConsoleTestMethods.methodDebugChoiceGroups(gameService);                    // Zeigt ChoiceGroups einer Testkarte
-//        ConsoleTestMethods.methodTestChoiceGroup(gameService);                      // Simuliert zufällige Choices
 //        ConsoleTestMethods.methodDebugDeckPool(gameService);                        // Poolgröße vs. Decksize
 //        ConsoleTestMethods.methodBuildDeckWithParams(gameService);                  // Deck mit Parametern bauen
 //        ConsoleTestMethods.methodBuildDeck(gameService);                           // (zweite, einfache Deck-Demo)
@@ -49,6 +48,7 @@ public class MainApp {
 
         // Studiengang wählen (setzt SELECTED_FIELD_ID --> nötig für viele Folge-Demos)
 //        ConsoleTestMethods.methodChooseFieldOfStudy(gameService, PID);
+//        ConsoleTestMethods.methodTestChoiceGroup(gameService);                      // Simuliert zufällige Choices
 
         // Curriculum-Überblick (benötigt Feldwahl)
 //        ConsoleTestMethods.methodShowCurriculumOverview(gameService);               // fasst die beiden nächsten zusammen
@@ -73,11 +73,41 @@ public class MainApp {
 
 
 //        ConsoleTestMethods.methodPreviewSequentialOrder();
+
+        // Verteilung des Lernfortschritts Demo (Als Block ausführen)
+//        ConsoleTestMethods.methodChooseFieldOfStudy(gameService, PID);
 //        ConsoleTestMethods.methodDistributeLearningOverRegistered(gameService, PID);
 //        ConsoleTestMethods.methodBossImmediateEffectsDemo(gameService, PID);
 //        ConsoleTestMethods.methodActiveModuleFallback(gameService, PID);
 
-        ConsoleTestMethods.methodPlayRandomPlayerCardDemo(gameService);
-        ConsoleTestMethods.methodPlayRandomBossCardDemo(gameService);
+//        ConsoleTestMethods.methodPlayRandomPlayerCardDemo(gameService);
+//        ConsoleTestMethods.methodPlayRandomBossCardDemo(gameService);
+
+
+        // Semester Demo (Als Block ausführen)
+//        ConsoleTestMethods.methodChooseFieldOfStudy(gameService, PID);
+//        ConsoleTestMethods.methodRateCharacteristics(gameService, PID);             // Optional
+//        ConsoleTestMethods.methodApplyTraitStarsToPlayer(gameService, PID);         // Optional
+//        ConsoleTestMethods.methodSemesterFullCycleDemo(gameService);
+
+
+        // Reset & Miniboss-Startbonus Demo (Als Block ausführen)
+//        ConsoleTestMethods.methodChooseFieldOfStudy(gameService, PID);
+//        ConsoleTestMethods.methodLectureResetAndMinibossBonusDemo(gameService);
+
+
+        // Phasenabbruch wegen Stresslimit Demo (Als Block ausführen)
+//        ConsoleTestMethods.methodChooseFieldOfStudy(gameService, PID);
+//        ConsoleTestMethods.methodStressAbortDemo(gameService);
+
+
+        // Phasenabbruch, wenn alle registrierten Module fertig sind (Als Block ausführen)
+//        ConsoleTestMethods.methodChooseFieldOfStudy(gameService, PID);
+//        ConsoleTestMethods.methodAllModulesDoneAbortDemo(gameService);
+
+
+        // VL-Lernfortschritt im Zwischenspeicher sichtbar verteilen (Als Block ausführen)
+//        ConsoleTestMethods.methodChooseFieldOfStudy(gameService, PID);
+//        ConsoleTestMethods.methodLecturePoolDistributionDemo(gameService);
     }
 }

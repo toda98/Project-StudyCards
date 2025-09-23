@@ -465,6 +465,29 @@ public class ModuleService {
         return ids;
     }
 
+    public List<String> listEnrolledModuleIds(String playerId) {
+        Map<String, PlayerModule> map = pmByPlayer.get(playerId);
+        if (map == null || map.isEmpty()) return List.of();
+
+        List<String> ids = new ArrayList<>();
+        for (Map.Entry<String, PlayerModule> e : map.entrySet()) {
+            PlayerModule pm = e.getValue();
+            if (pm != null && pm.getState() != ModuleState.PASSED) {
+                ids.add(e.getKey());
+            }
+        }
+        return ids;
+    }
+
+    public boolean areAllRegisteredModulesComplete(String playerId, Player player) {
+        List<String> regs = listRegisteredModuleIds(playerId);
+        if (regs == null || regs.isEmpty()) return false; // keine Registrierung --> nicht "alle fertig"
+        for (String mid : regs) {
+            if (!isComplete(playerId, mid, player)) return false;
+        }
+        return true;
+    }
+
     public Map<String,Integer> getSkillRewardsForModule(String moduleId) {
         Map<String,Integer> m = skillRewardsByModule.getOrDefault(moduleId, Map.of());
         return Map.copyOf(m);
@@ -520,7 +543,7 @@ public class ModuleService {
     }
 
 
-    /* ---------- For ConsoleTestMethods ---------- */
+    // ---------- For ConsoleTestMethods ----------
     public Map<String,Integer> distributeLearningPoolRandomWithBreakdown(String playerId,
                                                                          Player player,
                                                                          int pool,

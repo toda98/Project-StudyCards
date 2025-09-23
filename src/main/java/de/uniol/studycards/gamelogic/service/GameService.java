@@ -3,6 +3,7 @@ package de.uniol.studycards.gamelogic.service;
 import de.uniol.studycards.datastorage.DataRepository;
 import de.uniol.studycards.datastorage.storage.CurriculumStorage;
 import de.uniol.studycards.gamelogic.GameContext;
+import de.uniol.studycards.gamelogic.RoundPhaseType;
 import de.uniol.studycards.gamelogic.cache.CardCache;
 import de.uniol.studycards.gamelogic.common.Clamp;
 import de.uniol.studycards.gamelogic.common.GameParameters;
@@ -25,6 +26,9 @@ import de.uniol.studycards.gamelogic.domain.skill.SkillType;
 
 import java.sql.SQLException;
 import java.util.*;
+
+import static de.uniol.studycards.gamelogic.RoundPhaseType.LECTURE_FREE_PERIOD;
+import static de.uniol.studycards.gamelogic.RoundPhaseType.REPEAT_EXAMINATION;
 
 
 /**
@@ -153,6 +157,49 @@ public class GameService {
 
     public Deck<BossCard> buildBossCardDeckForPhase(CardPhaseType phase, long seed) {
         List<BossCard> pool = getBossCardsForPhase(phase);
+        return new DeckBuilder<>(pool, seed)
+                .apply(getGameParameters())
+                .limit(Math.max(1, getGameParameters().getBossMaxActiveCards() * 10))
+                .allowDuplicates(true)
+                .buildShuffled();
+    }
+
+    public Deck<PlayerCard> buildPlayerCardDeckForRound(RoundPhaseType round, long seed) {
+        EnumSet<CardPhaseType> phases = switch (round) {
+            case LECTURE_PERIOD, LECTURE_FREE_PERIOD -> EnumSet.of(CardPhaseType.LECTURE, CardPhaseType.BOTH);
+            case EXAMINATION_PERIOD, REPEAT_EXAMINATION -> EnumSet.of(CardPhaseType.EXAM, CardPhaseType.BOTH);
+        };
+
+        List<PlayerCard> pool = getAllPlayerCards().stream()
+                .filter(c -> {
+                    CardPhaseType[] cps = c.getCardPhaseType();
+                    if (cps == null) return false;
+                    for (CardPhaseType cp : cps) if (phases.contains(cp)) return true;
+                    return false;
+                })
+                .toList();
+
+        return new DeckBuilder<>(pool, seed)
+                .apply(getGameParameters())
+                .allowDuplicates(true)
+                .buildShuffled();
+    }
+
+    public Deck<BossCard> buildBossCardDeckForRound(RoundPhaseType round, long seed) {
+        EnumSet<CardPhaseType> phases = switch (round) {
+            case LECTURE_PERIOD, LECTURE_FREE_PERIOD -> EnumSet.of(CardPhaseType.LECTURE, CardPhaseType.BOTH);
+            case EXAMINATION_PERIOD, REPEAT_EXAMINATION -> EnumSet.of(CardPhaseType.EXAM, CardPhaseType.BOTH);
+        };
+
+        List<BossCard> pool = getAllBossCards().stream()
+                .filter(c -> {
+                    CardPhaseType[] cps = c.getCardPhaseType();
+                    if (cps == null) return false;
+                    for (CardPhaseType cp : cps) if (phases.contains(cp)) return true;
+                    return false;
+                })
+                .toList();
+
         return new DeckBuilder<>(pool, seed)
                 .apply(getGameParameters())
                 .limit(Math.max(1, getGameParameters().getBossMaxActiveCards() * 10))
@@ -549,6 +596,30 @@ public class GameService {
         return moduleService.listRegisteredModuleIds(playerId);
     }
 
+    public List<String> listEnrolledModuleIds(String playerId) {
+        requireModuleServiceReady();
+        return moduleService.listEnrolledModuleIds(playerId);
+    }
+
+    public boolean areAllRegisteredModulesComplete(String playerId, Player player) {
+        requireModuleServiceReady();
+        return moduleService.areAllRegisteredModulesComplete(playerId, player);
+    }
+
+    public boolean areAllSemesterModulesPrepared(String playerId, Player player, List<String> moduleIds, GameContext ctx) {
+        if (moduleIds == null || moduleIds.isEmpty()) return false;
+        Map<String,Integer> vl = (ctx != null) ? ctx.getLectureProgressSnapshot() : Map.of();
+
+        for (String mid : moduleIds) {
+            int need = moduleGetMinibossRequiredLearning(playerId, mid, player); // 0.75 etc. aus Params
+            int have = vl.getOrDefault(mid, 0);
+            if (have < need) return false;
+        }
+        return true;
+    }
+
+
+
     /* ---------- Console Information [Handshake and Logs] ---------- */
     public void logPlayerHandshake(String playerId, String name) {
         System.out.println("[INFO] Handshake --> OK (GUI --> GameService) | Playername = " + name + ", Player-UUID = " + playerId );
@@ -598,7 +669,54 @@ public class GameService {
     }
 
 
-    /* ---------- For ConsoleTestMethods ---------- */
+
+    // ---------- For ConsoleTestMethods ----------
     public ModuleService getModuleService() { return moduleService; }
+
+    public void enrollModulesForSemester(String playerId, List<String> moduleIds, Player player) {
+        if (moduleIds == null || moduleIds.isEmpty()) return;
+        requireModuleServiceReady();
+        for (String mid : moduleIds) {
+            try {
+                moduleService.enroll(playerId, mid, player);
+            } catch (Exception ex) {
+                System.out.println("[Warn] enroll(" + mid + ") skipped: " + ex.getMessage());
+            }
+        }
+    }
+
+    public Map<String,Integer> distributeLectureBufferCappedWithBreakdown(
+            GameContext ctx, int pool, List<String> moduleIds, Random rng) {
+
+        Map<String,Integer> bd = new LinkedHashMap<>();
+        if (ctx == null || pool <= 0 || moduleIds == null || moduleIds.isEmpty()) return bd;
+
+        final String pid = getCurrentPlayerId();
+        final Random r = (rng != null ? rng : new Random());
+
+        // capped & overflow distribution gegen Miniboss-Threshold in den VL-Puffer (GameContext)
+        List<String> candidates = new ArrayList<>(moduleIds);
+        while (pool > 0 && !candidates.isEmpty()) {
+            int idx = r.nextInt(candidates.size());
+            String mid = candidates.get(idx);
+
+            int buffered = ctx.getLectureProgressSnapshot().getOrDefault(mid, 0);
+            int required = moduleGetMinibossRequiredLearning(pid, mid, ctx.getPlayer());
+            int remaining = Math.max(0, required - buffered);
+            if (remaining <= 0) { candidates.remove(idx); continue; }
+
+            // Hinweis: maxRandomChunk aktuell 4 (kann später in GameParameters wandern)
+            int chunk = 1 + r.nextInt(Math.min(4, Math.max(1, pool)));
+            int applied = Math.min(chunk, remaining);
+
+            if (applied > 0) {
+                ctx.addLectureProgress(mid, applied);
+                bd.merge(mid, applied, Integer::sum);
+                pool -= applied;
+            }
+            if (applied >= remaining) { candidates.remove(idx); }
+        }
+        return bd;
+    }
 
 }

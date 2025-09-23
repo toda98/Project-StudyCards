@@ -32,7 +32,7 @@ public class EffectCondition {
     public boolean isSatisfied(GameContext context) {
         switch (conditionType) {
             case "PHASE" -> {
-                return context.getCurrentPhase().name().equals(conditionParam);
+                return context.getRoundPhase().name().equals(conditionParam);
             }
             case "SKILL_REQ" -> {
                 return context.getPlayer().hasSkill(conditionParam);
