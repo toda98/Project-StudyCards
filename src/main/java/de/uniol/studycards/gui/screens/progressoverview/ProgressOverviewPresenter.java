@@ -154,7 +154,11 @@ public class ProgressOverviewPresenter {
     }
 
     public void onStartSemester() {
-        view.showInfo("Semesterstart: Platzhalter – Verknüpfung mit Kartenspiel folgt.");
+        try {
+            sceneManager.navigateTo(SceneId.CARD_GAME, "Kartenspiel");
+        } catch (Exception e) {
+            view.showError("Konnte nicht zum Kartenspiel wechseln: " + e.getMessage());
+        }
     }
 
     public record TotalLine(int earned, int required) {}

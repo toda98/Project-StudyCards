@@ -9,8 +9,9 @@ public interface IFieldOfStudyView {
     String getSelectedId();
     void clearSelection();
 
+
+    // ---------- Standard ----------
+    void setPresenter(FieldOfStudyPresenter presenter);
     void showInfo(String message);
     void showError(String message);
-
-    void setPresenter(FieldOfStudyPresenter presenter);
 }
