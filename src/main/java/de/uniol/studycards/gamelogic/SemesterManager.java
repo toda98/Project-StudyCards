@@ -1,22 +1,19 @@
 package de.uniol.studycards.gamelogic;
 
 import de.uniol.studycards.gamelogic.common.OperatorType;
-import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import de.uniol.studycards.gamelogic.service.GameService;
 import de.uniol.studycards.gamelogic.service.ModuleService;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
 
 /**
  * Orchestriert einen kompletten Semesterzyklus:
  * VL-Block 1 -> Reset VL-Progress -> VL-Block 2 -> Prüfungswahl -> Prüfungsphase
  * -> (optional) Wiederholungsfluss (VL-frei + Retake-Exam) -> Semester++.
- *
+ * <p>
  * UI-Interaktion (Kartenauswahl/-reihenfolge) bleibt Aufgabe der View/Presenter.
  * Diese Klasse kümmert sich um Phasenwechsel, VL-Zwischenspeicher, Miniboss-Boni
  * und Abschlussauswertungen.
@@ -37,7 +34,7 @@ public final class SemesterManager {
     public void startNewSemester(GameContext ctx, long seed) {
         if (ctx.getSemester() <= 0) ctx.setSemester(1);
         ctx.setSemesterSeed(seed);
-        System.out.println("[Semester] Start Semester " + ctx.getSemester() + " | seed=" + seed);
+        System.out.println("[Semester] Start Semester " + ctx.getSemester() + " | seed = " + seed);
     }
 
     /** Startet einen Vorlesungsblock (VLZ). */
@@ -49,7 +46,8 @@ public final class SemesterManager {
         }
 
         ctx.enableLectureProgressMode(true);
-        turnManager.startRound(ctx, RoundPhaseType.LECTURE_PERIOD, seed);
+        ctx.setRoundPhase(RoundPhaseType.LECTURE_PERIOD);
+        turnManager.startRound(ctx, seed);
     }
 
     /** Beendet einen Vorlesungsblock. VL-Mode bleibt bis zum Reset aktiv. */
@@ -85,30 +83,14 @@ public final class SemesterManager {
      * wenn die VL-Miniboss-Schwelle erreicht wurde.
      * Danach wird der VL-Modus deaktiviert.
      */
-    public void beginExamPhaseWithMinibossBonuses(GameContext ctx, long seed) {
+    public void beginExamPhase(GameContext ctx, long seed) {
         ctx.enableLectureProgressMode(false);
-
-        List<String> enrolled = gameService.listEnrolledModuleIds(gameService.getCurrentPlayerId());
-        if (enrolled != null && !enrolled.isEmpty()) {
-            Player player = ctx.getPlayer();
-            String pid = gameService.getCurrentPlayerId();
-
-            // NEU: Vergabe basierend auf den gesetzten VL-Miniboss-Merkern
-            for (String mid : enrolled) {
-                if (ctx.isLectureMinibossCleared(mid)) {
-                    int granted = gameService.moduleGrantMinibossExamStartBonus(pid, mid, player);
-                    if (granted > 0) {
-                        System.out.println("[Semester] Miniboss bonus granted for " + mid + ": +" + granted + " exam start points.");
-                    }
-                }
-            }
-        }
-
+        applyExamStartBonusesFromLecture(ctx);
         ctx.clearLectureMinibossCleared();
 
-        turnManager.startRound(ctx, RoundPhaseType.EXAMINATION_PERIOD, seed);
+        ctx.setRoundPhase(RoundPhaseType.EXAMINATION_PERIOD);
+        turnManager.startRound(ctx, seed);
     }
-
 
     /**
      * Nimmt eine Liste der zu prüfenden Module entgegen und registriert sie.
@@ -161,13 +143,12 @@ public final class SemesterManager {
                     player.applyToCurrentResource(ResourceType.ENERGY, op, Math.abs(res.deltaEnergy()));
                 }
 
-                System.out.println("[Semester] Exam evaluated for " + mid + " -> passed=" + res.passed());
+                System.out.println("[Semester] Exam evaluated for " + mid + " -> passed = " + res.passed());
             } catch (Exception ex) {
                 System.out.println("[Warn] Exam evaluation failed for " + mid + ": " + ex.getMessage());
             }
         }
     }
-
 
     /** Platzhalter für Wiederholungsfluss (VL-frei + Retake-Exam). */
     public void handleRetakeFlow(GameContext ctx, long seedLectureFree, long seedRetakeExam) {
@@ -183,4 +164,23 @@ public final class SemesterManager {
         ctx.setSemester(next);
         System.out.println("[Semester] Advanced to semester " + next);
     }
+
+
+    // ---------- Private Helpers ----------
+    private void applyExamStartBonusesFromLecture(GameContext ctx) {
+        List<String> enrolled = gameService.listEnrolledModuleIds(gameService.getCurrentPlayerId());
+        if (enrolled == null || enrolled.isEmpty()) return;
+
+        final Player player = ctx.getPlayer();
+        final String pid    = gameService.getCurrentPlayerId();
+
+        for (String mid : enrolled) {
+            if (!ctx.isLectureMinibossCleared(mid)) continue;
+            int granted = gameService.moduleGrantMinibossExamStartBonus(pid, mid, player);
+            if (granted > 0) {
+                System.out.println("[Semester] Miniboss bonus granted for " + mid + ": +" + granted + " exam start points.");
+            }
+        }
+    }
+
 }

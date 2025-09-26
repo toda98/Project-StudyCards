@@ -69,6 +69,8 @@ public class MainApp {
 
         // Für Turn und Round
 //        ConsoleTestMethods.methodRunTurnDemo(gameService, PID);                       // Demo für Züge und Runden
+
+//        ConsoleTestMethods.methodChooseFieldOfStudy(gameService, PID);
 //        ConsoleTestMethods.methodSelectAndPlayCards(gameService, PID);
 
 
@@ -85,10 +87,10 @@ public class MainApp {
 
 
         // Semester Demo (Als Block ausführen)
-//        ConsoleTestMethods.methodChooseFieldOfStudy(gameService, PID);
+        ConsoleTestMethods.methodChooseFieldOfStudy(gameService, PID);
 //        ConsoleTestMethods.methodRateCharacteristics(gameService, PID);             // Optional
 //        ConsoleTestMethods.methodApplyTraitStarsToPlayer(gameService, PID);         // Optional
-//        ConsoleTestMethods.methodSemesterFullCycleDemo(gameService);
+        ConsoleTestMethods.methodSemesterFullCycleDemo(gameService);
 
 
         // Reset & Miniboss-Startbonus Demo (Als Block ausführen)

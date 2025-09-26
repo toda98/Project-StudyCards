@@ -110,13 +110,13 @@ public class ConsoleTestMethods {
 
             System.out.println(
                     pc.getCardId() + " | " + pc.getCardName()
-                            + " | phase=" + Arrays.toString(pc.getCardPhaseType())
-                            + " | energy=" + pc.getEnergyConsumption()
-                            + " | effects=" + (pc.getCardEffect() == null ? 0 : pc.getCardEffect().length)
-                            + " | choiceGroups=" + choiceGroupCount
-                            + " | choiceOptions=" + choiceOptionCount
-                            + " | delayedEffects=" + delayedCount
-                            + " | eventTriggers=" + triggerCount
+                            + " | phase = " + Arrays.toString(pc.getCardPhaseType())
+                            + " | energy = " + pc.getEnergyConsumption()
+                            + " | effects = " + (pc.getCardEffect() == null ? 0 : pc.getCardEffect().length)
+                            + " | choiceGroups = " + choiceGroupCount
+                            + " | choiceOptions = " + choiceOptionCount
+                            + " | delayedEffects = " + delayedCount
+                            + " | eventTriggers = " + triggerCount
             );
         }
         System.out.println("\n========================================================================================================\n");
@@ -141,12 +141,12 @@ public class ConsoleTestMethods {
 
             System.out.println(
                     bc.getCardId() + " | " + bc.getCardName()
-                            + " | phase=" + Arrays.toString(bc.getCardPhaseType())
-                            + " | effects=" + (bc.getCardEffect() == null ? 0 : bc.getCardEffect().length)
-                            + " | choiceGroups=" + choiceGroupCount
-                            + " | choiceOptions=" + choiceOptionCount
-                            + " | delayedEffects=" + delayedCount
-                            + " | eventTriggers=" + triggerCount
+                            + " | phase = " + Arrays.toString(bc.getCardPhaseType())
+                            + " | effects = " + (bc.getCardEffect() == null ? 0 : bc.getCardEffect().length)
+                            + " | choiceGroups = " + choiceGroupCount
+                            + " | choiceOptions = " + choiceOptionCount
+                            + " | delayedEffects = " + delayedCount
+                            + " | eventTriggers = " + triggerCount
             );
         }
         System.out.println("\n========================================================================================================\n");
@@ -232,11 +232,11 @@ public class ConsoleTestMethods {
         System.out.println("ChoiceGroups für: " + card.getCardName());
 
         for (EffectChoiceGroup group : card.getChoiceGroups()) {
-            System.out.println("  Gruppe: " + group.getGroupId() + " (pickMode=" + group.getPickMode() + ")");
+            System.out.println("  Gruppe: " + group.getGroupId() + " (pickMode = " + group.getPickMode() + ")");
             for (EffectChoiceOption opt : group.getOptions()) {
                 System.out.println("    Option: " + opt.getOptionId() +
-                        " | probability=" + opt.getProbability() +
-                        " | effect=" + opt.getEffect().getAffectedResourceType() +
+                        " | probability = " + opt.getProbability() +
+                        " | effect = " + opt.getEffect().getAffectedResourceType() +
                         " " + opt.getEffect().getOperatorType() +
                         " " + opt.getEffect().getEffectValue());
             }
@@ -664,7 +664,7 @@ public class ConsoleTestMethods {
 
             System.out.println("\n=== Ergebnis ===");
             System.out.println("Bestanden? " + (res.passed() ? "JA" : "NEIN")
-                    + " | ΔStress=" + res.deltaStress() + " | ΔEnergy=" + res.deltaEnergy());
+                    + " | ΔStress = " + res.deltaStress() + " | ΔEnergy = " + res.deltaEnergy());
 
             printSkillDelta(player, before);
 
@@ -786,7 +786,7 @@ public class ConsoleTestMethods {
             }
 
             // Runde starten (Decks: LECTURE/BOTH bzw. EXAM/BOTH je nach RoundPhaseType)
-            tm.startRound(ctx, round, 1337L);
+            tm.startRound(ctx, 1337L);
 
             // Züge ausführen
             while (true) {
@@ -1148,7 +1148,7 @@ public class ConsoleTestMethods {
         int[] pr1 = progressOrZero(gameService, playerId, "inf030", player);
 
         System.out.printf("Player Δ: ENERGY %+d, STRESS %+d%n", (e1 - e0), (s1 - s0));
-        System.out.printf("Modul inf030: %d → %d / %d%n", pr0[0], pr1[0], pr1[1]);
+        System.out.printf("Modul inf030: %d --> %d / %d%n", pr0[0], pr1[0], pr1[1]);
         System.out.println("\n========================================================================================================\n");
     }
 
@@ -1193,7 +1193,7 @@ public class ConsoleTestMethods {
         int[] pr1 = progressOrZero(gameService, playerId, "inf030", player);
 
         System.out.printf("Player Δ: ENERGY %+d, STRESS %+d%n", (e1 - e0), (s1 - s0));
-        System.out.printf("Modul inf030: %d → %d / %d%n", pr0[0], pr1[0], pr1[1]);
+        System.out.printf("Modul inf030: %d --> %d / %d%n", pr0[0], pr1[0], pr1[1]);
         System.out.println("\n========================================================================================================\n");
     }
 
@@ -1275,7 +1275,7 @@ public class ConsoleTestMethods {
 
         // ----------------- Prüfungsphase (mit Miniboss-Startbonus) -----------------
         System.out.println("\n=== Prüfungsphase (mit Miniboss-Startbonus, falls erfüllt) ===");
-        sm.beginExamPhaseWithMinibossBonuses(ctx, seedExam);
+        sm.beginExamPhase(ctx, seedExam);
 
         List<String> regs = gameService.listRegisteredModuleIds(playerId);
         printExamProgressSnapshot(gameService, playerId, player, regs);
@@ -1334,7 +1334,7 @@ public class ConsoleTestMethods {
         }
 
         // Start Prüfungsphase mit Boni
-        sm.beginExamPhaseWithMinibossBonuses(ctx, 303L);
+        sm.beginExamPhase(ctx, 303L);
         tm.endPhase(ctx);
         System.out.println("Prüfungsphase initialisiert (Boni wurden – falls Bedingungen erfüllt – vergeben).");
     }
@@ -1349,7 +1349,7 @@ public class ConsoleTestMethods {
 
         GameContext ctx = new GameContext(p, 8888L);
         TurnManager tm = new TurnManager(gameService);
-        tm.startRound(ctx, RoundPhaseType.EXAMINATION_PERIOD, 8888L);
+        tm.startRound(ctx, 8888L);
 
         System.out.printf("Start: STRESS=%d/%d%n",
                 p.get(ResourceType.STRESS).getCurrent(), p.get(ResourceType.STRESS).getMax());
@@ -1403,7 +1403,7 @@ public class ConsoleTestMethods {
         // Prüfungsphase starten
         GameContext ctx = new GameContext(player, 4242L);
         TurnManager tm = new TurnManager(gameService);
-        tm.startRound(ctx, RoundPhaseType.EXAMINATION_PERIOD, 4242L);
+        tm.startRound(ctx, 4242L);
 
         // Ein paar Turns laufen lassen; sollte sofort/rasch enden
         while (true) {
@@ -1428,7 +1428,7 @@ public class ConsoleTestMethods {
 
         // VL-Block starten und Lecture-Mode explizit aktivieren
         ctx.enableLectureProgressMode(true);
-        tm.startRound(ctx, RoundPhaseType.LECTURE_PERIOD, 5151L);
+        tm.startRound(ctx, 5151L);
 
         // eingeschriebene/offene Module bestimmen (hier: vorhandene PlayerModule außer PASSED)
         List<String> enrolled = gameService.listEnrolledModuleIds(pid);

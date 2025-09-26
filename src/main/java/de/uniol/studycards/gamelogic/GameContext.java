@@ -16,7 +16,7 @@ public class GameContext {
     private final Player player;
     private final Random rng;
 
-    private RoundPhaseType currentRoundPhase = RoundPhaseType.LECTURE_PERIOD;
+    private RoundPhaseType currentRoundPhase;
 
     private String activeModuleId;
 
@@ -24,15 +24,14 @@ public class GameContext {
     private int semester = 1;
     private long semesterSeed = 0L;
 
-    // Vorlesungszeit: separater Zwischenspeicher je Modul (optional)
+    // Vorlesungszeit: separater Zwischenspeicher je Modul
     private final Map<String,Integer> lectureProgress = new LinkedHashMap<>();
     private boolean lectureProgressMode = false; // true innerhalb VL-Blöcke, false sonst
     private List<String> semesterModuleIds = List.of();
     private boolean allSemesterModulesPreparedThisSemester = false;
     private final Set<String> lectureMinibossCleared = new LinkedHashSet<>();
 
-    private int accBase = 0;
-    private double accMul  = 1.0;
+    private int accumulatedLearnProgress = 0;
 
     public GameContext(Player player, long seed) {
         this.player = player;
@@ -40,7 +39,7 @@ public class GameContext {
         this.semesterSeed = seed;
     }
 
-    /** Welche Card-Phasen gelten in dieser Spielrunde? (Mapping Round → CardPhaseType) */
+    /** Welche Card-Phasen gelten in dieser Spielrunde? (Mapping Round --> CardPhaseType) */
     public EnumSet<CardPhaseType> getActiveCardPhasesForRound() {
         return switch (currentRoundPhase) {
             case LECTURE_PERIOD, LECTURE_FREE_PERIOD -> EnumSet.of(CardPhaseType.LECTURE, CardPhaseType.BOTH);
@@ -61,18 +60,20 @@ public class GameContext {
     public void applyLearnProgressEffect(OperatorType op, int value) {
         if (op == null) return;
         switch (op) {
-            case ADDITION       -> accBase += value;
-            case SUBTRACTION    -> accBase -= value;
-            case MULTIPLICATION -> accMul  *= value; // z.B. *2, *3
-            case DIVISION       -> accMul  /= value; // z.B. /2
-            default -> {}
+            case ADDITION       -> accumulatedLearnProgress += value;
+            case SUBTRACTION    -> accumulatedLearnProgress -= value;
+            case MULTIPLICATION -> accumulatedLearnProgress *= value;
+            case DIVISION -> {
+                if (value == 0) throw new IllegalArgumentException("Division by zero in learn-progress effect");
+                accumulatedLearnProgress /= value;
+            }
+            default -> { /* no-op */ }
         }
     }
 
     public int drainPendingLearnProgress() {
-        int total = (int) Math.round(accBase * accMul);
-        accBase = 0;
-        accMul  = 1.0;
+        int total = accumulatedLearnProgress;
+        accumulatedLearnProgress = 0;
         return total;
     }
 
@@ -93,14 +94,16 @@ public class GameContext {
             lectureProgress.put(mid, after);
             pool         -= chunk;
             removedTotal += chunk;
+
+            if (after <= 0) {
+                candidates.remove(mid);
+            }
         }
         return removedTotal;
     }
 
 
-
-
-    // --- Platzhalter / Event-API ---
+    // ---------- Platzhalter für besondere Effekte ---------- // TODO
     public boolean hasDefeatedAllMiniBosses() { return false; }
     public boolean hasSkill(String skillId) { return false; }
     public boolean hasStatus(String statusId) { return false; }
@@ -111,7 +114,8 @@ public class GameContext {
         System.out.println("Triggered event: " + trig); // TODO
     }
 
-    // Getter & Setter
+
+    // ---------- Getter & Setter ----------
     public Player getPlayer() { return player; }
     public Random getRng() { return rng; }
 
@@ -152,6 +156,7 @@ public class GameContext {
         lectureMinibossCleared.clear();
     }
 
-    // ---------- For GUI and Debug ----------
+
+    // ---------- For ConsoleTestMethods ----------
     public boolean isLectureProgressMode() { return lectureProgressMode; }
 }

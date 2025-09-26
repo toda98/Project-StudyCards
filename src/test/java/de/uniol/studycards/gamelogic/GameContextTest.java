@@ -86,7 +86,7 @@ class GameContextTest {
 
         // vergleiche die ersten paar Werte
         for (int i = 0; i < 5; i++) {
-            assertEquals(ra.nextInt(), rb.nextInt(), "RNG sequence mismatch at i=" + i);
+            assertEquals(ra.nextInt(), rb.nextInt(), "RNG sequence mismatch at i = " + i);
         }
     }
 

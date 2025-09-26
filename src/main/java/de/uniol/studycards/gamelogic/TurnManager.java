@@ -5,7 +5,6 @@ import de.uniol.studycards.gamelogic.common.OperatorType;
 import de.uniol.studycards.gamelogic.domain.card.BossCard;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.card.deck.Deck;
-import de.uniol.studycards.gamelogic.domain.effect.Effect;
 import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import de.uniol.studycards.gamelogic.service.GameService;
@@ -16,7 +15,7 @@ import java.util.*;
 /**
  * Steuert die Züge innerhalb einer Phase.
  * Reine Logik + Getter für Hand-/Played-/Unplayed-Karten; keine UI-Abhängigkeiten.
- *
+ * <p>
  * Änderungen (2025-09-21):
  * - VL-Verteilung: "capped & overflow" (keine Lernpunkte gehen verloren; Überlauf wird weiterverteilt)
  * - Einheitlicher Frühabbruch in onTurnEnd(..) (Minibosse/Prüfungen erfüllt)
@@ -41,17 +40,19 @@ public final class TurnManager {
     }
 
     // Startet eine Phase, setzt Zähler zurück und baut das Spieler- & Boss-Deck für diese Phase
-    public void startRound(GameContext ctx, RoundPhaseType round, long seed) {
-        ctx.setRoundPhase(round);
+    public void startRound(GameContext ctx, long seed) {
+        if (ctx.getRoundPhase() == null) {
+            throw new IllegalStateException("RoundPhaseType must be set on GameContext before startRound().");
+        }
         turnCounter = 0;
 
         // Decks direkt per Round bauen
-        this.playerDeck = gameService.buildPlayerCardDeckForRound(round, seed);
-        this.bossDeck   = gameService.buildBossCardDeckForRound(round, seed + 1L);
+        this.playerDeck = gameService.buildPlayerCardDeckForRound(ctx, seed);
+        this.bossDeck = gameService.buildBossCardDeckForRound(ctx, seed + 1L);
 
         int rounds = 1;
         int maxTurns = rounds * params.getPhaseTurnsPerRound();
-        System.out.println("[TurnManager] RoundPhase = " + round
+        System.out.println("[TurnManager] RoundPhase = " + ctx.getRoundPhase()
                 + " | rounds = " + rounds
                 + " | turnsPerRound = " + params.getPhaseTurnsPerRound()
                 + " | maxTurns = " + maxTurns);
@@ -60,12 +61,7 @@ public final class TurnManager {
     /** Startet Spielerzug: Energie-Refill, Hand auffüllen (inkl. 'kept'). */
     public void beginTurn(GameContext ctx) {
         turnCounter++;
-
-        int refill = params.getPlayerEnergyPerTurn();
-        if (refill > 0) {
-            ResourcePlayer e = ctx.getPlayer().get(ResourceType.ENERGY);
-            e.setCurrent(Math.min(e.getMax(), e.getCurrent() + refill));
-        }
+        refillEnergy(ctx);
 
         List<PlayerCard> hand = new ArrayList<>(carryOverKept);
         carryOverKept = List.of(); // consumed
@@ -86,7 +82,7 @@ public final class TurnManager {
         int energyAvail = ctx.getPlayer().get(ResourceType.ENERGY).getCurrent();
         int totalCost = sumEnergyCost(currentHand, indexOrder);
         if (totalCost > energyAvail) {
-            throw new IllegalStateException("Auswahl zu teuer: benötigte Energie=" + totalCost + " > verfügbar=" + energyAvail);
+            throw new IllegalStateException("Auswahl zu teuer: benötigte Energie = " + totalCost + " > verfügbar = " + energyAvail);
         }
 
         List<PlayerCard> played = new ArrayList<>(indexOrder.size());
@@ -118,7 +114,7 @@ public final class TurnManager {
         if (keepIndicesFromUnplayed == null) keepIndicesFromUnplayed = List.of();
         validateSelectionOrThrow(keepIndicesFromUnplayed, lastUnplayed.size());
 
-        // End-of-turn: Akkumulator → Verteilung
+        // End-of-turn: Akkumulator --> Verteilung
         onPlayerActionEnd(ctx);
 
         // Frühabbruch hier schon prüfen (zusätzlich erfolgt es in onTurnEnd(..))
@@ -162,165 +158,6 @@ public final class TurnManager {
         return new TurnResult(phaseEnded);
     }
 
-    private void onTurnStart(GameContext ctx) {
-        turnCounter++;
-        int refill = params.getPlayerEnergyPerTurn();
-        if (refill > 0) {
-            ResourcePlayer energy = ctx.getPlayer().get(ResourceType.ENERGY);
-            int newVal = Math.min(energy.getMax(), energy.getCurrent() + refill);
-            energy.setCurrent(newVal);
-        }
-    }
-
-    /**
-     * Verarbeitet den während des Spielerzugs akkumulierten LEARN_PROGRESS:
-     * - In VL-Phasen: capped am Miniboss-Threshold je Modul, Überlauf wird weiterverteilt (keine Verluste).
-     * - In Prüfungsphasen: direkte Verteilung via ModuleService (applyCappedAddition/distributeLearningPoolRandom).
-     */
-    private void onPlayerActionEnd(GameContext ctx) {
-        int pool = ctx.drainPendingLearnProgress();
-        if (pool == 0) return;
-
-        String pid = gameService.getCurrentPlayerId();
-        ModuleService ms = gameService.getModuleService();
-        if (ms == null) return;
-
-        boolean lectureLike = (ctx.getRoundPhase() == RoundPhaseType.LECTURE_PERIOD
-                || ctx.getRoundPhase() == RoundPhaseType.LECTURE_FREE_PERIOD);
-        String tag = lectureLike ? "LECTURE" : "EXAM";
-
-        if (lectureLike) {
-            // -------- Vorlesungszeit: in VL-Puffer (GameContext) verteilen, capped am Miniboss-Threshold --------
-            List<String> semesterMods = ctx.getSemesterModuleIds();
-            String focus = ctx.getActiveModuleId();
-
-            if ((semesterMods == null || semesterMods.isEmpty()) && focus == null) {
-                System.out.println("[Info] " + tag + " LEARN_PROGRESS ignored (no targets/focus). " + pool);
-                return;
-            }
-            if (pool < 0) {
-                // Later for Subtraction Cards
-                System.out.println("[Debug] " + tag + " LEARN_PROGRESS: negative pool in lecture mode is ignored: " + pool);
-                return;
-            }
-
-            Map<String,Integer> bd;
-            if (semesterMods != null && !semesterMods.isEmpty()) {
-                bd = gameService.distributeLectureBufferCappedWithBreakdown(ctx, pool, semesterMods, ctx.getRng());
-                int applied = bd.values().stream().mapToInt(Integer::intValue).sum();
-                System.out.println("[Debug] " + tag + " LEARN_PROGRESS: +" + pool
-                        + " (buffered, capped) -> applied=" + applied
-                        + " across " + semesterMods.size() + " modules"
-                        + " | breakdown=" + bd);
-            } else {
-                // Fokus-Fallback (ein Modul)
-                bd = gameService.distributeLectureBufferCappedWithBreakdown(ctx, pool, Collections.singletonList(focus), ctx.getRng());
-                int applied = bd.values().stream().mapToInt(Integer::intValue).sum();
-                System.out.println("[Debug] " + tag + " LEARN_PROGRESS (focus, capped): +" + pool
-                        + " -> " + focus + " | applied=" + applied
-                        + " | breakdown=" + bd);
-            }
-            return;
-        }
-
-        // -------- Prüfungsphase: direkt ins ModuleService verteilen --------
-        List<String> targets = gameService.listRegisteredModuleIds(pid);
-        String focus = ctx.getActiveModuleId();
-
-        if ((targets == null || targets.isEmpty()) && focus == null) {
-            System.out.println("[Info] " + tag + " LEARN_PROGRESS ignored (no targets/focus). " + pool);
-            return;
-        }
-
-        if (pool > 0) {
-            if (targets != null && !targets.isEmpty()) {
-                Map<String,Integer> bd = ms.distributeLearningPoolRandomWithBreakdown(
-                        pid, ctx.getPlayer(), pool, targets, ctx.getRng());
-                int applied = bd.values().stream().mapToInt(Integer::intValue).sum();
-                System.out.println("[Debug] " + tag + " LEARN_PROGRESS: +" + pool
-                        + " -> applied=" + applied + " across " + targets.size() + " modules"
-                        + " | breakdown=" + bd);
-            } else {
-                int[] prBefore = ms.getProgressAndRequired(pid, focus, ctx.getPlayer());
-                ms.applyLearning(pid, focus, ctx.getPlayer(), OperatorType.ADDITION, pool);
-                int[] prAfter = ms.getProgressAndRequired(pid, focus, ctx.getPlayer());
-                int applied = Math.max(0, prAfter[0] - prBefore[0]);
-                Map<String,Integer> bd = new LinkedHashMap<>();
-                if (applied > 0) bd.put(focus, applied);
-
-                System.out.println("[Debug] " + tag + " LEARN_PROGRESS (focus): +" + pool
-                        + " -> " + focus + " | applied=" + applied
-                        + " | breakdown=" + bd);
-            }
-        } else { // pool < 0 -> sichere Subtraktion (bestehende Logik beibehalten)
-            int debt = Math.abs(pool);
-            Random r = (ctx.getRng() != null ? ctx.getRng() : new Random());
-
-            if (targets != null && !targets.isEmpty()) {
-                List<String> candidates = new ArrayList<>(targets);
-                Map<String,Integer> bd = new LinkedHashMap<>();
-
-                while (debt > 0 && !candidates.isEmpty()) {
-                    String mid = candidates.get(r.nextInt(candidates.size()));
-                    int before = ms.getProgressAndRequired(pid, mid, ctx.getPlayer())[0];
-                    if (before <= 0) { candidates.remove(mid); continue; }
-
-                    int chunk = Math.min(4, Math.min(debt, before));
-                    ms.applyLearning(pid, mid, ctx.getPlayer(), OperatorType.SUBTRACTION, chunk);
-                    int after = ms.getProgressAndRequired(pid, mid, ctx.getPlayer())[0];
-                    int effective = Math.max(0, before - after);
-                    if (effective == 0) { candidates.remove(mid); continue; }
-
-                    bd.merge(mid, -effective, Integer::sum);
-                    debt -= effective;
-                }
-
-                System.out.println("[Debug] " + tag + " LEARN_PROGRESS: applied subtraction " + (Math.abs(pool))
-                        + " across " + (targets != null ? targets.size() : 0) + " modules"
-                        + " | breakdown=" + bd);
-            } else {
-                int before = ms.getProgressAndRequired(pid, focus, ctx.getPlayer())[0];
-                int chunk = Math.min(before, Math.abs(pool));
-                if (chunk > 0) {
-                    ms.applyLearning(pid, focus, ctx.getPlayer(), OperatorType.SUBTRACTION, chunk);
-                }
-                Map<String,Integer> bd = new LinkedHashMap<>();
-                if (chunk > 0) bd.put(focus, -chunk);
-
-                System.out.println("[Debug] " + tag + " LEARN_PROGRESS (focus subtraction): " + pool
-                        + " -> " + focus + " | applied=" + (-chunk)
-                        + " | breakdown=" + bd);
-            }
-        }
-    }
-
-    private void bossPhase(GameContext ctx) {
-        if (bossDeck == null) return;
-
-        int n = Math.max(1, params.getBossMaxActiveCards());
-        List<BossCard> drawn = bossDeck.drawCards(n);
-        if (drawn.isEmpty()) return;
-
-        String pid = gameService.getCurrentPlayerId();
-        for (BossCard card : drawn) {
-            gameService.playBossCard(card, ctx, pid);
-        }
-        bossDeck.reshuffle(drawn);
-    }
-
-    private void onBossActionEnd(GameContext ctx) {
-        // TODO Trigger-Hooks
-    }
-
-    private boolean onTurnEnd(GameContext ctx) {
-        int maxTurns = params.getPhaseTurnsPerRound();
-        boolean reachedLimit = (turnCounter >= maxTurns);
-        boolean stressBreak = ctx.getPlayer().isStressMaxed();
-        boolean earlyDone   = isEarlyDone(ctx);
-
-        return reachedLimit || stressBreak || earlyDone;
-    }
-
     /** Konsolidierte Logik: ist die Phase vorzeitig „erledigt“? */
     private boolean isEarlyDone(GameContext ctx) {
         return switch (ctx.getRoundPhase()) {
@@ -342,6 +179,7 @@ public final class TurnManager {
         carryOverKept = List.of();
     }
 
+
     // ---------- Getter für View/Presenter ----------
     public int getTurnCounter() { return turnCounter; }
     public List<PlayerCard> getCurrentHand() { return currentHand; }
@@ -349,7 +187,140 @@ public final class TurnManager {
     public List<PlayerCard> getLastUnplayed() { return lastUnplayed; }
     public List<PlayerCard> getCarryOverKept() { return carryOverKept; }
 
+
     // ---------- Private Helpers ----------
+    private void onPlayerActionEnd(GameContext ctx) {
+        int pool = ctx.drainPendingLearnProgress();
+        if (pool == 0) return;
+
+        boolean lectureLike = (ctx.getRoundPhase() == RoundPhaseType.LECTURE_PERIOD
+                || ctx.getRoundPhase() == RoundPhaseType.LECTURE_FREE_PERIOD);
+        if (lectureLike) {
+            distributeLecturePool(ctx, pool);
+        } else {
+            distributeExamPool(ctx, pool);
+        }
+    }
+
+    private void distributeLecturePool(GameContext ctx, int pool) {
+        String pid = gameService.getCurrentPlayerId();
+        List<String> semesterMods = ctx.getSemesterModuleIds();
+        String focus = ctx.getActiveModuleId();
+
+        if ((semesterMods == null || semesterMods.isEmpty()) && focus == null) {
+            System.out.println("[Info] LECTURE LEARN_PROGRESS ignored (no targets/focus). " + pool);
+            return;
+        }
+        if (pool < 0) {
+            System.out.println("[Debug] LECTURE LEARN_PROGRESS: negative pool in lecture mode is ignored: " + pool);
+            return;
+        }
+        Map<String,Integer> bd = gameService.distributeLectureBufferCappedWithBreakdown(
+                ctx, pool, (semesterMods != null && !semesterMods.isEmpty()) ? semesterMods : List.of(focus), ctx.getRng());
+        int applied = bd.values().stream().mapToInt(Integer::intValue).sum();
+        System.out.println("[Debug] LECTURE LEARN_PROGRESS: +" + pool + " (buffered, capped) -> applied = " + applied + " | breakdown = " + bd);
+    }
+
+    private void distributeExamPool(GameContext ctx, int pool) {
+        String pid = gameService.getCurrentPlayerId();
+        ModuleService ms = gameService.getModuleService();
+        List<String> targets = gameService.listRegisteredModuleIds(pid);
+        String focus = ctx.getActiveModuleId();
+
+        if ((targets == null || targets.isEmpty()) && focus == null) {
+            System.out.println("[Info] EXAM LEARN_PROGRESS ignored (no targets/focus). " + pool);
+            return;
+        }
+        if (pool > 0) {
+            if (targets != null && !targets.isEmpty()) {
+                Map<String,Integer> bd = ms.distributeLearningPoolRandomWithBreakdown(pid, ctx.getPlayer(), pool, targets, ctx.getRng());
+                int applied = bd.values().stream().mapToInt(Integer::intValue).sum();
+                System.out.println("[Debug] EXAM LEARN_PROGRESS: +" + pool + " -> applied = " + applied + " | breakdown = " + bd);
+            } else {
+                int[] prBefore = ms.getProgressAndRequired(pid, focus, ctx.getPlayer());
+                ms.applyLearning(pid, focus, ctx.getPlayer(), OperatorType.ADDITION, pool);
+                int[] prAfter = ms.getProgressAndRequired(pid, focus, ctx.getPlayer());
+                int applied = Math.max(0, prAfter[0] - prBefore[0]);
+                Map<String,Integer> bd = new LinkedHashMap<>();
+                if (applied > 0) bd.put(focus, applied);
+                System.out.println("[Debug] EXAM LEARN_PROGRESS (focus): +" + pool + " -> " + focus + " | applied = " + applied + " | breakdown = " + bd);
+            }
+        } else {
+            distributeExamPoolNegative(ctx, pool, targets, focus);
+        }
+    }
+
+    private void distributeExamPoolNegative(GameContext ctx, int pool, List<String> targets, String focus) {
+        String pid = gameService.getCurrentPlayerId();
+        ModuleService ms = gameService.getModuleService();
+        int debt = Math.abs(pool);
+        Random r = (ctx.getRng() != null ? ctx.getRng() : new Random());
+
+        if (targets != null && !targets.isEmpty()) {
+            List<String> candidates = new ArrayList<>(targets);
+            Map<String,Integer> bd = new LinkedHashMap<>();
+            while (debt > 0 && !candidates.isEmpty()) {
+                String mid = candidates.get(r.nextInt(candidates.size()));
+                int before = ms.getProgressAndRequired(pid, mid, ctx.getPlayer())[0];
+                if (before <= 0) { candidates.remove(mid); continue; }
+                int chunk = Math.min(4, Math.min(debt, before));
+                ms.applyLearning(pid, mid, ctx.getPlayer(), OperatorType.SUBTRACTION, chunk);
+                int after = ms.getProgressAndRequired(pid, mid, ctx.getPlayer())[0];
+                int effective = Math.max(0, before - after);
+                if (effective == 0) { candidates.remove(mid); continue; }
+                bd.merge(mid, -effective, Integer::sum);
+                debt -= effective;
+            }
+            System.out.println("[Debug] EXAM LEARN_PROGRESS: applied subtraction " + Math.abs(pool) + " | breakdown = " + bd);
+        } else {
+            int before = ms.getProgressAndRequired(pid, focus, ctx.getPlayer())[0];
+            int chunk = Math.min(before, Math.abs(pool));
+            if (chunk > 0) ms.applyLearning(pid, focus, ctx.getPlayer(), OperatorType.SUBTRACTION, chunk);
+            Map<String,Integer> bd = new LinkedHashMap<>();
+            if (chunk > 0) bd.put(focus, -chunk);
+            System.out.println("[Debug] EXAM LEARN_PROGRESS (focus subtraction): " + pool + " -> " + focus + " | breakdown = " + bd);
+        }
+    }
+
+    private void bossPhase(GameContext ctx) {
+        if (bossDeck == null) return;
+
+        int n = Math.max(1, params.getBossMaxActiveCards());
+        List<BossCard> drawn = bossDeck.drawCards(n);
+        if (drawn.isEmpty()) return;
+
+        String pid = gameService.getCurrentPlayerId();
+        for (BossCard card : drawn) {
+            gameService.playBossCard(card, ctx, pid);
+        }
+        bossDeck.reshuffle(drawn);
+    }
+
+    private void onBossActionEnd(GameContext ctx) {
+        // TODO Trigger-Hooks
+    }
+
+    private void onTurnStart(GameContext ctx) {
+        turnCounter++;
+        refillEnergy(ctx);
+    }
+
+    private boolean onTurnEnd(GameContext ctx) {
+        int maxTurns = params.getPhaseTurnsPerRound();
+        boolean reachedLimit = (turnCounter >= maxTurns);
+        boolean stressBreak = ctx.getPlayer().isStressMaxed();
+        boolean earlyDone   = isEarlyDone(ctx);
+
+        return reachedLimit || stressBreak || earlyDone;
+    }
+
+    private void refillEnergy(GameContext ctx) {
+        int refill = params.getPlayerEnergyPerTurn();
+        if (refill <= 0) return;
+        ResourcePlayer e = ctx.getPlayer().get(ResourceType.ENERGY);
+        e.setCurrent(Math.min(e.getMax(), e.getCurrent() + refill));
+    }
+
     private static void validateSelectionOrThrow(List<Integer> idxOrder, int handSize) {
         Set<Integer> used = new HashSet<>();
         for (int idx : idxOrder) {
@@ -365,59 +336,5 @@ public final class TurnManager {
             if (c > 0) sum += c;
         }
         return sum;
-    }
-
-    /**
-     * VL-Verteilung mit Chunking (1..4), Capping am Miniboss-Threshold je Modul
-     * und Weiterverteilung des Überlaufs. Keine Lernpunkte gehen verloren.
-     */
-
-    public int distributeLecturePoolRandomCapped(GameContext ctx, int pool, List<String> moduleIds, Random rng) {
-        if (pool <= 0 || moduleIds == null || moduleIds.isEmpty()) return 0;
-
-        String pid = gameService.getCurrentPlayerId();
-        int appliedTotal = 0;
-
-        List<String> candidates = new ArrayList<>(moduleIds);
-        while (pool > 0 && !candidates.isEmpty()) {
-            int idx = rng.nextInt(candidates.size());
-            String mid = candidates.get(idx);
-
-            int buffered = ctx.getLectureProgressSnapshot().getOrDefault(mid, 0);
-            int required = gameService.moduleGetMinibossRequiredLearning(pid, mid, ctx.getPlayer());
-            int remaining = Math.max(0, required - buffered);
-            if (remaining <= 0) { candidates.remove(idx); continue; }
-
-            int chunk = 1 + rng.nextInt(Math.min(4, Math.max(1, pool)));
-            int applied = Math.min(chunk, remaining);
-
-            if (applied > 0) {
-                ctx.addLectureProgress(mid, applied);
-                appliedTotal += applied;
-                pool -= applied;
-            }
-            if (applied >= remaining) {
-                candidates.remove(idx);
-            }
-        }
-        return appliedTotal;
-    }
-
-    // ---------- Interne Preview-Struktur ----------
-    private static final class Preview { int deltaEnergy, deltaStress, deltaLearn; }
-    @SuppressWarnings("unused")
-    private static Preview previewCardImmediate(PlayerCard card) {
-        Preview p = new Preview();
-        Effect[] effects = card.getCardEffect();
-        if (effects == null) return p;
-        for (Effect eff : effects) {
-            switch (eff.getAffectedResourceType()) {
-                case ENERGY -> p.deltaEnergy += (eff.getOperatorType() == OperatorType.SUBTRACTION ? -1 : 1) * eff.getEffectValue();
-                case STRESS -> p.deltaStress += (eff.getOperatorType() == OperatorType.SUBTRACTION ? -1 : 1) * eff.getEffectValue();
-                case LEARN_PROGRESS -> p.deltaLearn += (eff.getOperatorType() == OperatorType.SUBTRACTION ? -1 : 1) * eff.getEffectValue();
-                default -> {}
-            }
-        }
-        return p;
     }
 }

@@ -27,10 +27,6 @@ import de.uniol.studycards.gamelogic.domain.skill.SkillType;
 import java.sql.SQLException;
 import java.util.*;
 
-import static de.uniol.studycards.gamelogic.RoundPhaseType.LECTURE_FREE_PERIOD;
-import static de.uniol.studycards.gamelogic.RoundPhaseType.REPEAT_EXAMINATION;
-
-
 /**
  * Facade for gameplay operations used by the UI layer.
  * <p>
@@ -141,43 +137,14 @@ public class GameService {
         }
     }
 
-    /**
-     * Builds a shuffled deck for the given phase from the cached card pool.
-     * @param phase phase filter for the card pool
-     * @param seed  RNG seed for deterministic shuffles
-     * @return shuffled deck
-     */
-    public Deck<PlayerCard> buildPlayerCardDeckForPhase(CardPhaseType phase, long seed) {
-        List<PlayerCard> pool = getPlayerCardsForPhase(phase);
-        return new DeckBuilder<>(pool, seed)
-                .apply(getGameParameters())
-                .allowDuplicates(true)
-                .buildShuffled();
-    }
-
-    public Deck<BossCard> buildBossCardDeckForPhase(CardPhaseType phase, long seed) {
-        List<BossCard> pool = getBossCardsForPhase(phase);
-        return new DeckBuilder<>(pool, seed)
-                .apply(getGameParameters())
-                .limit(Math.max(1, getGameParameters().getBossMaxActiveCards() * 10))
-                .allowDuplicates(true)
-                .buildShuffled();
-    }
-
-    public Deck<PlayerCard> buildPlayerCardDeckForRound(RoundPhaseType round, long seed) {
-        EnumSet<CardPhaseType> phases = switch (round) {
-            case LECTURE_PERIOD, LECTURE_FREE_PERIOD -> EnumSet.of(CardPhaseType.LECTURE, CardPhaseType.BOTH);
-            case EXAMINATION_PERIOD, REPEAT_EXAMINATION -> EnumSet.of(CardPhaseType.EXAM, CardPhaseType.BOTH);
-        };
-
+    /** Uses the current RoundPhase from GameContext */
+    public Deck<PlayerCard> buildPlayerCardDeckForRound(GameContext ctx, long seed) {
+        EnumSet<CardPhaseType> phases = ctx.getActiveCardPhasesForRound();
         List<PlayerCard> pool = getAllPlayerCards().stream()
-                .filter(c -> {
-                    CardPhaseType[] cps = c.getCardPhaseType();
-                    if (cps == null) return false;
-                    for (CardPhaseType cp : cps) if (phases.contains(cp)) return true;
-                    return false;
-                })
+                .filter(c -> hasAnyPhase(c.getCardPhaseType(), phases))
                 .toList();
+
+        logDeckBuild("PLAYER", phases);
 
         return new DeckBuilder<>(pool, seed)
                 .apply(getGameParameters())
@@ -185,20 +152,14 @@ public class GameService {
                 .buildShuffled();
     }
 
-    public Deck<BossCard> buildBossCardDeckForRound(RoundPhaseType round, long seed) {
-        EnumSet<CardPhaseType> phases = switch (round) {
-            case LECTURE_PERIOD, LECTURE_FREE_PERIOD -> EnumSet.of(CardPhaseType.LECTURE, CardPhaseType.BOTH);
-            case EXAMINATION_PERIOD, REPEAT_EXAMINATION -> EnumSet.of(CardPhaseType.EXAM, CardPhaseType.BOTH);
-        };
-
+    /** Uses the current RoundPhase from GameContext */
+    public Deck<BossCard> buildBossCardDeckForRound(GameContext ctx, long seed) {
+        EnumSet<CardPhaseType> phases = ctx.getActiveCardPhasesForRound();
         List<BossCard> pool = getAllBossCards().stream()
-                .filter(c -> {
-                    CardPhaseType[] cps = c.getCardPhaseType();
-                    if (cps == null) return false;
-                    for (CardPhaseType cp : cps) if (phases.contains(cp)) return true;
-                    return false;
-                })
+                .filter(c -> hasAnyPhase(c.getCardPhaseType(), phases))
                 .toList();
+
+        logDeckBuild("BOSS", phases);
 
         return new DeckBuilder<>(pool, seed)
                 .apply(getGameParameters())
@@ -547,11 +508,22 @@ public class GameService {
         return earned;
     }
 
+    // ---------- Private Helpers ----------
     private void requireModuleServiceReady() {
         if (moduleService == null) {
             throw new IllegalStateException("ModuleService ist nicht initialisiert. "
                     + "Bitte zuerst ein Studienfach wählen (methodChooseFieldOfStudy).");
         }
+    }
+
+    private static boolean hasAnyPhase(CardPhaseType[] cps, EnumSet<CardPhaseType> active) {
+        if (cps == null) return false;
+        for (CardPhaseType cp : cps) if (active.contains(cp)) return true;
+        return false;
+    }
+
+    private static void logDeckBuild(String kind, EnumSet<CardPhaseType> phases) {
+        System.out.println("[Deck] Building " + kind + " deck for phases = " + phases);
     }
 
 
@@ -671,6 +643,29 @@ public class GameService {
 
 
     // ---------- For ConsoleTestMethods ----------
+    /**
+     * Builds a shuffled deck for the given phase from the cached card pool.
+     * @param phase phase filter for the card pool
+     * @param seed  RNG seed for deterministic shuffles
+     * @return shuffled deck
+     */
+    public Deck<PlayerCard> buildPlayerCardDeckForPhase(CardPhaseType phase, long seed) {
+        List<PlayerCard> pool = getPlayerCardsForPhase(phase);
+        return new DeckBuilder<>(pool, seed)
+                .apply(getGameParameters())
+                .allowDuplicates(true)
+                .buildShuffled();
+    }
+
+    public Deck<BossCard> buildBossCardDeckForPhase(CardPhaseType phase, long seed) {
+        List<BossCard> pool = getBossCardsForPhase(phase);
+        return new DeckBuilder<>(pool, seed)
+                .apply(getGameParameters())
+                .limit(Math.max(1, getGameParameters().getBossMaxActiveCards() * 10))
+                .allowDuplicates(true)
+                .buildShuffled();
+    }
+
     public ModuleService getModuleService() { return moduleService; }
 
     public void enrollModulesForSemester(String playerId, List<String> moduleIds, Player player) {

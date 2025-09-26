@@ -371,7 +371,7 @@ public class ModuleService {
     /**
      * Recomputes the required learning (removes/adds missing-skill penalty) if the player's
      * skill profile has changed since enrollment.
-     *
+     * <p>
      * No-op if the player/module is unknown.
      */
     public void recomputeRequiredLearningIfSkillProfileChanged(String playerId, String moduleId, Player player) {
@@ -498,50 +498,66 @@ public class ModuleService {
                                             int pool,
                                             List<String> moduleIds,
                                             Random rng) {
-        if (pool <= 0 || moduleIds == null || moduleIds.isEmpty()) return 0;
-
-        List<String> candidates = new ArrayList<>(moduleIds);
-        int appliedTotal = 0;
-
-        while (pool > 0 && !candidates.isEmpty()) {
-            int idx = rng.nextInt(candidates.size());
-            String mid = candidates.get(idx);
-
-            if (isComplete(playerId, mid, player)) {
-                candidates.remove(idx);
-                continue;
-            }
-
-            int remaining = remainingToPass(playerId, mid, player);
-            if (remaining <= 0) {
-                candidates.remove(idx);
-                continue;
-            }
-
-            int chunk = pickChunk(pool, remaining, rng);
-            int applied = applyCappedAddition(playerId, mid, player, chunk);
-            if (applied <= 0) {
-                candidates.remove(idx);
-                continue;
-            }
-
-            appliedTotal += applied;
-            pool -= applied;
-
-            if (isComplete(playerId, mid, player)) {
-                candidates.remove(idx);
-            }
-        }
-        return appliedTotal;
+        Map<String,Integer> bd = distributeLearningPoolRandomCore(playerId, player, pool, moduleIds, rng);
+        return bd.values().stream().mapToInt(Math::abs).sum();
     }
 
-    /* ----------  Private Helper ---------- */
+    // ----------  Private Helper ----------
     /** Selects a random chunk in [1 .. cap], where cap = min(MAX_RANDOM_CHUNK, remaining, pool). */
     private int pickChunk(int pool, int remaining, Random rng) {
         int cap = Math.min(maxRandomChunk, Math.min(remaining, pool));
         return 1 + rng.nextInt(Math.max(1, cap));
     }
 
+    private Map<String,Integer> distributeLearningPoolRandomCore(String playerId,
+                                                                 Player player,
+                                                                 int pool,
+                                                                 List<String> moduleIds,
+                                                                 Random rng) {
+        Map<String,Integer> breakdown = new LinkedHashMap<>();
+        if (pool == 0 || moduleIds == null || moduleIds.isEmpty()) return breakdown;
+
+        final Random r = (rng != null ? rng : new Random());
+        if (pool > 0) {
+            // POSITIVE Verteilung
+            List<String> candidates = new ArrayList<>(moduleIds);
+            while (pool > 0 && !candidates.isEmpty()) {
+                String mid = candidates.get(r.nextInt(candidates.size()));
+                if (isComplete(playerId, mid, player)) { candidates.remove(mid); continue; }
+
+                int remaining = remainingToPass(playerId, mid, player);
+                if (remaining <= 0) { candidates.remove(mid); continue; }
+
+                int chunk = pickChunk(pool, remaining, r);
+                int applied = applyCappedAddition(playerId, mid, player, chunk);
+                if (applied <= 0) { candidates.remove(mid); continue; }
+
+                breakdown.merge(mid, applied, Integer::sum);
+                pool -= applied;
+
+                if (isComplete(playerId, mid, player)) { candidates.remove(mid); }
+            }
+        } else {
+            // NEGATIVE Verteilung
+            int debt = Math.abs(pool);
+            List<String> candidates = new ArrayList<>(moduleIds);
+            while (debt > 0 && !candidates.isEmpty()) {
+                String mid = candidates.get(r.nextInt(candidates.size()));
+                int before = getProgressAndRequired(playerId, mid, player)[0];
+                if (before <= 0) { candidates.remove(mid); continue; }
+
+                int chunk = pickChunk(debt, before, r);
+                applyLearning(playerId, mid, player, OperatorType.SUBTRACTION, chunk);
+                int after = getProgressAndRequired(playerId, mid, player)[0];
+                int effective = Math.max(0, before - after);
+                if (effective == 0) { candidates.remove(mid); continue; }
+
+                breakdown.merge(mid, -effective, Integer::sum);
+                debt -= effective;
+            }
+        }
+        return breakdown;
+    }
 
     // ---------- For ConsoleTestMethods ----------
     public Map<String,Integer> distributeLearningPoolRandomWithBreakdown(String playerId,
@@ -549,28 +565,6 @@ public class ModuleService {
                                                                          int pool,
                                                                          List<String> moduleIds,
                                                                          Random rng) {
-        Map<String,Integer> breakdown = new LinkedHashMap<>();
-        if (pool <= 0 || moduleIds == null || moduleIds.isEmpty()) return breakdown;
-
-        List<String> candidates = new ArrayList<>(moduleIds);
-        while (pool > 0 && !candidates.isEmpty()) {
-            int idx = rng.nextInt(candidates.size());
-            String mid = candidates.get(idx);
-
-            if (isComplete(playerId, mid, player)) { candidates.remove(idx); continue; }
-
-            int remaining = remainingToPass(playerId, mid, player);
-            if (remaining <= 0) { candidates.remove(idx); continue; }
-
-            int chunk = pickChunk(pool, remaining, rng);
-            int applied = applyCappedAddition(playerId, mid, player, chunk);
-            if (applied <= 0) { candidates.remove(idx); continue; }
-
-            breakdown.merge(mid, applied, Integer::sum);
-            pool -= applied;
-
-            if (isComplete(playerId, mid, player)) { candidates.remove(idx); }
-        }
-        return breakdown;
+        return distributeLearningPoolRandomCore(playerId, player, pool, moduleIds, rng);
     }
 }
