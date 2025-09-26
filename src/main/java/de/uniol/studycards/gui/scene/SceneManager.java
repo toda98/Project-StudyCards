@@ -43,6 +43,7 @@ public final class SceneManager {
         builders.put(SceneId.SKILL_OVERVIEW, this::buildSkillOverview);
         builders.put(SceneId.STUDY_MODULE_OVERVIEW, this::buildStudyModuleOverview);
         builders.put(SceneId.PROGRESS_OVERVIEW, this::buildProgressOverview);
+        builders.put(SceneId.CARD_GAME, this::buildCardGame);
     }
 
     public void navigateTo(SceneId id, String title) throws IOException {
@@ -202,6 +203,26 @@ public final class SceneManager {
             return root;
         } catch (IOException e) {
             throw new IllegalStateException("Konnte ProgressOverviewView nicht laden.", e);
+        }
+    }
+
+    private Parent buildCardGame() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/de/uniol/studycards/gui/views/CardGameView.fxml"
+            ));
+            Parent root = loader.load();
+
+            de.uniol.studycards.gui.screens.cardgame.CardGameController controller = loader.getController();
+            de.uniol.studycards.gui.screens.cardgame.CardGamePresenter presenter =
+                    new de.uniol.studycards.gui.screens.cardgame.CardGamePresenter(appFacade, controller, this);
+            controller.setPresenter(presenter);
+
+            // Semester-Module von AppFacade übernehmen (Auswahl aus ProgressOverview)
+            presenter.onInit();
+            return root;
+        } catch (IOException e) {
+            throw new IllegalStateException("Konnte CardGameView nicht laden.", e);
         }
     }
 }
