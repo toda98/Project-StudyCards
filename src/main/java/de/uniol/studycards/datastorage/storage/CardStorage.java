@@ -190,12 +190,12 @@ public class CardStorage {
                     if (resStr == null || resStr.isBlank()) {
                         EffectKind kind = parseEffectKindSafe(kindStr);
                         if (kind == null) {
-                            System.out.println("[Warn] Player meta effect skipped (unknown effect_kind_id=" + kindStr + ") for card " + cardId);
+                            System.out.println("[Warn] Player meta effect skipped (unknown effect_kind_id = " + kindStr + ") for card " + cardId);
                             continue;
                         }
                         OperatorType op = mapOperator(opStr);
                         if (op == null) {
-                            System.out.println("[Warn] Player meta effect skipped (operator=SET) for card " + cardId);
+                            System.out.println("[Warn] Player meta effect skipped (operator = SET) for card " + cardId);
                             continue;
                         }
                         EffectTarget tgt = parseEffectTargetSafe(tgtStr);
@@ -211,13 +211,13 @@ public class CardStorage {
                     try {
                         res = ResourceType.valueOf(resStr.trim());
                     } catch (IllegalArgumentException ex) {
-                        System.out.println("[Warn] Player effect skipped (unknown resource_type=" + resStr + ") for card " + cardId);
+                        System.out.println("[Warn] Player effect skipped (unknown resource_type = " + resStr + ") for card " + cardId);
                         continue;
                     }
 
                     OperatorType op = mapOperator(opStr);
                     if (op == null) {
-                        System.out.println("[Warn] Player effect skipped (operator=SET) for card " + cardId);
+                        System.out.println("[Warn] Player effect skipped (operator = SET) for card " + cardId);
                         continue;
                     }
 
@@ -285,7 +285,7 @@ public class CardStorage {
                     if (resStr == null || resStr.isBlank()) {
                         EffectKind kind = parseEffectKindSafe(kindStr);
                         if (kind == null) {
-                            System.out.println("[Warn] Boss meta effect skipped (unknown effect_kind_id=" + kindStr + ") for card " + cardId);
+                            System.out.println("[Warn] Boss meta effect skipped (unknown effect_kind_id = " + kindStr + ") for card " + cardId);
                             continue;
                         }
                         OperatorType op = mapOperator(opStr);
@@ -306,7 +306,7 @@ public class CardStorage {
                     try {
                         res = ResourceType.valueOf(resStr.trim());
                     } catch (IllegalArgumentException ex) {
-                        System.out.println("[Warn] Boss effect skipped (unknown resource_type=" + resStr + ") for card " + cardId);
+                        System.out.println("[Warn] Boss effect skipped (unknown resource_type = " + resStr + ") for card " + cardId);
                         continue;
                     }
 

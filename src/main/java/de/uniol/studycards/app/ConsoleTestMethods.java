@@ -1,9 +1,7 @@
 package de.uniol.studycards.app;
 
 import de.uniol.studycards.datastorage.storage.CurriculumStorage;
-import de.uniol.studycards.gamelogic.GameContext;
-import de.uniol.studycards.gamelogic.TurnManager;
-import de.uniol.studycards.gamelogic.TurnResult;
+import de.uniol.studycards.gamelogic.*;
 import de.uniol.studycards.gamelogic.common.GameParameters;
 import de.uniol.studycards.gamelogic.domain.card.BossCard;
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
@@ -34,33 +32,8 @@ public class ConsoleTestMethods {
     private static Player CURRENT_PLAYER;
     private static String CURRENT_PLAYER_ID;
 
-    // Ein gemeinsamer Scanner für alle Methoden. NIEMALS schließen.
+    // Ein gemeinsamer Scanner für alle Methoden
     private static final Scanner IN = new Scanner(System.in);
-
-    private static String prompt(String message) {
-        System.out.print(message);
-        if (!IN.hasNextLine()) throw new IllegalStateException("Keine Konsoleneingabe verfügbar");
-        return IN.nextLine().trim();
-    }
-
-    private static int promptIntInRange(String message, int min, int max) {
-        while (true) {
-            System.out.print(message);
-            if (!IN.hasNextLine()) throw new IllegalStateException("Keine Konsoleneingabe verfügbar");
-            String s = IN.nextLine().trim();
-            if (s.isEmpty()) s = "0";
-            try {
-                int v = Integer.parseInt(s);
-                if (v < min || v > max) {
-                    System.out.println("Bitte eine Zahl zwischen " + min + " und " + max + " eingeben.");
-                    continue;
-                }
-                return v;
-            } catch (NumberFormatException ex) {
-                System.out.println("Ungültig, bitte eine Ganzzahl eingeben.");
-            }
-        }
-    }
 
     public static void methodShowGameParameters(GameService gameService) {
         try {
@@ -137,13 +110,13 @@ public class ConsoleTestMethods {
 
             System.out.println(
                     pc.getCardId() + " | " + pc.getCardName()
-                            + " | phase=" + Arrays.toString(pc.getCardPhaseType())
-                            + " | energy=" + pc.getEnergyConsumption()
-                            + " | effects=" + (pc.getCardEffect() == null ? 0 : pc.getCardEffect().length)
-                            + " | choiceGroups=" + choiceGroupCount
-                            + " | choiceOptions=" + choiceOptionCount
-                            + " | delayedEffects=" + delayedCount
-                            + " | eventTriggers=" + triggerCount
+                            + " | phase = " + Arrays.toString(pc.getCardPhaseType())
+                            + " | energy = " + pc.getEnergyConsumption()
+                            + " | effects = " + (pc.getCardEffect() == null ? 0 : pc.getCardEffect().length)
+                            + " | choiceGroups = " + choiceGroupCount
+                            + " | choiceOptions = " + choiceOptionCount
+                            + " | delayedEffects = " + delayedCount
+                            + " | eventTriggers = " + triggerCount
             );
         }
         System.out.println("\n========================================================================================================\n");
@@ -168,12 +141,12 @@ public class ConsoleTestMethods {
 
             System.out.println(
                     bc.getCardId() + " | " + bc.getCardName()
-                            + " | phase=" + Arrays.toString(bc.getCardPhaseType())
-                            + " | effects=" + (bc.getCardEffect() == null ? 0 : bc.getCardEffect().length)
-                            + " | choiceGroups=" + choiceGroupCount
-                            + " | choiceOptions=" + choiceOptionCount
-                            + " | delayedEffects=" + delayedCount
-                            + " | eventTriggers=" + triggerCount
+                            + " | phase = " + Arrays.toString(bc.getCardPhaseType())
+                            + " | effects = " + (bc.getCardEffect() == null ? 0 : bc.getCardEffect().length)
+                            + " | choiceGroups = " + choiceGroupCount
+                            + " | choiceOptions = " + choiceOptionCount
+                            + " | delayedEffects = " + delayedCount
+                            + " | eventTriggers = " + triggerCount
             );
         }
         System.out.println("\n========================================================================================================\n");
@@ -259,11 +232,11 @@ public class ConsoleTestMethods {
         System.out.println("ChoiceGroups für: " + card.getCardName());
 
         for (EffectChoiceGroup group : card.getChoiceGroups()) {
-            System.out.println("  Gruppe: " + group.getGroupId() + " (pickMode=" + group.getPickMode() + ")");
+            System.out.println("  Gruppe: " + group.getGroupId() + " (pickMode = " + group.getPickMode() + ")");
             for (EffectChoiceOption opt : group.getOptions()) {
                 System.out.println("    Option: " + opt.getOptionId() +
-                        " | probability=" + opt.getProbability() +
-                        " | effect=" + opt.getEffect().getAffectedResourceType() +
+                        " | probability = " + opt.getProbability() +
+                        " | effect = " + opt.getEffect().getAffectedResourceType() +
                         " " + opt.getEffect().getOperatorType() +
                         " " + opt.getEffect().getEffectValue());
             }
@@ -363,33 +336,6 @@ public class ConsoleTestMethods {
         System.out.println("\n========================================================================================================");
     }
 
-    private static List<Skill> ensureSkillsForDeltas(GameService gameService,
-                                                     List<Skill> base,
-                                                     Map<String,Integer> deltas) throws SQLException {
-        if (deltas == null || deltas.isEmpty()) return base;
-
-        Map<String, Skill> baseById = new HashMap<>();
-        for (Skill s : base) baseById.put(s.getSkillId(), s);
-
-        // Einmal alle Skills laden und als Lookup nutzen
-        List<Skill> all = gameService.getAllSkills();
-        Map<String, Skill> allById = new HashMap<>();
-        for (Skill s : all) allById.put(s.getSkillId(), s);
-
-        List<Skill> expanded = new ArrayList<>(base);
-        for (String skillId : deltas.keySet()) {
-            if (!baseById.containsKey(skillId)) {
-                Skill s = allById.get(skillId);
-                if (s != null) {
-                    expanded.add(s);
-                } else {
-                    System.out.println("[Warn] Delta verweist auf unbekannte Skill-ID: " + skillId);
-                }
-            }
-        }
-        return expanded;
-    }
-
     public static void methodPreviewSkillsGrouped(GameService gameService, String playerId) {
         try {
             Map<String, Integer> deltas = gameService.previewSkillDeltas(playerId);
@@ -464,7 +410,7 @@ public class ConsoleTestMethods {
 
             // Pro Eigenschaft die Regeln ausgeben
             for (Characteristic t : traits) {
-                // IMMER mutable Kopie erzeugen, bevor wir filtern/sortieren:
+                // IMMER mutable Kopie erzeugen, bevor filtern/sortieren:
                 List<CharTraitSkillBonus> rules =
                         new ArrayList<>(gameService.getBonusesForCharacteristic(t.getCharacteristicId()));
 
@@ -718,7 +664,7 @@ public class ConsoleTestMethods {
 
             System.out.println("\n=== Ergebnis ===");
             System.out.println("Bestanden? " + (res.passed() ? "JA" : "NEIN")
-                    + " | ΔStress=" + res.deltaStress() + " | ΔEnergy=" + res.deltaEnergy());
+                    + " | ΔStress = " + res.deltaStress() + " | ΔEnergy = " + res.deltaEnergy());
 
             printSkillDelta(player, before);
 
@@ -796,14 +742,6 @@ public class ConsoleTestMethods {
         System.out.println("\n========================================================================================================\n");
     }
 
-    private static String formatRequiredText(int required, Integer min, Integer max) {
-        if (required > 0) return String.valueOf(required);
-        if (min != null && max != null) return min + "–" + max;
-        if (min != null) return String.valueOf(min);
-        if (max != null) return String.valueOf(max);
-        return "0";
-    }
-
     public static void methodRunTurnDemo(GameService gameService, String playerId) {
         if (SELECTED_FIELD_ID == null || SELECTED_FIELD_ID.isBlank() || CURRENT_PLAYER == null) {
             System.out.println("Kein Studiengang/Spieler gesetzt. Bitte zuerst methodChooseFieldOfStudy(...) ausführen.");
@@ -816,43 +754,52 @@ public class ConsoleTestMethods {
             GameContext ctx = new GameContext(player, 42L); // deterministisch
             TurnManager tm = new TurnManager(gameService);
 
-            // Phase wählen
-            System.out.println("Verfügbare Phasen: LECTURE, EXAM, BAM, BOTH");
-            String pick = prompt("Bitte gib den Phasen-Typ ein: ").trim().toUpperCase();
-            CardPhaseType phase;
+            // Round-Phase wählen (Spielphase, nicht Kartenphase!)
+            System.out.println("Verfügbare Spielphasen: LECTURE_PERIOD, EXAMINATION_PERIOD, LECTURE_FREE_PERIOD, REPEAT_EXAMINATION");
+            String pick = prompt("Bitte gib die Spielphase ein: ").trim().toUpperCase();
+            RoundPhaseType round;
             try {
-                phase = CardPhaseType.valueOf(pick);
+                round = RoundPhaseType.valueOf(pick);
             } catch (IllegalArgumentException ex) {
-                System.out.println("Ungültiger Phasen-Typ.");
+                System.out.println("Ungültige Spielphase.");
                 System.out.println("\n========================================================================================================\n");
                 return;
             }
 
-            // Aktives Modul setzen (damit LEARN_PROGRESS wirkt)
+            // Aktives Modul setzen (nur Fallback; automatische Prüfungs-Registrierung *nur* in Prüfungsrunden)
             String moduleId = prompt("Aktive Modul-ID setzen (leer für 'ohne'): ").trim();
             if (!moduleId.isBlank()) {
-                gameService.moduleRegisterForExam(playerId, moduleId, player);
                 ctx.setActiveModuleId(moduleId);
-                System.out.println("Aktives Modul: " + moduleId + " (Prüfung registriert).");
+                // In Prüfungsrunden optional direkt registrieren (damit EXAM-Verteilung greift)
+                if (round == RoundPhaseType.EXAMINATION_PERIOD || round == RoundPhaseType.REPEAT_EXAMINATION) {
+                    try {
+                        gameService.moduleRegisterForExam(playerId, moduleId, player);
+                        System.out.println("Aktives Modul: " + moduleId + " (Prüfung registriert).");
+                    } catch (Exception e) {
+                        System.out.println("[Hinweis] Prüfungsregistrierung fehlgeschlagen: " + e.getMessage());
+                    }
+                } else {
+                    System.out.println("Aktives Modul gesetzt (Fallback für Lernverteilung in der Runde): " + moduleId);
+                }
             } else {
-                System.out.println("Kein aktives Modul gesetzt – LEARN_PROGRESS-Effekte werden ignoriert.");
+                System.out.println("Kein aktives Modul gesetzt – LEARN_PROGRESS-Fallback greift nicht.");
             }
 
-            // Phase starten
-            tm.startPhase(ctx, phase, 1337L);
+            // Runde starten (Decks: LECTURE/BOTH bzw. EXAM/BOTH je nach RoundPhaseType)
+            tm.startRound(ctx, 1337L);
 
             // Züge ausführen
             while (true) {
                 TurnResult res = tm.runSingleTurn(ctx);
                 System.out.println("Turn " + tm.getTurnCounter() + " ausgeführt.");
                 if (res.phaseEnded()) {
-                    System.out.println("Phase beendet nach " + tm.getTurnCounter() + " Turns.");
+                    System.out.println("Runde beendet nach " + tm.getTurnCounter() + " Turns.");
                     break;
                 }
             }
 
             tm.endPhase(ctx);
-            System.out.println("Phase abgeschlossen.");
+            System.out.println("Runde abgeschlossen.");
 
             if (ctx.getActiveModuleId() != null) {
                 int[] pr = gameService.moduleProgressAndRequired(playerId, ctx.getActiveModuleId(), player);
@@ -1201,7 +1148,7 @@ public class ConsoleTestMethods {
         int[] pr1 = progressOrZero(gameService, playerId, "inf030", player);
 
         System.out.printf("Player Δ: ENERGY %+d, STRESS %+d%n", (e1 - e0), (s1 - s0));
-        System.out.printf("Modul inf030: %d → %d / %d%n", pr0[0], pr1[0], pr1[1]);
+        System.out.printf("Modul inf030: %d --> %d / %d%n", pr0[0], pr1[0], pr1[1]);
         System.out.println("\n========================================================================================================\n");
     }
 
@@ -1246,21 +1193,301 @@ public class ConsoleTestMethods {
         int[] pr1 = progressOrZero(gameService, playerId, "inf030", player);
 
         System.out.printf("Player Δ: ENERGY %+d, STRESS %+d%n", (e1 - e0), (s1 - s0));
-        System.out.printf("Modul inf030: %d → %d / %d%n", pr0[0], pr1[0], pr1[1]);
+        System.out.printf("Modul inf030: %d --> %d / %d%n", pr0[0], pr1[0], pr1[1]);
         System.out.println("\n========================================================================================================\n");
+    }
+
+    public static void methodSemesterFullCycleDemo(GameService gameService) {
+        if (CURRENT_PLAYER == null || SELECTED_FIELD_ID == null) {
+            System.out.println("Bitte zuerst methodChooseFieldOfStudy(gameService, playerId) ausführen.");
+            return;
+        }
+
+        LinkedHashSet<String> semSet = new LinkedHashSet<>();
+        while (true) {
+            String mid = prompt("Modul-ID für das Semester belegen (leer = fertig): ").trim();
+            if (mid.isEmpty()) break;
+            semSet.add(mid);
+        }
+        List<String> semesterMods = new ArrayList<>(semSet);
+
+        final String playerId = CURRENT_PLAYER_ID;
+        final Player player   = CURRENT_PLAYER;
+
+        long seedSemester = 20240101L;
+        long seedVL1      = 111L;
+        long seedVL2      = 222L;
+        long seedExam     = 333L;
+
+        GameContext ctx = new GameContext(player, seedSemester);
+        SemesterManager sm = new SemesterManager(gameService);
+        TurnManager tm = sm.getTurnManager();
+
+        gameService.enrollModulesForSemester(playerId, semesterMods, player);
+        ctx.setSemesterModuleIds(semesterMods);
+        System.out.println("[Semester] Enrolled for lecture phase: " + semesterMods);
+
+        sm.startNewSemester(ctx, seedSemester);
+
+        // ----------------- Vorlesungsblock 1 -----------------
+        System.out.println("\n=== Vorlesungsblock 1 ===");
+        sm.startLectureBlock(ctx, seedVL1);
+        runTurnsAutoPlay(gameService, tm, ctx, true);
+        tm.endPhase(ctx);              // <— Aufräumen empfohlen
+        sm.endLectureBlock(ctx);
+        printModuleProgressSnapshot(gameService, playerId, player, ctx, semesterMods, "Snapshot nach VL-Block");
+
+        // Reset des VL-Zwischenspeichers zwischen den beiden Vorlesungsblöcken
+        sm.resetLectureProgress(ctx);
+
+        // ----------------- Vorlesungsblock 2 -----------------
+        System.out.println("\n=== Vorlesungsblock 2 ===");
+        if (ctx.isAllSemesterModulesPreparedThisSemester()) {
+            System.out.println("[Semester] VL-Block 2 wird übersprungen (alle Minibosse in VL1 besiegt).");
+        } else {
+            sm.startLectureBlock(ctx, seedVL2);
+            runTurnsAutoPlay(gameService, tm, ctx, true);
+            tm.endPhase(ctx);          // <— Aufräumen empfohlen
+            sm.endLectureBlock(ctx);
+            printModuleProgressSnapshot(gameService, playerId, player, ctx, semesterMods, "Snapshot nach VL-Block");
+        }
+
+        // ----------------- Prüfungen wählen -----------------
+        System.out.println("\n=== Prüfungsanmeldung ===");
+        LinkedHashSet<String> enroll = new LinkedHashSet<>();
+        while (true) {
+            String mid = prompt("Modul-ID für PRÜFUNGSANMELDUNG (leer = weiter): ").trim();
+            if (mid.isEmpty()) break;
+
+            if (!semesterMods.contains(mid)) {
+                System.out.println(" ! Nur Semester-Module zulässig: " + semesterMods);
+                continue;
+            }
+            try {
+                gameService.moduleRegisterForExam(playerId, mid, player);
+                enroll.add(mid);
+                System.out.println(" -> registriert: " + mid);
+            } catch (Exception ex) {
+                System.out.println(" ! Fehler: " + ex.getMessage());
+            }
+        }
+        if (!enroll.isEmpty()) sm.registerExams(ctx, new ArrayList<>(enroll));
+
+        // ----------------- Prüfungsphase (mit Miniboss-Startbonus) -----------------
+        System.out.println("\n=== Prüfungsphase (mit Miniboss-Startbonus, falls erfüllt) ===");
+        sm.beginExamPhase(ctx, seedExam);
+
+        List<String> regs = gameService.listRegisteredModuleIds(playerId);
+        printExamProgressSnapshot(gameService, playerId, player, regs);
+
+        runTurnsAutoPlay(gameService, tm, ctx, true);
+        tm.endPhase(ctx);              // <— Aufräumen empfohlen
+
+        printExamProgressSnapshot(gameService, playerId, player, regs);
+
+        // Auswertung aller registrierten Prüfungen
+        sm.evaluateAllRegisteredExams(ctx);
+
+        // Semester ++ (Retake-Flow ist TODO und wird hier übersprungen)
+        sm.incrementSemester(ctx);
+
+        System.out.println("\n=== Ende Semester-Demo ===");
+    }
+
+    public static void methodLectureResetAndMinibossBonusDemo(GameService gameService) {
+        if (CURRENT_PLAYER == null) { System.out.println("Bitte zuerst methodChooseFieldOfStudy(...) ausführen."); return; }
+        final Player player = CURRENT_PLAYER;
+        final String pid    = CURRENT_PLAYER_ID;
+
+        GameContext ctx = new GameContext(player, 777L);
+        SemesterManager sm = new SemesterManager(gameService);
+        TurnManager tm = sm.getTurnManager();
+
+        sm.startNewSemester(ctx, 777L);
+
+        // VL1
+        sm.startLectureBlock(ctx, 101L);
+        runTurnsAutoPlay(gameService, tm, ctx, true);
+        sm.endLectureBlock(ctx);
+        System.out.println("Snapshot nach VL1: " + ctx.getLectureProgressSnapshot());
+
+        // Reset
+        sm.resetLectureProgress(ctx);
+        System.out.println("Nach Reset: " + ctx.getLectureProgressSnapshot());
+
+        // VL2
+        sm.startLectureBlock(ctx, 202L);
+        runTurnsAutoPlay(gameService, tm, ctx, true);
+        sm.endLectureBlock(ctx);
+        System.out.println("Snapshot nach VL2: " + ctx.getLectureProgressSnapshot());
+
+        // Dummy-Registrierung für sichtbaren Effekt (optional)
+        while (true) {
+            String mid = prompt("Für Miniboss-Bonus-Demo: Modul-ID registrieren (leer = weiter): ").trim();
+            if (mid.isEmpty()) break;
+            try {
+                gameService.moduleRegisterForExam(pid, mid, player);
+                System.out.println(" -> registriert: " + mid);
+            } catch (Exception ex) {
+                System.out.println(" ! " + ex.getMessage());
+            }
+        }
+
+        // Start Prüfungsphase mit Boni
+        sm.beginExamPhase(ctx, 303L);
+        tm.endPhase(ctx);
+        System.out.println("Prüfungsphase initialisiert (Boni wurden – falls Bedingungen erfüllt – vergeben).");
+    }
+
+    public static void methodStressAbortDemo(GameService gameService) {
+        if (CURRENT_PLAYER == null) { System.out.println("Bitte zuerst methodChooseFieldOfStudy(...) ausführen."); return; }
+        Player p = CURRENT_PLAYER;
+        GameParameters gp = gameService.getGameParameters();
+
+        // Stress kurz vor Limit setzen
+        p.get(ResourceType.STRESS).setCurrent(Math.max(0, gp.getPlayerStressLimit() - 1));
+
+        GameContext ctx = new GameContext(p, 8888L);
+        TurnManager tm = new TurnManager(gameService);
+        tm.startRound(ctx, 8888L);
+
+        System.out.printf("Start: STRESS=%d/%d%n",
+                p.get(ResourceType.STRESS).getCurrent(), p.get(ResourceType.STRESS).getMax());
+
+        // Spielen keine Karten, Boss kann Stress erhöhen:
+        while (true) {
+            tm.beginTurn(ctx);
+            tm.playSelectedInOrder(ctx, List.of()); // Spieler spielt nichts
+            TurnResult res = tm.endTurnWithKeep(ctx, List.of());
+            System.out.printf("Turn %d: STRESS=%d/%d%n", tm.getTurnCounter(),
+                    p.get(ResourceType.STRESS).getCurrent(), p.get(ResourceType.STRESS).getMax());
+            if (res.phaseEnded()) {
+                System.out.println("Phase endete (vermutlich Stresslimit erreicht).");
+                break;
+            }
+        }
+        tm.endPhase(ctx);
+    }
+
+    public static void methodAllModulesDoneAbortDemo(GameService gameService) {
+        if (CURRENT_PLAYER == null) { System.out.println("Bitte zuerst methodChooseFieldOfStudy(...) ausführen."); return; }
+        final Player player = CURRENT_PLAYER;
+        final String pid = CURRENT_PLAYER_ID;
+
+        // Prüfungen registrieren
+        List<String> regs = new ArrayList<>();
+        while (true) {
+            String mid = prompt("Modul-ID für schnelle 'alle fertig'-Demo (leer=end): ").trim();
+            if (mid.isEmpty()) break;
+            try {
+                gameService.moduleRegisterForExam(pid, mid, player);
+                regs.add(mid);
+            } catch (Exception ex) {
+                System.out.println(" ! " + ex.getMessage());
+            }
+        }
+        if (regs.isEmpty()) {
+            System.out.println("Keine Module registriert – Abbruch.");
+            return;
+        }
+
+        // Lernfortschritt direkt auf 'erfüllt' setzen
+        for (String mid : regs) {
+            int[] pr = gameService.moduleProgressAndRequired(pid, mid, player);
+            int need = Math.max(0, pr[1] - pr[0]);
+            if (need > 0) gameService.moduleApplyLearning(pid, mid, player, OperatorType.ADDITION, need);
+            int[] pr2 = gameService.moduleProgressAndRequired(pid, mid, player);
+            System.out.printf(" -> %s: %d / %d%n", mid, pr2[0], pr2[1]);
+        }
+
+        // Prüfungsphase starten
+        GameContext ctx = new GameContext(player, 4242L);
+        TurnManager tm = new TurnManager(gameService);
+        tm.startRound(ctx, 4242L);
+
+        // Ein paar Turns laufen lassen; sollte sofort/rasch enden
+        while (true) {
+            tm.beginTurn(ctx);
+            tm.playSelectedInOrder(ctx, List.of());
+            TurnResult res = tm.endTurnWithKeep(ctx, List.of());
+            if (res.phaseEnded()) {
+                System.out.println("Phase endete durch allModulesDone=true.");
+                break;
+            }
+        }
+        tm.endPhase(ctx);
+    }
+
+    public static void methodLecturePoolDistributionDemo(GameService gameService) {
+        if (CURRENT_PLAYER == null) { System.out.println("Bitte zuerst methodChooseFieldOfStudy(...) ausführen."); return; }
+        final Player player = CURRENT_PLAYER;
+        final String pid    = CURRENT_PLAYER_ID;
+
+        GameContext ctx = new GameContext(player, 5151L);
+        TurnManager tm = new TurnManager(gameService);
+
+        // VL-Block starten und Lecture-Mode explizit aktivieren
+        ctx.enableLectureProgressMode(true);
+        tm.startRound(ctx, 5151L);
+
+        // eingeschriebene/offene Module bestimmen (hier: vorhandene PlayerModule außer PASSED)
+        List<String> enrolled = gameService.listEnrolledModuleIds(pid);
+        if (enrolled.isEmpty()) {
+            System.out.println("Keine eingeschriebenen Module vorhanden. Registriere ein Modul für die Demo.");
+            String mid = prompt("Modul-ID: ").trim();
+            if (!mid.isEmpty()) {
+                gameService.moduleRegisterForExam(pid, mid, player); // erzeugt PlayerModule
+                enrolled = gameService.listEnrolledModuleIds(pid);
+            }
+        }
+
+        // (Optional) auch im Context hinterlegen, damit andere Anzeigen (Snapshots) konsistent sind
+        if (!enrolled.isEmpty()) {
+            ctx.setSemesterModuleIds(enrolled);
+        }
+
+        int pool = promptIntInRange("VL-Pool (LEARN_PROGRESS, ADD) eingeben (z. B. 25): ", 0, 100000);
+        if (pool > 0 && !enrolled.isEmpty()) {
+            Map<String,Integer> bd = gameService.distributeLectureBufferCappedWithBreakdown(
+                    ctx, pool, enrolled, ctx.getRng());
+            int applied = bd.values().stream().mapToInt(Integer::intValue).sum();
+            System.out.println("Verteilt (capped): applied=" + applied
+                    + " über " + enrolled.size() + " Module | breakdown=" + bd);
+        }
+
+        System.out.println("VL-Snapshot: " + ctx.getLectureProgressSnapshot());
+        tm.endPhase(ctx);
     }
 
 
 
+
     // ---------- Private Helper ----------
-    // Generic table printer
-    /**
-     * Prints a table with dynamic column widths.
-     *
-     * @param headers    column names
-     * @param rows       Lines; each line is a list/array of strings (null -> “-”)
-     * @param rightAlign true = right-aligned for the column; false = left-aligned
-     */
+    private static String prompt(String message) {
+        System.out.print(message);
+        if (!IN.hasNextLine()) throw new IllegalStateException("Keine Konsoleneingabe verfügbar");
+        return IN.nextLine().trim();
+    }
+
+    private static int promptIntInRange(String message, int min, int max) {
+        while (true) {
+            System.out.print(message);
+            if (!IN.hasNextLine()) throw new IllegalStateException("Keine Konsoleneingabe verfügbar");
+            String s = IN.nextLine().trim();
+            if (s.isEmpty()) s = "0";
+            try {
+                int v = Integer.parseInt(s);
+                if (v < min || v > max) {
+                    System.out.println("Bitte eine Zahl zwischen " + min + " und " + max + " eingeben.");
+                    continue;
+                }
+                return v;
+            } catch (NumberFormatException ex) {
+                System.out.println("Ungültig, bitte eine Ganzzahl eingeben.");
+            }
+        }
+    }
+
     private static void printTable(String[] headers, List<String[]> rows, boolean[] rightAlign) {
         // Nulls zu "-" normalisieren und gleichzeitig Max-Breiten bestimmen
         int cols = headers.length;
@@ -1373,7 +1600,6 @@ public class ConsoleTestMethods {
                 if (!printedHeader) { System.out.println("Neu freigeschaltet:"); printedHeader = true; }
                 System.out.println(" - " + name + " (" + id + "): Wert " + val + " (Baseline +" + base + ", Reward für Freischaltung verbraucht)");
             }
-            // (C) Sonstige Spezialfälle kannst du bei Bedarf ergänzen
         }
     }
 
@@ -1483,5 +1709,112 @@ public class ConsoleTestMethods {
             return new int[]{0,0};
         }
     }
+
+    private static String formatRequiredText(int required, Integer min, Integer max) {
+        if (required > 0) return String.valueOf(required);
+        if (min != null && max != null) return min + "–" + max;
+        if (min != null) return String.valueOf(min);
+        if (max != null) return String.valueOf(max);
+        return "0";
+    }
+
+    private static List<Skill> ensureSkillsForDeltas(GameService gameService,
+                                                     List<Skill> base,
+                                                     Map<String,Integer> deltas) throws SQLException {
+        if (deltas == null || deltas.isEmpty()) return base;
+
+        Map<String, Skill> baseById = new HashMap<>();
+        for (Skill s : base) baseById.put(s.getSkillId(), s);
+
+        // Einmal alle Skills laden und als Lookup nutzen
+        List<Skill> all = gameService.getAllSkills();
+        Map<String, Skill> allById = new HashMap<>();
+        for (Skill s : all) allById.put(s.getSkillId(), s);
+
+        List<Skill> expanded = new ArrayList<>(base);
+        for (String skillId : deltas.keySet()) {
+            if (!baseById.containsKey(skillId)) {
+                Skill s = allById.get(skillId);
+                if (s != null) {
+                    expanded.add(s);
+                } else {
+                    System.out.println("[Warn] Delta verweist auf unbekannte Skill-ID: " + skillId);
+                }
+            }
+        }
+        return expanded;
+    }
+
+    private static void runTurnsAutoPlay(GameService gameService, TurnManager tm, GameContext ctx, boolean keepNone) {
+        int rounds = switch (ctx.getRoundPhase()) {
+            case LECTURE_PERIOD      -> gameService.getGameParameters().getPhaseLectureRounds();
+            case LECTURE_FREE_PERIOD -> gameService.getGameParameters().getPhaseLectureFreeRounds();
+            case EXAMINATION_PERIOD  -> gameService.getGameParameters().getPhaseExamRounds();
+            case REPEAT_EXAMINATION  -> gameService.getGameParameters().getPhaseRetakeExamRounds();
+        };
+        int maxTurns = rounds * gameService.getGameParameters().getPhaseTurnsPerRound();
+
+        int safety = 0;
+        while (safety++ < maxTurns + 5) {
+            tm.beginTurn(ctx);
+
+            List<Integer> order = pickPlayableOrder(
+                    tm.getCurrentHand(),
+                    ctx.getPlayer().get(ResourceType.ENERGY).getCurrent()
+            );
+
+            tm.playSelectedInOrder(ctx, order);
+
+            // aktuell: nichts behalten
+            TurnResult res = tm.endTurnWithKeep(ctx, keepNone ? List.of() : List.of());
+
+            System.out.printf(" - Turn %d: played=%d, kept=%d%n",
+                    tm.getTurnCounter(), order.size(), tm.getCarryOverKept().size());
+
+            if (res.phaseEnded()) {
+                System.out.println(" -> Runde beendet.");
+                break;
+            }
+        }
+    }
+
+    private static List<Integer> pickPlayableOrder(List<PlayerCard> hand, int energyAvail) {
+        List<int[]> pairs = new ArrayList<>();
+        for (int i = 0; i < hand.size(); i++) {
+            pairs.add(new int[]{ i, Math.max(0, hand.get(i).getEnergyConsumption()) });
+        }
+        pairs.sort(Comparator.comparingInt(a -> a[1])); // billig zuerst
+        List<Integer> order = new ArrayList<>();
+        int left = energyAvail;
+        for (int[] p : pairs) {
+            if (p[1] <= left) { order.add(p[0]); left -= p[1]; }
+        }
+        return order;
+    }
+
+    private static void printModuleProgressSnapshot(GameService gameService, String playerId, Player player, GameContext ctx, List<String> moduleIds, String label) {
+        System.out.println("\n--- " + label + " ---");
+        Map<String,Integer> vlSnap = ctx.getLectureProgressSnapshot();
+        for (String mid : moduleIds) {
+            int[] examPR = gameService.moduleProgressAndRequired(playerId, mid, player); // [progress, required] für Prüfung
+            int miniReq  = gameService.moduleGetMinibossRequiredLearning(playerId, mid, player);
+            int vlNow    = vlSnap.getOrDefault(mid, 0);
+            System.out.printf(" %s | VL: %d / %d | EXAM: %d / %d%n",
+                    mid, vlNow, miniReq, examPR[0], examPR[1]);
+        }
+    }
+
+    private static void printExamProgressSnapshot(GameService gs, String playerId, Player player, List<String> registered) {
+        if (registered == null || registered.isEmpty()) {
+            System.out.println("--- Exam-Snapshot --- (keine registrierten Module)");
+            return;
+        }
+        System.out.println("\n--- Snapshot in der Prüfungsphase ---");
+        for (String mid : registered) {
+            int[] pr = gs.moduleProgressAndRequired(playerId, mid, player);
+            System.out.printf(" %s | EXAM: %d / %d%n", mid, pr[0], pr[1]);
+        }
+    }
+
 
 }
