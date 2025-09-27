@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox maxWidth="200" prefHeight="239.0" prefWidth="165.0" spacing="6" xmlns="http://javafx.com/javafx/24.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniol.studycards.gui.screencomponents.bosscard.BossCardTileController">
+    <Label fx:id="lblName" alignment="CENTER" maxWidth="1.7976931348623157E308" styleClass="card-title" text="lblName" />
+    <Region fx:id="img" prefHeight="60" prefWidth="60.0" styleClass="card-image" />
+    <Label fx:id="lblDesc" alignment="CENTER" maxWidth="1.7976931348623157E308" text="lblDesc" wrapText="true" />
+    <Label fx:id="lblEffects" alignment="TOP_CENTER" maxWidth="1.7976931348623157E308" styleClass="card-effects" text="lblEffects" wrapText="true" />
+   <padding>
+      <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
+   </padding>
+</VBox>
