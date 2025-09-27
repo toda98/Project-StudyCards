@@ -1,6 +1,8 @@
 package de.uniol.studycards.gui.scene;
 
 import de.uniol.studycards.gui.common.AppFacade;
+import de.uniol.studycards.gui.screens.cardgame.CardGameController;
+import de.uniol.studycards.gui.screens.cardgame.CardGamePresenter;
 import de.uniol.studycards.gui.screens.characterrating.CharacterRatingController;
 import de.uniol.studycards.gui.screens.characterrating.CharacterRatingPresenter;
 import de.uniol.studycards.gui.screens.choosefieldofstudy.FieldOfStudyController;
@@ -96,7 +98,7 @@ public final class SceneManager {
     private Parent buildPlayerNameInput() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/de/uniol/studycards/gui/views/PlayerNameInputView.fxml"
+                    "/views/PlayerNameInputView.fxml"
             ));
             Parent root = loader.load();
 
@@ -115,7 +117,7 @@ public final class SceneManager {
     private Parent buildFieldOfStudy() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/de/uniol/studycards/gui/views/FieldOfStudyView.fxml"
+                    "/views/FieldOfStudyView.fxml"
             ));
             Parent root = loader.load();
 
@@ -134,7 +136,7 @@ public final class SceneManager {
     private Parent buildCharacterRating() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/de/uniol/studycards/gui/views/CharacterRatingView.fxml"
+                    "/views/CharacterRatingView.fxml"
             ));
             Parent root = loader.load();
 
@@ -153,7 +155,7 @@ public final class SceneManager {
     private Parent buildSkillOverview() {
         try {
             FXMLLoader loader = new javafx.fxml.FXMLLoader(getClass().getResource(
-                    "/de/uniol/studycards/gui/views/SkillOverviewView.fxml"
+                    "/views/SkillOverviewView.fxml"
             ));
             Parent root = loader.load();
 
@@ -171,7 +173,7 @@ public final class SceneManager {
     private Parent buildStudyModuleOverview() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/de/uniol/studycards/gui/views/StudyModuleOverviewView.fxml"
+                    "/views/StudyModuleOverviewView.fxml"
             ));
             Parent root = loader.load();
 
@@ -190,7 +192,7 @@ public final class SceneManager {
     private Parent buildProgressOverview() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/de/uniol/studycards/gui/views/ProgressOverviewView.fxml"
+                    "/views/ProgressOverviewView.fxml"
             ));
             Parent root = loader.load();
 
@@ -209,13 +211,13 @@ public final class SceneManager {
     private Parent buildCardGame() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                    "/de/uniol/studycards/gui/views/CardGameView.fxml"
+                    "/views/CardGameView.fxml"
             ));
             Parent root = loader.load();
 
-            de.uniol.studycards.gui.screens.cardgame.CardGameController controller = loader.getController();
-            de.uniol.studycards.gui.screens.cardgame.CardGamePresenter presenter =
-                    new de.uniol.studycards.gui.screens.cardgame.CardGamePresenter(appFacade, controller, this);
+            CardGameController controller = loader.getController();
+            CardGamePresenter presenter =
+                    new CardGamePresenter(appFacade, controller, this);
             controller.setPresenter(presenter);
 
             // Semester-Module von AppFacade übernehmen (Auswahl aus ProgressOverview)
