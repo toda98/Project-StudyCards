@@ -9,14 +9,6 @@ public abstract class Resource {
     private int max;
     private int current;
 
-    /**
-     * Creates a resource with an immutable upper bound.
-     * The initial {@code current} value is clamped to {@code [0, max]}.
-     *
-     * @param max     inclusive upper bound (must be >= 0)
-     * @param current initial value; clamped to {@code [0, max]}
-     * @throws IllegalArgumentException if {@code max < 0}
-     */
     protected Resource(int max, int current) {
         if (max < 0) throw new IllegalArgumentException("max < 0");
         this.max = max;

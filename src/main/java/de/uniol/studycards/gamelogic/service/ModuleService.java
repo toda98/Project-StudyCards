@@ -205,6 +205,7 @@ public class ModuleService {
         boolean passed = pm.meetsLearningRequirement();
 
         if (passed) {
+            pm.incrementAttempt();
             pm.markPassed();
             int cp = moduleById.get(moduleId).getCreditPoints();
             earnedCreditsByPlayer.merge(playerId, cp, Integer::sum);
@@ -233,13 +234,14 @@ public class ModuleService {
                 if (award > 0) s.add(award);
             }
 
-
             if (extraFromMiniboss) pm.clearMinibossSkillBonusPending();
+            pm.unregisterExam();
 
-            return new ExamResult(true, +5, -2);
+            return new ExamResult(true, 0, 0); // TODO in GameParameters auslagern
         } else {
             pm.markFailed();
-            return new ExamResult(false, +10, -2);
+            pm.unregisterExam();
+            return new ExamResult(false, +10, -1); // TODO in GameParameters auslagern
         }
     }
 

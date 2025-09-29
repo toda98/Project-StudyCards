@@ -71,7 +71,7 @@ public class ConsoleTestMethods {
     }
 
     public static void methodBuildDeckWithParams(GameService gameService) {
-        Deck<PlayerCard> deck = gameService.buildPlayerCardDeckForPhase(CardPhaseType.LECTURE, 42L);
+        Deck<PlayerCard> deck = gameService.buildPlayerCardDeckForRound(gameService.getCurrentContext(), 42L);
         System.out.println("Deck gebaut (params): size = " + deck.size()
                 + ", handSize = " + deck.getHandSize());
         System.out.println("Gezogene Hand:");
@@ -153,7 +153,7 @@ public class ConsoleTestMethods {
     }
 
     public static void methodBuildDeck(GameService gameService) {
-        Deck<PlayerCard> deck = gameService.buildPlayerCardDeckForPhase(CardPhaseType.LECTURE, 42L);
+        Deck<PlayerCard> deck = gameService.buildPlayerCardDeckForRound(gameService.getCurrentContext(), 42L);
         System.out.println("Deck gebaut mit " + deck.size() + " Karten");
         System.out.println("Handgröße: " + deck.getHandSize());
 
@@ -847,7 +847,7 @@ public class ConsoleTestMethods {
 
             // Deck bauen + MaxTurns bestimmen
             long seed = 1337L;
-            Deck<PlayerCard> deck = gameService.buildPlayerCardDeckForPhase(phase, seed);
+            Deck<PlayerCard> deck = gameService.buildPlayerCardDeckForRound(gameService.getCurrentContext(), seed);
 
             // Prüfung: Handkarten darf nicht größer als Deckgröße sein
             if (deck.getHandSize() > gameService.getGameParameters().getDeckPlayerSize()) {

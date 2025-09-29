@@ -2,8 +2,7 @@ package de.uniol.studycards.gamelogic.service;
 
 import de.uniol.studycards.datastorage.DataRepository;
 import de.uniol.studycards.datastorage.storage.CurriculumStorage;
-import de.uniol.studycards.gamelogic.GameContext;
-import de.uniol.studycards.gamelogic.RoundPhaseType;
+import de.uniol.studycards.gamelogic.*;
 import de.uniol.studycards.gamelogic.cache.CardCache;
 import de.uniol.studycards.gamelogic.common.Clamp;
 import de.uniol.studycards.gamelogic.common.GameParameters;
@@ -29,14 +28,6 @@ import java.util.*;
 
 /**
  * Facade for gameplay operations used by the UI layer.
- * <p>
- * Design notes:
- * <ul>
- *   <li><strong>Read-only DB:</strong> all data is read via {@link DataRepository}; no writes.</li>
- *   <li><strong>Caching:</strong> cards and fields of study are cached in memory;
- *   <li><strong>Bonuses:</strong> trait -> skill bonus mappings are loaded on first use.</li>
- *   <li><strong>Stars:</strong> valid range is {@code 0..3}; {@code 0} means “not selected” and is ignored.</li>
- * </ul>
  */
 public class GameService {
     private final DataRepository repo;
@@ -44,60 +35,23 @@ public class GameService {
     private CardCache<PlayerCard> playerCardCache;
     private CardCache<BossCard> bossCardCache;
     private List<FieldOfStudy> fieldOfStudyList;
-    private CharacteristicService charService;
     private final Map<String, Map<String,Integer>> characteristicStarsCache = new HashMap<>();
     private Map<String, List<CharTraitSkillBonus>> bonusByCharTrait;
 
+    private CharacteristicService charService;
     private ModuleService moduleService;
     private final CardService cardService;
+    private GameContext ctx;
+    private SemesterManager semesterManager;
+    private TurnManager turnManager;
 
-    private String currentPlayerId = "default"; //TODO: Das hier umbauen
-    public void setCurrentPlayerId(String id) { this.currentPlayerId = (id == null ? "default" : id); } //TODO: Das hier umbauen
-
-    /**
-     * Creates the service and initializes in-memory caches from the repository.
-     * @throws RuntimeException if initial loading fails
-     */
     public GameService(DataRepository repo) {
         this.repo = repo;
         this.cardService = new CardService();
         initCache();
     }
 
-    /** Returns all characteristics from the repository. */
-    public List<Characteristic> listCharacteristics() throws SQLException {
-        return repo.loadAllCharacteristics();
-    }
-
-    /**
-     * Loads cards and fields of study into in-memory caches.
-     * Called from the constructor; re-run only if a full refresh is needed.
-     * @throws RuntimeException if any SQL error occurs
-     */
-    private void initCache() {
-        try {
-            List<PlayerCard> allPlayers = repo.loadAllPlayerCards();
-            this.playerCardCache = new CardCache<>(allPlayers);
-
-            List<BossCard> allBoss = repo.loadAllBossCards();
-            this.bossCardCache = new CardCache<>(allBoss);
-
-            this.fieldOfStudyList = repo.loadAllFieldOfStudy();
-            this.gameParameters = repo.loadAllGameParameters();
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to load data", e);
-        }
-    }
-
-    /**
-     * Creates a default player instance using the configured game parameters.
-     * Initializes energy and stress values based on the defaults:
-     * - Energy starts at the configured start value and also defines the maximum.
-     * - Stress starts at 0 with a configurable maximum limit.
-     *
-     * @return new player with default energy and stress resources
-     */
+    // ---------- Init Player ----------
     public Player createDefaultPlayerFromParams() {
         GameParameters p = getGameParameters();
 
@@ -123,10 +77,6 @@ public class GameService {
         return p;
     }
 
-    /**
-     * Loads the relevant skills for the player's field and stores them on the Player instance.
-     * (Needed so ModuleService can check matching skills reliably.)
-     */
     public void initializePlayerSkillsForField(Player p) {
         try {
             List<Skill> skills = getSkillsForPlayer(p);
@@ -137,7 +87,6 @@ public class GameService {
         }
     }
 
-    /** Uses the current RoundPhase from GameContext */
     public Deck<PlayerCard> buildPlayerCardDeckForRound(GameContext ctx, long seed) {
         EnumSet<CardPhaseType> phases = ctx.getActiveCardPhasesForRound();
         List<PlayerCard> pool = getAllPlayerCards().stream()
@@ -152,7 +101,6 @@ public class GameService {
                 .buildShuffled();
     }
 
-    /** Uses the current RoundPhase from GameContext */
     public Deck<BossCard> buildBossCardDeckForRound(GameContext ctx, long seed) {
         EnumSet<CardPhaseType> phases = ctx.getActiveCardPhasesForRound();
         List<BossCard> pool = getAllBossCards().stream()
@@ -168,30 +116,15 @@ public class GameService {
                 .buildShuffled();
     }
 
-    /**
-     * Plays a card in the given context:
-     * - checks conditions,
-     * - resolves choice groups & effects,
-     * - schedules delayed effects and event triggers.
-     * Player resources (ENERGY/STRESS) are applied directly.
-     * LEARN_PROGRESS is forwarded to ModuleService when an active module is present; otherwise ignored.
-     */
     public void playPlayerCard(PlayerCard card, GameContext ctx) {
-        cardService.play(card, ctx, moduleService);
+        cardService.play(card, ctx, moduleService, LearnSource.PLAYER);
     }
 
     public void playBossCard(BossCard card, GameContext ctx, String playerId) {
         if (card == null) return;
-        Effect[] effs = card.getCardEffect();
-        if (effs == null) return;
-
-        cardService.playImmediateCardLike(effs, ctx, playerId, moduleService);
+        cardService.playImmediateCardLike(card, ctx, playerId, moduleService, LearnSource.BOSS);
     }
 
-    /**
-     * Selects the player's field of study by ID from cache.
-     * On success also initializes ModuleService for the chosen field (used for module progress/exams).
-     */
     public boolean chooseFieldOfStudyById(Player player, String fieldId) {
         if (player == null || fieldId == null) return false;
         if (fieldOfStudyList == null) return false;
@@ -213,13 +146,6 @@ public class GameService {
         return false;
     }
 
-    /**
-     * Computes skill deltas from the cached star ratings and applies them to the given player.
-     * Skill values are clamped inside the {@code Player/Skill} logic.
-     *
-     * @return a map of {@code skillId --> applied delta}
-     * @throws SQLException if bonus mappings could not be loaded
-     */
     public Map<String,Integer> finalizeCharacteristicsAndApply(String playerId, Player player) throws SQLException {
         Map<String,Integer> deltas = previewSkillDeltas(playerId);
         if (deltas.isEmpty()) return deltas;
@@ -238,22 +164,10 @@ public class GameService {
         return deltas;
     }
 
-    /** Ensures trait --> skill bonuses are loaded into memory. */
     private void ensureBonusesLoaded() throws SQLException {
         if (bonusByCharTrait == null) bonusByCharTrait = repo.loadAllCharTraitSkillBonuses();
     }
 
-    /**
-     * Computes the skill deltas for the given player based on in-memory star selections.
-     * <ul>
-     *   <li>Stars {@code 0} are ignored.</li>
-     *   <li>Per mapping, stars are clamped via {@code CharTraitSkillBonus.clamp(stars)}.</li>
-     *   <li>Only ADDITION/SUBTRACTION are applied; other operators are ignored here.</li>
-     * </ul>
-     *
-     * @return map of {@code skillId --> delta} (can be negative)
-     * @throws SQLException if bonus mappings could not be loaded
-     */
     public Map<String,Integer> previewSkillDeltas(String playerId) throws SQLException {
         ensureBonusesLoaded();
         Map<String,Integer> deltas = new HashMap<>();
@@ -279,17 +193,12 @@ public class GameService {
         return deltas;
     }
 
-    /** Lightweight DTO for previewing deltas alongside skill metadata. */
     public static final class SkillPreview {
         public final Skill skill;
         public final int delta;
         public SkillPreview(Skill skill, int delta) { this.skill = skill; this.delta = delta; }
     }
 
-    /**
-     * Groups the computed deltas by {@link SkillType} for UI consumption.
-     * Skills without deltas are omitted in this view.
-     */
     public Map<SkillType, List<SkillPreview>> previewSkillDeltasGrouped(String playerId) throws SQLException {
         Map<String,Integer> deltas = previewSkillDeltas(playerId);
         List<Skill> all = getAllSkills();
@@ -307,8 +216,213 @@ public class GameService {
         return grouped;
     }
 
-    // Getter & Setter
-    public String getCurrentPlayerId() { return currentPlayerId; }
+    public List<String> listFailedModuleIds(String playerId) {
+        List<String> out = new ArrayList<>();
+        List<String> enrolled = listEnrolledModuleIds(playerId);
+        if (enrolled == null || enrolled.isEmpty()) return out;
+        for (String mid : enrolled) {
+            ModuleState st = getModuleState(playerId, mid);
+            if (st == ModuleState.FAILED) out.add(mid);
+        }
+        return out;
+    }
+
+
+    // ---------- CardGame ----------
+    public void initializeNewSession(Player player, long seed) {
+        Objects.requireNonNull(player, "player");
+        this.ctx = new GameContext(player, seed);
+        this.semesterManager = new SemesterManager(this);
+        this.turnManager = semesterManager.getTurnManager();
+    }
+
+    public void enrollModulesForSemester(String playerId, List<String> moduleIds, Player player) {
+        if (moduleIds == null || moduleIds.isEmpty()) return;
+        requireModuleServiceReady();
+        for (String mid : moduleIds) {
+            try {
+                moduleService.enroll(playerId, mid, player);
+            } catch (Exception ex) {
+                System.out.println("[Warn] enroll(" + mid + ") skipped: " + ex.getMessage());
+            }
+        }
+    }
+
+    public List<String> getSemesterModuleIds() {
+        if (ctx == null) return List.of();
+        return ctx.getSemesterModuleIds();
+    }
+
+    public void startLectureBlock(int index) {
+        if (ctx == null) throw new IllegalStateException("GameContext fehlt. initNewGame zuerst aufrufen.");
+        ctx.setRoundPhase(RoundPhaseType.LECTURE_PERIOD);
+        long seed = ctx.getSemesterSeed() + (index == 1 ? 111L : 222L);
+        semesterManager.startLectureBlock(ctx, seed);
+    }
+
+    public void resetLectureProgress() {
+        if (ctx == null) return;
+        semesterManager.resetLectureProgress(ctx);
+    }
+
+    public void endLectureBlock() {
+        if (ctx == null) return;
+        semesterManager.endLectureBlock(ctx);
+    }
+
+    public void beginExamPhase() {
+        if (ctx == null) throw new IllegalStateException("GameContext fehlt. initNewGame zuerst aufrufen.");
+        long seed = ctx.getSemesterSeed() * 37L + 7L;
+        semesterManager.beginExamPhase(ctx, seed);
+    }
+
+    public void registerExams(List<String> moduleIds) {
+        if (ctx == null) return;
+        semesterManager.registerExams(ctx, moduleIds);
+    }
+
+    public void evaluateAllRegisteredExams() {
+        if (ctx == null) return;
+        semesterManager.evaluateAllRegisteredExams(ctx);
+    }
+
+    public void startLectureFreeBlock(List<String> targetModuleIds) {
+        if (ctx == null) throw new IllegalStateException("GameContext fehlt. initNewGame zuerst aufrufen.");
+        long seed = ctx.getSemesterSeed() * 13L + 5L;
+        semesterManager.startLectureFreeBlock(ctx, targetModuleIds, seed);
+    }
+
+    public void beginRepeatExamPhase(List<String> moduleIds) {
+        if (ctx == null) throw new IllegalStateException("GameContext fehlt. initNewGame zuerst aufrufen.");
+        long seed = ctx.getSemesterSeed() * 17L + 9L;
+        semesterManager.beginRepeatExamPhase(ctx, moduleIds, seed);
+    }
+
+    public void endCurrentPhase() {
+        if (ctx == null || turnManager == null) return;
+        turnManager.endPhase(ctx);
+    }
+
+    public void nextSemester() {
+        if (ctx == null) return;
+        semesterManager.incrementSemester(ctx);
+    }
+
+    public void beginTurn() {
+        if (ctx == null || turnManager == null) throw new IllegalStateException("Context/TurnManager missing.");
+        turnManager.beginTurn(ctx);
+    }
+
+    public void playSelectedInOrder(List<Integer> indexOrder) {
+        if (ctx == null || turnManager == null) throw new IllegalStateException("Context/TurnManager fehlt.");
+        turnManager.playSelectedInOrder(ctx, indexOrder);
+    }
+
+    public TurnResult endTurnWithKeep(List<Integer> keepIndicesFromUnplayed) {
+        if (ctx == null || turnManager == null) throw new IllegalStateException("Context/TurnManager fehlt.");
+        TurnResult tr = turnManager.endTurnWithKeep(ctx, keepIndicesFromUnplayed);
+        ctx.maybeExpireTempEnergyAtEndOfTurn();
+        ctx.tickAndExpireStressModsAtEndOfTurn();
+        return tr;
+    }
+
+    public TurnResult runSingleTurn() {
+        if (ctx == null || turnManager == null) throw new IllegalStateException("Context/TurnManager fehlt.");
+        return turnManager.runSingleTurn(ctx);
+    }
+
+    public RoundPhaseType getRoundPhase() {
+        return (ctx != null ? ctx.getRoundPhase() : null);
+    }
+
+    public int getCurrentTurnNumber() {
+        return (turnManager != null ? turnManager.getTurnCounter() : 0);
+    }
+
+    public Player getCurrentPlayer() {
+        return (ctx != null ? ctx.getPlayer() : null);
+    }
+
+    public List<PlayerCard> getCurrentHand() {
+        return (turnManager != null ? turnManager.getCurrentHand() : List.of());
+    }
+    public List<PlayerCard> getLastPlayedPlayerCards() {
+        return (turnManager != null ? turnManager.getLastPlayed() : List.of());
+    }
+    public List<PlayerCard> getLastUnplayedPlayerCards() {
+        return (turnManager != null ? turnManager.getLastUnplayed() : List.of());
+    }
+    public List<PlayerCard> getCarryOverKeptCards() {
+        return (turnManager != null ? turnManager.getCarryOverKept() : List.of());
+    }
+    public List<BossCard> getLastBossPlayed() {
+        return (turnManager != null ? turnManager.getLastBossPlayed() : List.of());
+    }
+
+    public Map<String,Integer> getLectureProgressSnapshot() {
+        return (ctx != null ? ctx.getLectureProgressSnapshot() : Map.of());
+    }
+
+    public Map<String,Integer> getLectureMinibossRequiredByModule() {
+        if (ctx == null) return Map.of();
+        List<String> ids = ctx.getSemesterModuleIds();
+        if (ids == null || ids.isEmpty()) return Map.of();
+
+        String pid = getCurrentPlayerId();
+        Player p = ctx.getPlayer();
+        Map<String,Integer> out = new LinkedHashMap<>();
+        for (String mid : ids) {
+            int req = moduleGetMinibossRequiredLearning(pid, mid, p);
+            out.put(mid, req);
+        }
+        return out;
+    }
+
+    public List<String> listRegisteredModuleIds(String playerId) {
+        requireModuleServiceReady();
+        return moduleService.listRegisteredModuleIds(playerId);
+    }
+
+    public Map<String,Integer> getExamCurrentProgressByModule() {
+        Map<String,int[]> both = getExamProgressAndRequiredByModule();
+        if (both.isEmpty()) return Map.of();
+        Map<String,Integer> cur = new LinkedHashMap<>();
+        for (var e : both.entrySet()) cur.put(e.getKey(), e.getValue()[0]);
+        return cur;
+    }
+
+    public Map<String,Integer> getExamRequiredByModule() {
+        Map<String,int[]> both = getExamProgressAndRequiredByModule();
+        if (both.isEmpty()) return Map.of();
+        Map<String,Integer> req = new LinkedHashMap<>();
+        for (var e : both.entrySet()) req.put(e.getKey(), e.getValue()[1]);
+        return req;
+    }
+
+    public Map<String,Integer> getLastPlayerLearnBreakdown() {
+        return (turnManager != null ? turnManager.getLastPlayerLearnBreakdown() : Map.of());
+    }
+    public Map<String,Integer> getLastBossLearnBreakdown() {
+        return (turnManager != null ? turnManager.getLastBossLearnBreakdown() : Map.of());
+    }
+    public List<String> getLastPlayerChoiceNotes() {
+        return (turnManager != null ? turnManager.getLastPlayerChoiceNotes() : List.of());
+    }
+    public List<String> getLastBossChoiceNotes() {
+        return (turnManager != null ? turnManager.getLastBossChoiceNotes() : List.of());
+    }
+
+    public List<BossCard> getActiveEventCardsPlaceholder() {
+        return List.of(); // TODO for now Placeholder
+    }
+
+
+    // ---------- Getter & Setter ----------
+    public String getCurrentPlayerId() {
+        return (ctx != null && ctx.getPlayer() != null)
+                ? ctx.getPlayer().getPlayerId()
+                : null;
+    }
     public GameParameters getGameParameters() {
         return gameParameters;
     }
@@ -508,7 +622,83 @@ public class GameService {
         return earned;
     }
 
+    public AggregatedPreview previewSelectedOrder(List<Integer> handIndices) {
+        if (turnManager == null) return new AggregatedPreview(0,0,0,0);
+        List<PlayerCard> hand = turnManager.getCurrentHand();
+        if (hand == null || hand.isEmpty() || handIndices == null || handIndices.isEmpty()) {
+            return new AggregatedPreview(0,0,0,0);
+        }
+
+        long lp = 0;
+        int stress = 0;
+        int energyMaxDelta = 0;
+        int energyCost = 0;
+
+        for (int idx : handIndices) {
+            if (idx < 0 || idx >= hand.size()) continue;
+            PlayerCard c = hand.get(idx);
+            energyCost += Math.max(0, c.getEnergyConsumption());
+
+            Effect[] effs = c.getCardEffect();
+            if (effs == null) continue;
+
+            for (var e : effs) {
+                if (e == null) continue;
+                int v = e.getEffectValue();
+                OperatorType op = (e.getOperatorType() != null) ? e.getOperatorType() : OperatorType.ADDITION;
+
+                switch (e.getAffectedResourceType()) {
+                    case LEARN_PROGRESS -> lp = switch (op) {
+                        case ADDITION       -> lp + v;
+                        case SUBTRACTION    -> lp - v;
+                        case MULTIPLICATION -> lp * v;
+                        case DIVISION       -> (v == 0 ? lp : lp / v);
+                        default             -> lp;
+                    };
+                    case STRESS -> {
+                        stress = switch (op) {
+                            case ADDITION       -> stress + v;
+                            case SUBTRACTION    -> stress - v;
+                            case MULTIPLICATION -> stress * v;
+                            case DIVISION       -> (v == 0 ? stress : stress / v);
+                            default             -> stress;
+                        };
+                    }
+                    case ENERGY -> {
+                        energyMaxDelta = switch (op) {
+                            case ADDITION       -> energyMaxDelta + v;
+                            case SUBTRACTION    -> energyMaxDelta - v;
+                            case MULTIPLICATION -> energyMaxDelta * v;
+                            case DIVISION       -> (v == 0 ? energyMaxDelta : energyMaxDelta / v);
+                            default             -> energyMaxDelta;
+                        };
+                    }
+                    default -> {}
+                }
+            }
+        }
+        return new AggregatedPreview(lp, stress, energyMaxDelta, energyCost);
+    }
+
+
+
     // ---------- Private Helpers ----------
+    private void initCache() {
+        try {
+            List<PlayerCard> allPlayers = repo.loadAllPlayerCards();
+            this.playerCardCache = new CardCache<>(allPlayers);
+
+            List<BossCard> allBoss = repo.loadAllBossCards();
+            this.bossCardCache = new CardCache<>(allBoss);
+
+            this.fieldOfStudyList = repo.loadAllFieldOfStudy();
+            this.gameParameters = repo.loadAllGameParameters();
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to load data", e);
+        }
+    }
+
     private void requireModuleServiceReady() {
         if (moduleService == null) {
             throw new IllegalStateException("ModuleService ist nicht initialisiert. "
@@ -522,14 +712,28 @@ public class GameService {
         return false;
     }
 
-    private static void logDeckBuild(String kind, EnumSet<CardPhaseType> phases) {
-        System.out.println("[Deck] Building " + kind + " deck for phases = " + phases);
+    private Map<String, int[]> getExamProgressAndRequiredByModule() {
+        if (ctx == null) return Map.of();
+        String pid = getCurrentPlayerId();
+        Player p = ctx.getPlayer();
+        List<String> regs = listRegisteredModuleIds(pid);
+        if (regs == null || regs.isEmpty()) return Map.of();
+
+        Map<String,int[]> out = new LinkedHashMap<>();
+        for (String mid : regs) {
+            int[] pr = moduleProgressAndRequired(pid, mid, p); // [current, required]
+            out.put(mid, pr);
+        }
+        return out;
     }
 
 
-    /** For UI / Console only after field of study is selected */
-    public boolean isModuleApiReady() { return moduleService != null; }
+    // ---------- Records ----------
+    public static record AggregatedPreview(long learnProgress, int stressDelta, int energyMaxDelta, int energyCost) {}
 
+
+
+    /** For UI / Console only after field of study is selected */
     public void moduleRegisterForExam(String playerId, String moduleId, Player player) {
         requireModuleServiceReady();
         moduleService.registerForExam(playerId, moduleId, player);
@@ -545,12 +749,6 @@ public class GameService {
         return moduleService.getMinibossRequiredLearning(playerId, moduleId, player);
     }
 
-    public void moduleApplyLearning(String playerId, String moduleId, Player player,
-                                    OperatorType op, int value) {
-        requireModuleServiceReady();
-        moduleService.applyLearning(playerId, moduleId, player, op, value);
-    }
-
     public ModuleService.ExamResult moduleEvaluate(String playerId, String moduleId, Player player,
                                                    ModuleService.ExamContext ctx) throws SQLException {
         Map<String,Integer> baselines = previewSkillDeltas(playerId);
@@ -561,11 +759,6 @@ public class GameService {
     public int[] moduleProgressAndRequired(String playerId, String moduleId, Player player) {
         requireModuleServiceReady();
         return moduleService.getProgressAndRequired(playerId, moduleId, player);
-    }
-
-    public List<String> listRegisteredModuleIds(String playerId) {
-        requireModuleServiceReady();
-        return moduleService.listRegisteredModuleIds(playerId);
     }
 
     public List<String> listEnrolledModuleIds(String playerId) {
@@ -592,7 +785,11 @@ public class GameService {
 
 
 
-    /* ---------- Console Information [Handshake and Logs] ---------- */
+
+
+
+
+    // ---------- Console Information [Handshake and Logs] ----------
     public void logPlayerHandshake(String playerId, String name) {
         System.out.println("[INFO] Handshake --> OK (GUI --> GameService) | Playername = " + name + ", Player-UUID = " + playerId );
     }
@@ -640,45 +837,13 @@ public class GameService {
                 + " | Interdisciplinary: " + inter);
     }
 
+    private static void logDeckBuild(String kind, EnumSet<CardPhaseType> phases) {
+        System.out.println("[Deck] Building " + kind + " deck for phases = " + phases);
+    }
 
 
     // ---------- For ConsoleTestMethods ----------
-    /**
-     * Builds a shuffled deck for the given phase from the cached card pool.
-     * @param phase phase filter for the card pool
-     * @param seed  RNG seed for deterministic shuffles
-     * @return shuffled deck
-     */
-    public Deck<PlayerCard> buildPlayerCardDeckForPhase(CardPhaseType phase, long seed) {
-        List<PlayerCard> pool = getPlayerCardsForPhase(phase);
-        return new DeckBuilder<>(pool, seed)
-                .apply(getGameParameters())
-                .allowDuplicates(true)
-                .buildShuffled();
-    }
-
-    public Deck<BossCard> buildBossCardDeckForPhase(CardPhaseType phase, long seed) {
-        List<BossCard> pool = getBossCardsForPhase(phase);
-        return new DeckBuilder<>(pool, seed)
-                .apply(getGameParameters())
-                .limit(Math.max(1, getGameParameters().getBossMaxActiveCards() * 10))
-                .allowDuplicates(true)
-                .buildShuffled();
-    }
-
     public ModuleService getModuleService() { return moduleService; }
-
-    public void enrollModulesForSemester(String playerId, List<String> moduleIds, Player player) {
-        if (moduleIds == null || moduleIds.isEmpty()) return;
-        requireModuleServiceReady();
-        for (String mid : moduleIds) {
-            try {
-                moduleService.enroll(playerId, mid, player);
-            } catch (Exception ex) {
-                System.out.println("[Warn] enroll(" + mid + ") skipped: " + ex.getMessage());
-            }
-        }
-    }
 
     public Map<String,Integer> distributeLectureBufferCappedWithBreakdown(
             GameContext ctx, int pool, List<String> moduleIds, Random rng) {
@@ -713,5 +878,19 @@ public class GameService {
         }
         return bd;
     }
+
+    public void moduleApplyLearning(String playerId, String moduleId, Player player,
+                                    OperatorType op, int value) {
+        requireModuleServiceReady();
+        moduleService.applyLearning(playerId, moduleId, player, op, value);
+    }
+
+    public GameContext getCurrentContext() {
+        return ctx;
+    }
+
+
+
+    // ---------- For ConsolePlaythrough ----------
 
 }
