@@ -22,21 +22,25 @@ public class CardGameController implements ICardGameView {
     @FXML private FlowPane flowSelected;
     @FXML private FlowPane flowHand;
     @FXML private FlowPane flowBossCards;
-    @FXML private HBox      boxDetailHost;
+    @FXML private HBox boxDetailHost;
+    @FXML private Label lblModuleLpBreakdown;
 
     // ---------- FXML: rechte Seite ----------
-    @FXML private Label     lblPhase;
-    @FXML private Label     lblRound;
-    @FXML private Label     lblStress;
+    @FXML private Label lblPhase;
+    @FXML private Label lblRound;
+    @FXML private Label lblStress;
     @FXML private ProgressBar pbStress;
-    @FXML private Label     lblEnergy;
-    @FXML private FlowPane  flowEnergyStars;
+    @FXML private Label lblEnergy;
+    @FXML private FlowPane flowEnergyStars;
 
     // ---------- FXML: Effekt-Zusammenfassung ----------
-    @FXML private Label     lblEffectSummary;
+    @FXML private Label lblEffectSummary;
 
-    // ---------- FXML: Buttons (bottom / top) optional ----------
-    // @FXML private Button btnEndTurn; // falls benötigt
+    // ---------- FXML: Buttons ----------
+    @FXML private Button btnEndTurn; // falls benötigt
+
+    // ---------- FXML: Text ----------
+    @FXML private Label lblBreakdown;
 
     @FXML
     private void initialize() {

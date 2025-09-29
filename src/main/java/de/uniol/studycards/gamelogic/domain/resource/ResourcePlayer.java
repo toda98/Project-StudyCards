@@ -7,16 +7,15 @@ package de.uniol.studycards.gamelogic.domain.resource;
 public class ResourcePlayer extends Resource {
     private final ResourceType resourceType;
 
-    /**
-     * Creates a player resource with a fixed {@code resourceType}.
-     *
-     * @param resourceType kind of resource (e.g., ENERGY, STRESS)
-     * @param maxValue     inclusive upper bound (>= 0)
-     * @param current      initial value; clamped by {@link Resource}
-     */
     public ResourcePlayer(ResourceType resourceType, int maxValue, int current) {
         super(maxValue, current);
         this.resourceType = resourceType;
+    }
+
+    public void addToMax(int delta) {
+        if (delta == 0) return;
+        int newMax = Math.max(0, getMax() + delta);
+        setMaxClamped(newMax);
     }
 
     // Getter & Setter

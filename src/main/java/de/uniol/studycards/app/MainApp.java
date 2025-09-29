@@ -29,9 +29,14 @@ public class MainApp {
         DataRepository repo = new DataRepository(dbm);
         GameService gameService = new GameService(repo);
 
+
+        /* -------- For ConsolePlaythrough -------- */
+        ConsolePlaythrough console = new ConsolePlaythrough(gameService);
+        console.run();
+
         /* -------- For ConsoleTestMethods -------- */
-        final String PID = "TestPlayer";
-        gameService.setCurrentPlayerId(PID);
+//        final String PID = "TestPlayer";
+//        gameService.setCurrentPlayerId(PID);
 
         // Basis-Infos & Defaults (unabhängig von Auswahl)
 //        ConsoleTestMethods.methodShowGameParameters(gameService);                   // Überblick über alle Parameter
@@ -87,10 +92,10 @@ public class MainApp {
 
 
         // Semester Demo (Als Block ausführen)
-        ConsoleTestMethods.methodChooseFieldOfStudy(gameService, PID);
+//        ConsoleTestMethods.methodChooseFieldOfStudy(gameService, PID);
 //        ConsoleTestMethods.methodRateCharacteristics(gameService, PID);             // Optional
 //        ConsoleTestMethods.methodApplyTraitStarsToPlayer(gameService, PID);         // Optional
-        ConsoleTestMethods.methodSemesterFullCycleDemo(gameService);
+//        ConsoleTestMethods.methodSemesterFullCycleDemo(gameService);
 
 
         // Reset & Miniboss-Startbonus Demo (Als Block ausführen)

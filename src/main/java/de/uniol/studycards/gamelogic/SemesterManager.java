@@ -34,6 +34,9 @@ public final class SemesterManager {
     public void startNewSemester(GameContext ctx, long seed) {
         if (ctx.getSemester() <= 0) ctx.setSemester(1);
         ctx.setSemesterSeed(seed);
+        ctx.activatePendingNextSemesterEnergyMods();
+        ctx.activatePendingNextSemesterStressPerTurn();
+        ctx.applyHalfOfPendingPhaseStressAtSemesterStart();
         System.out.println("[Semester] Start Semester " + ctx.getSemester() + " | seed = " + seed);
     }
 
@@ -45,6 +48,9 @@ public final class SemesterManager {
             return;
         }
 
+        ctx.activatePendingPhaseEnergyMods();
+        ctx.activatePendingPhaseStress();
+        ctx.activatePendingPhaseStressPerTurn();
         ctx.enableLectureProgressMode(true);
         ctx.setRoundPhase(RoundPhaseType.LECTURE_PERIOD);
         turnManager.startRound(ctx, seed);
@@ -87,7 +93,9 @@ public final class SemesterManager {
         ctx.enableLectureProgressMode(false);
         applyExamStartBonusesFromLecture(ctx);
         ctx.clearLectureMinibossCleared();
-
+        ctx.activatePendingPhaseEnergyMods();
+        ctx.activatePendingPhaseStress();
+        ctx.activatePendingPhaseStressPerTurn();
         ctx.setRoundPhase(RoundPhaseType.EXAMINATION_PERIOD);
         turnManager.startRound(ctx, seed);
     }
@@ -125,7 +133,7 @@ public final class SemesterManager {
                         pid,
                         mid,
                         player,
-                        new de.uniol.studycards.gamelogic.service.ModuleService.ExamContext(
+                        new ModuleService.ExamContext(
                                 player.get(ResourceType.STRESS).getCurrent(),
                                 player.get(ResourceType.ENERGY).getCurrent(),
                                 0,  // skillBonus (kann später genutzt werden)
@@ -134,13 +142,8 @@ public final class SemesterManager {
                         )
                 );
 
-                // Stress/Energie-Deltas anwenden
-                if (res.deltaStress() != 0) {
-                    player.applyToCurrentResource(ResourceType.STRESS, OperatorType.ADDITION, res.deltaStress());
-                }
-                if (res.deltaEnergy() != 0) {
-                    OperatorType op = (res.deltaEnergy() >= 0) ? OperatorType.ADDITION : OperatorType.SUBTRACTION;
-                    player.applyToCurrentResource(ResourceType.ENERGY, op, Math.abs(res.deltaEnergy()));
+                if (res.passed()) {
+                    ctx.enqueueEnergyModForNextSemester(+1, 3); // TODO in GameParameter auslagern
                 }
 
                 System.out.println("[Semester] Exam evaluated for " + mid + " -> passed = " + res.passed());
@@ -150,19 +153,77 @@ public final class SemesterManager {
         }
     }
 
-    /** Platzhalter für Wiederholungsfluss (VL-frei + Retake-Exam). */
-    public void handleRetakeFlow(GameContext ctx, long seedLectureFree, long seedRetakeExam) {
-        // TODO: Implementiere Vorlesungsfreie Zeit (CardPhaseType.BOTH od. eigener Flag) analog VL,
-        // dann Retake-Prüfung analog EXAM, jedoch nur für nicht bestandene Module.
-        // Semester wird NICHT hier erhöht; erst wenn kompletter Zyklus abgeschlossen ist.
-        System.out.println("[TODO] Retake flow (lecture-free + retake exam) not implemented yet.");
-    } // TODO, für Wiederholungsphasen
+    public void startLectureFreeBlock(GameContext ctx, List<String> targetModuleIds, long seed) {
+        // Retake-Kickoff: +10 Stress * #failed (einmalig zu Beginn der VL-freien Zeit)
+        int stressKickoff = (targetModuleIds == null) ? 0 : (10 * targetModuleIds.size());
+        if (stressKickoff != 0) ctx.enqueueStressForNextPhase(stressKickoff);
+
+        // −1 MaxE pro failed Modul, Dauer je nach Attempts (1->0, 2->5, >=3->8)
+        String pid = gameService.getCurrentPlayerId();
+        if (targetModuleIds != null) {
+            for (String mid : targetModuleIds) {
+                int attempts = gameService.getModuleAttemptsOrZero(pid, mid);
+                int turns = turnsForAttempts(attempts);
+                if (turns > 0) {
+                    ctx.enqueueEnergyModForNextPhase(-1, turns);
+                }
+            }
+        }
+
+        // Aktivieren & Phase starten
+        ctx.activatePendingPhaseEnergyMods();
+        ctx.activatePendingPhaseStress();
+        ctx.activatePendingPhaseStressPerTurn();
+
+        ctx.enableLectureProgressMode(true);        // lecture-like
+        ctx.setSemesterModuleIds(targetModuleIds);  // Retake-Ziele
+        ctx.setRoundPhase(RoundPhaseType.LECTURE_FREE_PERIOD);
+        turnManager.startRound(ctx, seed);
+    }
+
+
+    public void beginRepeatExamPhase(GameContext ctx, List<String> moduleIds, long seed) {
+        ctx.enableLectureProgressMode(false);
+
+        // In der Retake-Exam-Phase erneut −1 MaxE je Modul (keine extra Stress-Spitze)
+        String pid = gameService.getCurrentPlayerId();
+        if (moduleIds != null) {
+            for (String mid : moduleIds) {
+                int attempts = gameService.getModuleAttemptsOrZero(pid, mid);
+                int turns = turnsForAttempts(attempts);
+                if (turns > 0) {
+                    ctx.enqueueEnergyModForNextPhase(-1, turns);
+                }
+            }
+        }
+
+        // Aktivieren & Phase starten
+        ctx.activatePendingPhaseEnergyMods();
+        ctx.activatePendingPhaseStress();
+        ctx.activatePendingPhaseStressPerTurn();
+
+        // Registrieren (nur die failed-Module)
+        registerExams(ctx, moduleIds);
+
+        ctx.setRoundPhase(RoundPhaseType.REPEAT_EXAMINATION);
+        turnManager.startRound(ctx, seed);
+    }
 
     /** Nach komplettem Zyklus (inkl. optionalem Retake) einmal Semester++ */
     public void incrementSemester(GameContext ctx) {
         int next = ctx.getSemester() + 1;
         ctx.setSemester(next);
         System.out.println("[Semester] Advanced to semester " + next);
+    }
+
+    public List<String> swapSemesterModules(GameContext ctx, List<String> newIds) {
+        List<String> backup = ctx.getSemesterModuleIds();
+        ctx.setSemesterModuleIds(newIds);
+        return backup;
+    }
+
+    public void restoreSemesterModules(GameContext ctx, List<String> backup) {
+        ctx.setSemesterModuleIds(backup);
     }
 
 
@@ -183,4 +244,9 @@ public final class SemesterManager {
         }
     }
 
+    private int turnsForAttempts(int attempts) { // TODO in GameParameters auslagern
+        if (attempts >= 3) return 8; // 3.+ Versuch
+        if (attempts == 2) return 5; // 2. Versuch
+        return 0;                    // 1. Versuch
+    }
 }

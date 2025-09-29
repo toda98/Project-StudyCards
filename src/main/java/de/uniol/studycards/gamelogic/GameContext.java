@@ -4,6 +4,7 @@ import de.uniol.studycards.gamelogic.common.OperatorType;
 import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
 import de.uniol.studycards.gamelogic.domain.effect.EffectEventTrigger;
 import de.uniol.studycards.gamelogic.domain.player.Player;
+import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 
 import java.util.*;
 
@@ -31,7 +32,21 @@ public class GameContext {
     private boolean allSemesterModulesPreparedThisSemester = false;
     private final Set<String> lectureMinibossCleared = new LinkedHashSet<>();
 
-    private int accumulatedLearnProgress = 0;
+    private int accumulatedLearnProgressPlayer = 0;
+    private int accumulatedLearnProgressBoss   = 0;
+
+    private final List<String> lastPlayerChoiceNotes = new ArrayList<>();
+    private final List<String> lastBossChoiceNotes = new ArrayList<>();
+
+    private int currentTurnNo = 0;
+    private final List<TempEnergyMod> tempEMods = new ArrayList<>();
+    private final List<TempEnergyMod> pendingNextPhaseEnergyMods = new ArrayList<>();
+    private final List<TempEnergyMod> pendingNextSemesterEnergyMods = new ArrayList<>();
+
+    private int pendingNextPhaseStress = 0;
+    private final List<TempStressMod> tempSMods = new ArrayList<>();
+    private final List<TempStressMod> pendingNextPhaseStressMods = new ArrayList<>();
+    private final List<TempStressMod> pendingNextSemesterStressMods = new ArrayList<>();
 
     public GameContext(Player player, long seed) {
         this.player = player;
@@ -39,7 +54,6 @@ public class GameContext {
         this.semesterSeed = seed;
     }
 
-    /** Welche Card-Phasen gelten in dieser Spielrunde? (Mapping Round --> CardPhaseType) */
     public EnumSet<CardPhaseType> getActiveCardPhasesForRound() {
         return switch (currentRoundPhase) {
             case LECTURE_PERIOD, LECTURE_FREE_PERIOD -> EnumSet.of(CardPhaseType.LECTURE, CardPhaseType.BOTH);
@@ -57,51 +71,206 @@ public class GameContext {
     public void resetLectureProgress() { lectureProgress.clear(); }
     public Map<String,Integer> getLectureProgressSnapshot() { return Map.copyOf(lectureProgress); }
 
-    public void applyLearnProgressEffect(OperatorType op, int value) {
-        if (op == null) return;
-        switch (op) {
-            case ADDITION       -> accumulatedLearnProgress += value;
-            case SUBTRACTION    -> accumulatedLearnProgress -= value;
-            case MULTIPLICATION -> accumulatedLearnProgress *= value;
-            case DIVISION -> {
-                if (value == 0) throw new IllegalArgumentException("Division by zero in learn-progress effect");
-                accumulatedLearnProgress /= value;
+    public void applyTempEnergyMaxDeltaForOneTurn(int delta) {
+        scheduleEnergyMaxDeltaForTurns(delta, 1);
+    }
+
+    public void maybeExpireTempEnergyAtEndOfTurn() {
+        if (tempEMods.isEmpty()) return;
+
+        var e = player.get(ResourceType.ENERGY);
+        Iterator<TempEnergyMod> it = tempEMods.iterator();
+        while (it.hasNext()) {
+            TempEnergyMod m = it.next();
+            m.remainingTurns -= 1;
+            if (m.remainingTurns <= 0) {
+                e.addToMax(-m.delta); // revert
+                it.remove();
             }
-            default -> { /* no-op */ }
         }
     }
 
-    public int drainPendingLearnProgress() {
-        int total = accumulatedLearnProgress;
-        accumulatedLearnProgress = 0;
+    public void enqueueEnergyModForNextPhase(int delta, int turns) {
+        if (delta == 0 || turns <= 0) return;
+        pendingNextPhaseEnergyMods.add(new TempEnergyMod(delta, turns));
+    }
+
+    public void activatePendingPhaseEnergyMods() {
+        if (pendingNextPhaseEnergyMods.isEmpty()) return;
+        for (TempEnergyMod m : pendingNextPhaseEnergyMods) {
+            scheduleEnergyMaxDeltaForTurns(m.delta, m.remainingTurns);
+        }
+        pendingNextPhaseEnergyMods.clear();
+    }
+
+    public void enqueueEnergyModForNextSemester(int delta, int turns) {
+        if (delta == 0 || turns <= 0) return;
+        pendingNextSemesterEnergyMods.add(new TempEnergyMod(delta, turns));
+    }
+
+    public void activatePendingNextSemesterEnergyMods() {
+        if (pendingNextSemesterEnergyMods.isEmpty()) return;
+        for (TempEnergyMod m : pendingNextSemesterEnergyMods) {
+            scheduleEnergyMaxDeltaForTurns(m.delta, m.remainingTurns);
+        }
+        pendingNextSemesterEnergyMods.clear();
+    }
+
+    public void scheduleStressPerTurnForTurns(int amount, int turns) {
+        if (amount == 0 || turns <= 0) return;
+        tempSMods.add(new TempStressMod(amount, turns));
+    }
+
+    public void enqueueStressForNextPhase(int delta) {
+        if (delta != 0) pendingNextPhaseStress += delta;
+    }
+
+    public void enqueueStressPerTurnForNextPhase(int amount, int turns) {
+        if (amount == 0 || turns <= 0) return;
+        pendingNextPhaseStressMods.add(new TempStressMod(amount, turns));
+    }
+
+    public void enqueueStressPerTurnForNextSemester(int amount, int turns) {
+        if (amount == 0 || turns <= 0) return;
+        pendingNextSemesterStressMods.add(new TempStressMod(amount, turns));
+    }
+
+    public void activatePendingPhaseStressPerTurn() {
+        if (pendingNextPhaseStressMods.isEmpty()) return;
+        tempSMods.addAll(pendingNextPhaseStressMods);
+        pendingNextPhaseStressMods.clear();
+    }
+
+    public void activatePendingNextSemesterStressPerTurn() {
+        if (pendingNextSemesterStressMods.isEmpty()) return;
+        tempSMods.addAll(pendingNextSemesterStressMods);
+        pendingNextSemesterStressMods.clear();
+    }
+
+    public void applyTurnStartStressMods() {
+        if (tempSMods.isEmpty()) return;
+        for (TempStressMod m : tempSMods) {
+            player.applyToCurrentResource(ResourceType.STRESS, OperatorType.ADDITION, m.amount);
+        }
+    }
+
+    public void tickAndExpireStressModsAtEndOfTurn() {
+        if (tempSMods.isEmpty()) return;
+        tempSMods.removeIf(m -> (--m.remainingTurns) <= 0);
+    }
+
+    public void activatePendingPhaseStress() {
+        if (pendingNextPhaseStress == 0) return;
+        player.applyToCurrentResource(ResourceType.STRESS, OperatorType.ADDITION, pendingNextPhaseStress);
+        pendingNextPhaseStress = 0;
+    }
+
+    public void applyHalfOfPendingPhaseStressAtSemesterStart() {
+        if (pendingNextPhaseStress == 0) return;
+        int half = pendingNextPhaseStress / 2;
+        if (half != 0) {
+            player.applyToCurrentResource(ResourceType.STRESS, OperatorType.ADDITION, half);
+        }
+        pendingNextPhaseStress = 0;
+    }
+
+    public void applyLearnProgressEffect(OperatorType op, int value, LearnSource src) {
+        if (op == null || value == 0 || src == null) return;
+
+        if (src == LearnSource.PLAYER) {
+            switch (op) {
+                case ADDITION -> accumulatedLearnProgressPlayer += value;
+                case SUBTRACTION -> accumulatedLearnProgressPlayer -= value;
+                case MULTIPLICATION -> accumulatedLearnProgressPlayer *= value;
+                case DIVISION -> {
+                    if (value == 0) throw new IllegalArgumentException("Division by zero in learn-progress effect");
+                    accumulatedLearnProgressPlayer /= value;
+                }
+                default -> {}
+            }
+        } else if (src == LearnSource.BOSS) {
+            switch (op) {
+                case ADDITION -> accumulatedLearnProgressBoss += value;
+                case SUBTRACTION -> accumulatedLearnProgressBoss -= value;
+                case MULTIPLICATION -> accumulatedLearnProgressBoss *= value;
+                case DIVISION -> {
+                    if (value == 0) throw new IllegalArgumentException("Division by zero in learn-progress effect");
+                    accumulatedLearnProgressBoss /= value;
+                }
+                default -> {}
+            }
+        }
+    }
+
+    public int drainPendingLearnProgressFromPlayer() {
+        int total = accumulatedLearnProgressPlayer;
+        accumulatedLearnProgressPlayer = 0;
+        return total;
+    }
+    public int drainPendingLearnProgressFromBoss() {
+        int total = accumulatedLearnProgressBoss;
+        accumulatedLearnProgressBoss = 0;
         return total;
     }
 
-    public int subtractLecturePoolRandom(int pool, List<String> moduleIds, Random random) {
-        if (!lectureProgressMode || pool <= 0 || moduleIds == null || moduleIds.isEmpty()) return 0;
+    public Map<String,Integer> subtractLecturePoolRandomWithBreakdown(int pool, List<String> moduleIds, Random random) {
+        Map<String,Integer> bd = new LinkedHashMap<>();
+        if (!lectureProgressMode || pool <= 0 || moduleIds == null || moduleIds.isEmpty()) return bd;
 
-        int removedTotal = 0;
+        int debt = pool;
         List<String> candidates = new ArrayList<>(moduleIds);
-        while (pool > 0 && !candidates.isEmpty()) {
-            String mid = candidates.get(random.nextInt(candidates.size()));
+        Random r = (random != null ? random : new Random());
+
+        while (debt > 0 && !candidates.isEmpty()) {
+            String mid = candidates.get(r.nextInt(candidates.size()));
             int before = lectureProgress.getOrDefault(mid, 0);
             if (before <= 0) {
                 candidates.remove(mid);
                 continue;
             }
-            int chunk = Math.min(Math.min(4, pool), before);
+            int chunk = Math.min(4, Math.min(debt, before)); // gleiche Chunk-Logik wie positiv
             int after = before - chunk;
             lectureProgress.put(mid, after);
-            pool         -= chunk;
-            removedTotal += chunk;
+            debt -= chunk;
 
-            if (after <= 0) {
-                candidates.remove(mid);
-            }
+            bd.merge(mid, -chunk, Integer::sum); // negative Einträge im Breakdown
+            if (after <= 0) candidates.remove(mid);
         }
-        return removedTotal;
+        return bd;
     }
 
+
+    public void addChoiceNote(boolean fromBoss, String note) {
+        if (note == null || note.isBlank()) return;
+        (fromBoss ? lastBossChoiceNotes : lastPlayerChoiceNotes).add(note);
+    }
+
+    public List<String> drainPlayerChoiceNotes() {
+        List<String> out = new ArrayList<>(lastPlayerChoiceNotes);
+        lastPlayerChoiceNotes.clear();
+        return out;
+    }
+
+    public List<String> drainBossChoiceNotes() {
+        List<String> out = new ArrayList<>(lastBossChoiceNotes);
+        lastBossChoiceNotes.clear();
+        return out;
+    }
+
+    public void scheduleEnergyMaxDeltaForTurns(int delta, int turns) {
+        if (delta == 0 || turns <= 0) return;
+        var e = player.get(ResourceType.ENERGY);
+        e.addToMax(delta); // sofort aktivieren
+        tempEMods.add(new TempEnergyMod(delta, turns)); // turns = verbleibende Züge
+    }
+
+    public List<String> snapshotSemesterModuleIds() {
+        return List.copyOf(semesterModuleIds);
+    }
+
+    public void restoreSemesterModuleIds(List<String> snapshot) {
+        setSemesterModuleIds(snapshot);
+    }
 
     // ---------- Platzhalter für besondere Effekte ---------- // TODO
     public boolean hasDefeatedAllMiniBosses() { return false; }
@@ -154,6 +323,30 @@ public class GameContext {
     }
     public void clearLectureMinibossCleared() {
         lectureMinibossCleared.clear();
+    }
+
+    public void notifyStartOfTurn(int turnNo) {
+        this.currentTurnNo = turnNo;
+    }
+
+
+    // ---------- Private Helper ----------
+    private static final class TempEnergyMod {
+        final int delta;
+        int remainingTurns;
+        TempEnergyMod(int delta, int remainingTurns) {
+            this.delta = delta;
+            this.remainingTurns = Math.max(0, remainingTurns);
+        }
+    }
+
+    private static final class TempStressMod {
+        final int amount;
+        int remainingTurns;
+        TempStressMod(int amount, int remainingTurns) {
+            this.amount = amount;
+            this.remainingTurns = Math.max(0, remainingTurns);
+        }
     }
 
 

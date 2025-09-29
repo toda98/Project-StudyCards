@@ -82,6 +82,9 @@ public final class PlayerModule {
 
     public void markPassed() { state = ModuleState.PASSED; }
     public void markFailed() { state = ModuleState.FAILED; attempts++; }
+    public void incrementAttempt() {
+        this.attempts++;
+    }
 
     // Getter & Setter
     public String getPlayerId() { return playerId; }
@@ -100,4 +103,6 @@ public final class PlayerModule {
     public boolean isMinibossPassed() { return minibossPassed; }
     public boolean isMinibossSkillBonusPending() { return minibossSkillBonusPending; }
     public void clearMinibossSkillBonusPending() { this.minibossSkillBonusPending = false; }
+
+
 }

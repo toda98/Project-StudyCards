@@ -32,6 +32,7 @@ public class CurriculumStorage {
         public final int requiredCredits;
         public final Integer minRequired;
         public final Integer maxRequired;
+        public Integer minRequiredCredits;
 
         public AreaRequirementRow(String ct, String aid, String aname, int req, Integer min, Integer max) {
             this.curriculumTypeId = ct;
