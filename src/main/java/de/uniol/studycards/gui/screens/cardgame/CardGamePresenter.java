@@ -1,17 +1,32 @@
 package de.uniol.studycards.gui.screens.cardgame;
 
 import de.uniol.studycards.gui.common.AppFacade;
+import de.uniol.studycards.gui.common.DtoMapper;
+import de.uniol.studycards.gui.dto.*;
+import de.uniol.studycards.gui.dto.enums.OperatorTypeDTO;
+import de.uniol.studycards.gui.dto.enums.ResourceTypeDTO;
+import de.uniol.studycards.gui.dto.enums.RoundPhaseTypeDTO;
 import de.uniol.studycards.gui.scene.SceneManager;
 import de.uniol.studycards.gui.screencomponents.bosscard.BossCardVM;
+import de.uniol.studycards.gui.screencomponents.module.ModuleProgressVM;
 import de.uniol.studycards.gui.screencomponents.playercard.PlayerCardVM;
+import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class CardGamePresenter {
 
     private final AppFacade appFacade;
     private final ICardGameView view;
     private final SceneManager sceneManager;
+
+    private final ObservableList<ModuleProgressVM> moduleVMs = FXCollections.observableArrayList();
+    private final ObservableList<PlayerCardVM> handCards = FXCollections.observableArrayList();
+    private final ObservableList<PlayerCardVM> selectedCards = FXCollections.observableArrayList();
+    private final ObservableList<BossCardVM> bossCards = FXCollections.observableArrayList();
 
     public CardGamePresenter(AppFacade appFacade, ICardGameView view, SceneManager sceneManager) {
         this.appFacade = appFacade;
@@ -20,43 +35,324 @@ public class CardGamePresenter {
         this.view.setPresenter(this);
     }
 
-    /** Wird vom Controller nach initialize() aufgerufen. */
     public void onInit() {
-        // TODO: Hier später echten Initialzustand aus GameService laden.
-        // Vorläufige, neutrale Defaults:
-        view.setPhase("—");
-        view.setRound(1);
-        view.setStress(0, 100);
-        view.setEnergy(0, 10);
-        view.setEffectSummary("");
+        // Player-Status
+        PlayerDTO player = appFacade.refreshPlayerSnapshot();
+        view.setStress(player.getStressCur(), player.getStressMax());
+        view.setEnergy(player.getEnergyCur(), player.getEnergyMax());
+        player.energyCurProperty().addListener((obs, o, n) -> view.setEnergy(n.intValue(), player.getEnergyMax()));
+        player.energyMaxProperty().addListener((obs,o,n)-> view.setEnergy(player.getEnergyCur(), n.intValue()));
+        player.stressCurProperty().addListener((obs,o,n)-> view.setStress(n.intValue(), player.getStressMax()));
+        player.stressMaxProperty().addListener((obs,o,n)-> view.setStress(player.getStressCur(), n.intValue()));
 
-        view.showModules(List.of());
-        view.showBossCards(List.of());
-        view.showSelectedCards(List.of());
-        view.showPlayerHand(List.of());
-        view.clearDetailPreview();
+        // Listen binden
+        view.bindModules(moduleVMs);
+        view.bindHandCards(handCards);
+        view.bindSelectedCards(selectedCards);
+        view.bindBossCards(bossCards);
+
+        // Initial laden
+        refreshModules();
+        handCards.setAll(appFacade.getCurrentHandCards().stream().map(this::mapPlayerCardDTO).toList());
+
+        // Bosskarten bevorzugt aus Cache (Rückkehr aus Keep-View), sonst normal
+        var boss = appFacade.getLastBossCardsCachedFirst();
+        if (!boss.isEmpty()) {
+            bossCards.setAll(boss.stream().map(this::mapBossCardDTO).toList());
+        } else {
+            bossCards.setAll(appFacade.getLastBossCards().stream().map(this::mapBossCardDTO).toList());
+        }
+
+        // Phase/Runde
+        GameStatusDTO status = appFacade.getGameStatusInfo();
+        view.setPhase(DtoMapper.toDisplayName(status.getPhase()));
+        view.setRound(status.getTurn());
+
+        // Resume-Hook registrieren (wird nach Keep-View aufgerufen)
+        appFacade.registerCardGameResumeHook(() -> {
+            handCards.setAll(appFacade.getCurrentHandCards().stream().map(this::mapPlayerCardDTO).toList());
+            selectedCards.clear();
+            view.setEffectSummary("");
+
+            var boss2 = appFacade.getLastBossCardsCachedFirst();
+            bossCards.setAll(boss2.stream().map(this::mapBossCardDTO).toList());
+
+            refreshModules();
+
+            GameStatusDTO st = appFacade.getGameStatusInfo();
+            view.setPhase(DtoMapper.toDisplayName(st.getPhase()));
+            view.setRound(st.getTurn());
+
+            PlayerDTO p = appFacade.getPlayerDtoOrNull();
+            if (p != null) {
+                view.setEnergy(p.getEnergyCur(), p.getEnergyMax());
+                view.setEnergyPreview(p.getEnergyCur(), p.getEnergyMax(), 0);
+            }
+
+            checkAndMaybeTransition();
+        });
+
+        checkAndMaybeTransition();
     }
 
-    // Beispiel-Hooks für UI-Aktionen (später befüllen)
+
+
+    // ---------- Buttons ----------
     public void onEndTurnClicked() {
-        // TODO: Spielzug beenden -> GameService -> dann View aktualisieren
+        var order = buildSelectedIndicesForCurrentHand();
+        appFacade.stageUnplayedFromCurrentHand(order);
+
+        if (!appFacade.tryPlaySelectedInOrder(order)) {
+            PlayerDTO p = appFacade.getPlayerDtoOrNull();
+            if (p != null) {
+                view.setEnergyPreview(p.getEnergyCur(), p.getEnergyMax(), p.getEnergyCur() + 1);
+            }
+            if (!appFacade.tryPlaySelectedInOrder(order)) {
+                view.triggerEnergyBlink();
+                view.triggerSelectedCardsBlink();
+                return;
+            }
+        }
+
+        PlayerDTO pAfterPlay = appFacade.refreshPlayerSnapshot();
+        if (pAfterPlay != null) {
+            view.setEnergy(pAfterPlay.getEnergyCur(), pAfterPlay.getEnergyMax());
+        }
+
+        updateBreakdowns();
+
+        if (appFacade.shouldGoToCardSelection()) {
+            appFacade.stageUnplayedFromCurrentHand(order);
+            selectedCards.clear();
+            view.setEffectSummary("");
+            sceneManager.showCardSelection();
+            Platform.runLater(appFacade::notifyCardSelectionResumeRequested);
+            return;
+        }
+
+        // Kein Keep-Dialog -> Turn direkt abschließen und nächste Runde starten
+        appFacade.endTurnWithKeep(List.of());
+        var bossJustPlayed = appFacade.getLastBossCards();
+        appFacade.beginNextTurn();
+
+        // Hand/Selected/Boss und Module aktualisieren
+        handCards.setAll(appFacade.getCurrentHandCards().stream().map(this::mapPlayerCardDTO).toList());
+        selectedCards.clear();
+        view.setEffectSummary("");
+
+        bossCards.setAll(bossJustPlayed.stream().map(this::mapBossCardDTO).toList());
+
+        refreshModules();
+
+        GameStatusDTO status = appFacade.getGameStatusInfo();
+        view.setPhase(DtoMapper.toDisplayName(status.getPhase()));
+        view.setRound(status.getTurn());
+
+        // Energie-Vorschau resetten
+        PlayerDTO p = appFacade.getPlayerDtoOrNull();
+        if (p != null) view.setEnergyPreview(p.getEnergyCur(), p.getEnergyMax(), 0);
+
+        checkAndMaybeTransition();
     }
 
     public void onHelpClicked() {
-        view.showInfo("Hilfe kommt später 🙂");
+        view.showInfo("Hilfe kommt später");
     }
 
     public void onOptionsClicked() {
         view.showInfo("Optionen folgen.");
     }
 
-    // Optional: Preview-API, die der Controller beim Hover/Klick aufruft
-    public void onCardHovered(PlayerCardVM vm) { view.setDetailPreview(vm); }
-    public void onCardHovered(BossCardVM vm)   { view.setDetailPreview(vm); }
-    public void onCardHoverExit()              { view.clearDetailPreview(); }
 
-    // Navigation zur CardSelectionView (ex-Overlay)
-    public void openCardSelection() {
-        // TODO: sceneManager.showCardSelection(); // abhängig von deinem Router
+    // Preview-API, die der Controller beim Hover/Klick aufruft
+    public void onCardHovered(PlayerCardVM vm) { view.setDetailPreview(vm); }
+    public void onCardHovered(BossCardVM vm) { view.setDetailPreview(vm); }
+    public void onModuleTileHovered(ModuleProgressVM vm) { view.setDetailPreview(vm); }
+    public void onHoverExit() { view.clearDetailPreview(); }
+
+
+    // ---------- Actions ----------
+    public void onPlayerCardClicked(PlayerCardVM vm) {
+        if (handCards.remove(vm)) {
+            selectedCards.add(vm);
+            updateEffectSummary();
+        }
+    }
+
+    public void onSelectedCardClicked(PlayerCardVM vm) {
+        if (selectedCards.remove(vm)) {
+            handCards.add(vm);
+            updateEffectSummary();
+        }
+    }
+
+
+    // ---------- Private Helper ----------
+    private PlayerCardVM mapPlayerCardDTO(CardDTO dto) {
+        String eff = dto.getEffects().stream()
+                .map(CardEffectLineDTO::toString)
+                .collect(Collectors.joining("\n"));
+        return new PlayerCardVM(dto.getCardId(), dto.getName(), dto.getEnergyCost(), dto.getDescription(), eff, dto.getImagePath());
+    }
+
+    private BossCardVM mapBossCardDTO(CardDTO dto) {
+        String eff = dto.getEffects().stream()
+                .map(CardEffectLineDTO::toString)
+                .collect(Collectors.joining("\n"));
+        return new BossCardVM(dto.getName(), dto.getDescription(), eff, dto.getImagePath());
+    }
+
+    private void refreshModules() {
+        RoundPhaseTypeDTO phase = appFacade.getGameStatusInfo().getPhase();
+
+        if (phase == RoundPhaseTypeDTO.LECTURE_PERIOD) {
+            moduleVMs.setAll(
+                    appFacade.getLectureModuleProgress().stream()
+                            .map(dto -> new ModuleProgressVM(dto.getModuleId(), dto.getCurrentProgress(), dto.getRequiredProgress()))
+                            .toList()
+            );
+        } else if (phase == RoundPhaseTypeDTO.EXAMINATION_PERIOD) {
+            moduleVMs.setAll(
+                    appFacade.getExamModuleProgress().stream()
+                            .map(dto -> new ModuleProgressVM(dto.getModuleId(), dto.getCurrentProgress(), dto.getRequiredProgress()))
+                            .toList()
+            );
+        } else {
+            moduleVMs.clear();
+        }
+    }
+
+    private void updateEffectSummary() {
+        List<CardDTO> handDtos = appFacade.getCurrentHandCards();
+        if (selectedCards.isEmpty()) {
+            view.setEffectSummary("");
+            // Vorschau zurücksetzen
+            PlayerDTO p = appFacade.getPlayerDtoOrNull();
+            if (p != null) view.setEnergyPreview(p.getEnergyCur(), p.getEnergyMax(), 0);
+            return;
+        }
+
+        // Indizes der ausgewählten Karten
+        List<Integer> indices = selectedCards.stream()
+                .map(vm -> findIndexById(vm.getCardId(), handDtos))
+                .filter(i -> i >= 0)
+                .toList();
+
+        SelectedCardsSummaryDTO summary = appFacade.buildSelectedCardsSummary(indices);
+
+        // Text ohne ENERGY_COST --> Ausgabe mit OperatorSymbolen
+        String effects = summary.getAggregatedEffects().stream()
+                .filter(e -> e.getResourceType() != ResourceTypeDTO.ENERGY_COST)
+                .map(CardEffectLineDTO::toString)
+                .collect(Collectors.joining("\n"));
+        view.setEffectSummary(effects);
+
+        // Energie-Vorschau basierend auf ENERGY_COST
+        int selectedCost = summary.getAggregatedEffects().stream()
+                .filter(e -> e.getResourceType() == ResourceTypeDTO.ENERGY_COST)
+                .mapToInt(CardEffectLineDTO::getValue)
+                .sum();
+
+        PlayerDTO p = appFacade.getPlayerDtoOrNull();
+        if (p != null) {
+            view.setEnergyPreview(p.getEnergyCur(), p.getEnergyMax(), Math.abs(selectedCost));
+        }
+    }
+
+    private void updateBreakdowns() {
+        var playerBd = appFacade.getLastPlayerLearnBreakdown();
+        var bossBd   = appFacade.getLastBossLearnBreakdown();
+
+        StringBuilder sb = new StringBuilder();
+        if (!playerBd.isEmpty()) {
+            sb.append("Player:\n");
+            for (var e : playerBd) {
+                OperatorTypeDTO op = e.getDelta() >= 0 ? OperatorTypeDTO.ADDITION : OperatorTypeDTO.SUBTRACTION;
+                String opSymbol = switch (op) {
+                    case ADDITION -> "+";
+                    case SUBTRACTION -> "-";
+                    case MULTIPLICATION -> "×";
+                    case DIVISION -> "÷";
+                    default -> "";
+                };
+                sb.append(" • ").append(e.getModuleId())
+                        .append(" -> ").append(opSymbol).append(Math.abs(e.getDelta()))
+                        .append(" Lernfortschritt\n");
+            }
+        }
+        if (!bossBd.isEmpty()) {
+            if (!sb.isEmpty()) sb.append("\n");
+            sb.append("Boss:\n");
+            for (var e : bossBd) {
+                OperatorTypeDTO op = e.getDelta() >= 0 ? OperatorTypeDTO.ADDITION : OperatorTypeDTO.SUBTRACTION;
+                String opSymbol = switch (op) {
+                    case ADDITION -> "+";
+                    case SUBTRACTION -> "-";
+                    case MULTIPLICATION -> "×";
+                    case DIVISION -> "÷";
+                    default -> "";
+                };
+                sb.append(" • ").append(e.getModuleId())
+                        .append(" -> ").append(opSymbol).append(Math.abs(e.getDelta()))
+                        .append(" Lernfortschritt\n");
+            }
+        }
+
+        view.setModuleLpBreakdown(
+                sb.isEmpty() ? "Keine Lernfortschritte \nin dieser Runde." : sb.toString()
+        );
+    }
+
+    private List<Integer> buildSelectedIndicesForCurrentHand() {
+        List<CardDTO> handDtos = appFacade.getCurrentHandCards();
+        return selectedCards.stream()
+                .map(vm -> findIndexById(vm.getCardId(), handDtos))
+                .filter(i -> i >= 0)
+                .toList();
+    }
+
+    private int findIndexById(String cardId, List<CardDTO> handDtos) {
+        for (int i = 0; i < handDtos.size(); i++) {
+            if (java.util.Objects.equals(handDtos.get(i).getCardId(), cardId)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private void checkAndMaybeTransition() {
+        GameStatusDTO status = appFacade.getGameStatusInfo();
+        RoundPhaseTypeDTO phase = status.getPhase();
+        int turn = status.getTurn();
+        int semester = status.getSemester();
+
+        // Lecture Period prüfen
+        if (phase == RoundPhaseTypeDTO.LECTURE_PERIOD) {
+            boolean allPrepared = !appFacade.getLectureModuleProgress().isEmpty()
+                    && appFacade.getLectureModuleProgress().stream()
+                    .allMatch(m -> m.getCurrentProgress() >= m.getRequiredProgress());
+
+            // Ende VL1 -> VL2 oder Prüfungswahl
+            if (turn >= 15) {
+                if (!allPrepared) {
+                    // VL1 beendet, VL2 starten
+                    appFacade.resetLectureProgress();
+                    appFacade.startLectureBlock(2);
+                    appFacade.beginNextTurn();
+                    return;
+                } else {
+                    // alle vorbereitet -> Prüfungswahl
+                    sceneManager.showExamSelection();
+                    return;
+                }
+            }
+
+            // Vorzeitig: wenn alle Module vorbereitet sind
+            if (allPrepared) {
+                sceneManager.showExamSelection();
+            }
+        }
+
+        // TODO: BAM-Check später ergänzen (z. B. wenn alle Module + BAM bestanden sind).
     }
 }

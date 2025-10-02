@@ -1,23 +1,34 @@
 package de.uniol.studycards.gui.screens.cardgame;
 
+import de.uniol.studycards.gui.common.fx.FxLoader;
+import de.uniol.studycards.gui.common.fx.FxUtil;
+import de.uniol.studycards.gui.screencomponents.bosscard.BossCardTileController;
 import de.uniol.studycards.gui.screencomponents.bosscard.BossCardVM;
 import de.uniol.studycards.gui.screencomponents.module.ModuleProgressVM;
+import de.uniol.studycards.gui.screencomponents.module.ModuleTileController;
+import de.uniol.studycards.gui.screencomponents.playercard.PlayerCardTileController;
 import de.uniol.studycards.gui.screencomponents.playercard.PlayerCardVM;
+import javafx.animation.PauseTransition;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.*;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 
 import java.util.List;
 
 public class CardGameController implements ICardGameView {
 
     private CardGamePresenter presenter;
+    private int pendingSelectedEnergyCost = 0;
 
     // ---------- FXML: linke Seite ----------
+    @FXML private BorderPane bpSelectedCards;
     @FXML private FlowPane flowModuleTiles;
     @FXML private FlowPane flowSelected;
     @FXML private FlowPane flowHand;
@@ -37,96 +48,54 @@ public class CardGameController implements ICardGameView {
     @FXML private Label lblEffectSummary;
 
     // ---------- FXML: Buttons ----------
-    @FXML private Button btnEndTurn; // falls benötigt
+    @FXML private Button btnEndTurn;
+    @FXML private Button btnHelp;
 
     // ---------- FXML: Text ----------
     @FXML private Label lblBreakdown;
 
     @FXML
-    private void initialize() {
-        // Presenter wird i. d. R. vom Aufrufer gesetzt; falls nicht, hier anlegen:
-        // presenter = new CardGamePresenter(App.getFacade(), this, App.getSceneManager());
-        if (presenter != null) {
-            presenter.onInit();
-        }
-    }
+    private void initialize() {}
+
 
     // ---------- ICardGameView ----------
     @Override
-    public void setPresenter(CardGamePresenter presenter) {
-        this.presenter = presenter;
-        // Falls initialize() bereits gelaufen ist, Initialisierung hier nachziehen:
-        if (lblPhase != null) {
-            this.presenter.onInit();
-        }
+    public void bindModules(ObservableList<ModuleProgressVM> modules) {
+        renderModules(modules); // initial render
+        modules.addListener((ListChangeListener<ModuleProgressVM>) c -> renderModules(modules));
     }
 
     @Override
-    public void showModules(List<ModuleProgressVM> modules) {
-        flowModuleTiles.getChildren().clear();
-        if (modules == null || modules.isEmpty()) {
-            flowModuleTiles.getChildren().add(emptyPlaceholder("Keine Module ausgewählt."));
-            return;
-        }
-        // TODO: Hier später ModuleTile.fxml laden und VM binden.
-        for (ModuleProgressVM m : modules) {
-            flowModuleTiles.getChildren().add(simpleModuleNode(m));
-        }
+    public void bindHandCards(ObservableList<PlayerCardVM> hand) {
+        renderHand(hand); // initialer Render
+        hand.addListener((ListChangeListener<PlayerCardVM>) change -> renderHand(hand));
     }
 
     @Override
-    public void showPlayerHand(List<PlayerCardVM> hand) {
-        flowHand.getChildren().clear();
-        if (hand == null || hand.isEmpty()) {
-            flowHand.getChildren().add(emptyPlaceholder("Keine Handkarten."));
-            return;
-        }
-        // TODO: Hier später PlayerCardTile.fxml laden und VM binden (+ Klick/ Hover → Preview).
-        for (PlayerCardVM c : hand) {
-            Node n = simplePlayerCardNode(c);
-            attachPreviewHandlers(n, c);
-            flowHand.getChildren().add(n);
-        }
+    public void bindSelectedCards(ObservableList<PlayerCardVM> selected) {
+        renderSelected(selected); // initialer Render
+        selected.addListener((ListChangeListener<PlayerCardVM>) change -> renderSelected(selected));
     }
 
     @Override
-    public void showSelectedCards(List<PlayerCardVM> selected) {
-        flowSelected.getChildren().clear();
-        if (selected == null || selected.isEmpty()) {
-            flowSelected.getChildren().add(emptyPlaceholder("Keine Karten ausgewählt."));
-            return;
-        }
-        // TODO: Hier später PlayerCardTile.fxml laden; Klick → aus Auswahl entfernen etc.
-        for (PlayerCardVM c : selected) {
-            Node n = simplePlayerCardNode(c);
-            attachPreviewHandlers(n, c);
-            flowSelected.getChildren().add(n);
-        }
+    public void bindBossCards(ObservableList<BossCardVM> bosses) {
+        renderBosses(bosses); // initialer Render
+        bosses.addListener((ListChangeListener<BossCardVM>) change -> renderBosses(bosses));
     }
 
     @Override
-    public void showBossCards(List<BossCardVM> bosses) {
-        flowBossCards.getChildren().clear();
-        if (bosses == null || bosses.isEmpty()) {
-            flowBossCards.getChildren().add(emptyPlaceholder("Keine Bosskarten aktiv."));
-            return;
-        }
-        // TODO: Hier später BossCardTile.fxml laden; Hover → Preview
-        for (BossCardVM b : bosses) {
-            Node n = simpleBossCardNode(b);
-            attachPreviewHandlers(n, b);
-            flowBossCards.getChildren().add(n);
-        }
+    public void setModuleLpBreakdown(String text) {
+        lblModuleLpBreakdown.setText(text == null ? "" : text);
     }
 
     @Override
     public void setPhase(String phase) {
-        lblPhase.setText(phase == null ? "—" : phase);
+        lblPhase.setText(phase == null ? "—" : "Phase: " + phase);
     }
 
     @Override
     public void setRound(int round) {
-        lblRound.setText(Integer.toString(Math.max(1, round)));
+        lblRound.setText("Runde: " + round);
     }
 
     @Override
@@ -139,17 +108,36 @@ public class CardGameController implements ICardGameView {
 
     @Override
     public void setEnergy(int current, int max) {
+        setEnergyPreview(current, max, 0);
+    }
+
+    @Override
+    public void setEnergyPreview(int current, int max, int selectedCost) {
+        pendingSelectedEnergyCost = Math.max(0, selectedCost);
         current = Math.max(0, current);
         max = Math.max(0, max);
-        lblEnergy.setText(current + " / " + max);
+
+        int previewCurrent = Math.max(0, current - pendingSelectedEnergyCost);
+        lblEnergy.setText(previewCurrent + " / " + max);
+
         flowEnergyStars.getChildren().clear();
+
+        // Zeichnen: max Kreise
         for (int i = 0; i < max; i++) {
-            Region star = new Region();
-            star.setPrefSize(12, 12);
-            star.setStyle(i < current
-                    ? "-fx-background-color: cornflowerblue; -fx-background-radius: 6;"
-                    : "-fx-background-color: lightgray; -fx-background-radius: 6;");
-            flowEnergyStars.getChildren().add(star);
+            Region dot = new Region();
+            dot.getStyleClass().add("energy-dot");
+
+            boolean available = i < previewCurrent;
+            boolean reserved  = i >= previewCurrent && i < current;
+
+            if (reserved) {
+                dot.getStyleClass().add("energy-reserved");
+            } else if (available) {
+                dot.getStyleClass().add("energy-available");
+            } else {
+                dot.getStyleClass().add("energy-empty");
+            }
+            flowEnergyStars.getChildren().add(dot);
         }
     }
 
@@ -160,14 +148,29 @@ public class CardGameController implements ICardGameView {
 
     @Override
     public void setDetailPreview(PlayerCardVM vm) {
-        boxDetailHost.getChildren().setAll(simplePlayerCardLarge(vm));
-        // TODO: später ersetzen durch geladenes PlayerCardTile.fxml in "groß"
+        Node root = FxLoader.load("/tiles/PlayerCardTile.fxml", l -> {
+            PlayerCardTileController ctrl = l.getController();
+            ctrl.setViewModel(vm);
+        });
+        boxDetailHost.getChildren().setAll(root);
     }
 
     @Override
     public void setDetailPreview(BossCardVM vm) {
-        boxDetailHost.getChildren().setAll(simpleBossCardLarge(vm));
-        // TODO: später ersetzen durch geladenes BossCardTile.fxml in "groß"
+        Node root = FxLoader.load("/tiles/BossCardTile.fxml", l -> {
+            BossCardTileController ctrl = l.getController();
+            ctrl.setViewModel(vm);
+        });
+        boxDetailHost.getChildren().setAll(root);
+    }
+
+    @Override
+    public void setDetailPreview(ModuleProgressVM vm) {
+        Node root = FxLoader.load("/tiles/ModuleTile.fxml", l -> {
+            ModuleTileController ctrl = l.getController();
+            ctrl.setViewModel(vm);
+        });
+        boxDetailHost.getChildren().setAll(root);
     }
 
     @Override
@@ -186,6 +189,16 @@ public class CardGameController implements ICardGameView {
         System.err.println("[ERROR] " + message);
     }
 
+
+    // ---------- Getter & Setter ----------
+    @Override
+    public void setPresenter(CardGamePresenter presenter) {
+        this.presenter = presenter;
+        presenter.onInit();
+    }
+    public CardGamePresenter getPresenter() { return presenter; }
+
+
     // ---------- Event-Handler aus FXML ----------
     @FXML
     private void onEndTurnClicked() {
@@ -202,94 +215,124 @@ public class CardGameController implements ICardGameView {
         if (presenter != null) presenter.onOptionsClicked();
     }
 
-    // ---------- Helpers (temporär „simple“ Nodes, später Tiles laden) ----------
 
+    // ---------- Private Helpers ----------
     private Node emptyPlaceholder(String text) {
         Label l = new Label(text);
         l.setStyle("-fx-text-fill: gray;");
         return l;
     }
 
-    private Node simpleModuleNode(ModuleProgressVM vm) {
-        VBox box = tileBase();
-        Label title = new Label(vm.getModuleId());
-        title.setStyle("-fx-font-weight: bold;");
-        ProgressBar pb = new ProgressBar();
-        pb.setPrefWidth(140);
-        int req = Math.max(0, vm.getRequired());
-        int prog = Math.max(0, vm.getProgress());
-        pb.setProgress(req == 0 ? 0 : Math.min(1.0, (double) prog / (double) req));
-        Label lbl = new Label(prog + " / " + req);
-        box.getChildren().addAll(title, pb, lbl);
-        return box;
-    }
-
-    private Node simplePlayerCardNode(PlayerCardVM vm) {
-        VBox box = tileBase();
-        HBox title = new HBox(8);
-        Label name = new Label(vm.getName());
-        name.setStyle("-fx-font-weight: bold;");
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
-        Label cost = new Label(Integer.toString(Math.max(0, vm.getEnergyCost())));
-        cost.setStyle("-fx-font-weight: bold; -fx-font-size: 16;");
-        title.getChildren().addAll(name, spacer, cost);
-
-        Label desc = new Label(vm.getDescription() == null ? "—" : vm.getDescription());
-        desc.setWrapText(true);
-        Label eff = new Label(vm.getEffectsText());
-        eff.setWrapText(true);
-        eff.setStyle("-fx-font-size: 11;");
-        box.getChildren().addAll(title, desc, eff);
-        return box;
-    }
-
-    private Node simpleBossCardNode(BossCardVM vm) {
-        VBox box = tileBase();
-        Label name = new Label(vm.getName());
-        name.setStyle("-fx-font-weight: bold;");
-        Label desc = new Label(vm.getDescription() == null ? "—" : vm.getDescription());
-        desc.setWrapText(true);
-        Label eff = new Label(vm.getEffectsText());
-        eff.setWrapText(true);
-        eff.setStyle("-fx-font-size: 11;");
-        box.getChildren().addAll(name, desc, eff);
-        return box;
-    }
-
-    private Node simplePlayerCardLarge(PlayerCardVM vm) {
-        VBox box = tileLargeBase();
-        box.getChildren().add(simplePlayerCardNode(vm));
-        return box;
-    }
-
-    private Node simpleBossCardLarge(BossCardVM vm) {
-        VBox box = tileLargeBase();
-        box.getChildren().add(simpleBossCardNode(vm));
-        return box;
-    }
-
-    private VBox tileBase() {
-        VBox box = new VBox(6);
-        box.setPrefWidth(200);
-        box.setStyle("-fx-background-color: white; -fx-border-color: lightgray; -fx-background-radius: 8; -fx-border-radius: 8; -fx-padding: 8;");
-        return box;
-    }
-
-    private VBox tileLargeBase() {
-        VBox box = new VBox(6);
-        box.setPrefWidth(280);
-        box.setStyle("-fx-background-color: white; -fx-border-color: #cfcfcf; -fx-background-radius: 10; -fx-border-radius: 10; -fx-padding: 10;");
-        return box;
+    private void attachPreviewHandlers(Node n, ModuleProgressVM vm) {
+        n.setOnMouseEntered(e -> { if (presenter != null) presenter.onModuleTileHovered(vm); });
+        n.setOnMouseExited(e ->  { if (presenter != null) presenter.onHoverExit(); });
     }
 
     private void attachPreviewHandlers(Node n, PlayerCardVM vm) {
         n.setOnMouseEntered(e -> { if (presenter != null) presenter.onCardHovered(vm); });
-        n.setOnMouseExited(e ->  { if (presenter != null) presenter.onCardHoverExit(); });
+        n.setOnMouseExited(e ->  { if (presenter != null) presenter.onHoverExit(); });
     }
 
     private void attachPreviewHandlers(Node n, BossCardVM vm) {
         n.setOnMouseEntered(e -> { if (presenter != null) presenter.onCardHovered(vm); });
-        n.setOnMouseExited(e ->  { if (presenter != null) presenter.onCardHoverExit(); });
+        n.setOnMouseExited(e ->  { if (presenter != null) presenter.onHoverExit(); });
+    }
+
+    private void renderModules(List<ModuleProgressVM> modules) {
+        flowModuleTiles.getChildren().clear();
+        if (modules == null || modules.isEmpty()) {
+            flowModuleTiles.getChildren().add(emptyPlaceholder("Keine Module ausgewählt."));
+            return;
+        }
+        for (ModuleProgressVM vm : modules) {
+            Node n = createModuleTile(vm);
+            attachPreviewHandlers(n, vm);
+            flowModuleTiles.getChildren().add(n);
+        }
+    }
+
+    private void renderHand(List<PlayerCardVM> hand) {
+        flowHand.getChildren().clear();
+        if (hand == null || hand.isEmpty()) {
+            flowHand.getChildren().add(emptyPlaceholder("Keine Handkarten."));
+            return;
+        }
+        for (PlayerCardVM vm : hand) {
+            Node n = createPlayerCardTile(vm, true);
+            attachPreviewHandlers(n, vm);
+            flowHand.getChildren().add(n);
+        }
+    }
+
+    private void renderSelected(List<PlayerCardVM> selected) {
+        flowSelected.getChildren().clear();
+        if (selected == null || selected.isEmpty()) {
+            flowSelected.getChildren().add(emptyPlaceholder("Keine Karten ausgewählt."));
+            return;
+        }
+        for (PlayerCardVM vm : selected) {
+            Node n = createPlayerCardTile(vm, false);
+            attachPreviewHandlers(n, vm);
+            flowSelected.getChildren().add(n);
+        }
+    }
+
+    private void renderBosses(List<BossCardVM> bosses) {
+        flowBossCards.getChildren().clear();
+        if (bosses == null || bosses.isEmpty()) {
+            flowBossCards.getChildren().add(emptyPlaceholder("Keine Bosskarten aktiv."));
+            return;
+        }
+        for (BossCardVM vm : bosses) {
+            Node n = createBossCardTile(vm);
+            attachPreviewHandlers(n, vm);
+            flowBossCards.getChildren().add(n);
+        }
+    }
+
+
+    // ---------- Helpers für GUI-Visuals ----------
+    public void triggerEnergyBlink() {
+        // Label blinken
+        FxUtil.blinkNode(lblEnergy, "blink-text-red", 3, 0.3);
+
+        // Alle Energie-Sterne blinken
+        for (Node dot : flowEnergyStars.getChildren()) {
+            FxUtil.blinkNode(dot, "blink-energy-red", 3, 0.3);
+        }
+    }
+
+    public void triggerSelectedCardsBlink() {
+        FxUtil.blinkNode(bpSelectedCards, "blink-border-red", 3, 0.3);
+    }
+
+
+    // ---------- Helpers für Tiles ----------
+    private Node createPlayerCardTile(PlayerCardVM vm, boolean fromHand) {
+        Node root = FxLoader.load("/tiles/PlayerCardTile.fxml", l -> {
+            PlayerCardTileController ctrl = l.getController();
+            ctrl.setViewModel(vm);
+        });
+        root.setOnMouseClicked(e -> {
+            if (presenter != null) {
+                if (fromHand) presenter.onPlayerCardClicked(vm);
+                else presenter.onSelectedCardClicked(vm);
+            }
+        });
+        return root;
+    }
+
+    private Node createBossCardTile(BossCardVM vm) {
+        return FxLoader.load("/tiles/BossCardTile.fxml", l -> {
+            BossCardTileController ctrl = l.getController();
+            ctrl.setViewModel(vm);
+        });
+    }
+
+    private Node createModuleTile(ModuleProgressVM vm) {
+        return FxLoader.load("/tiles/ModuleTile.fxml", l -> {
+            ModuleTileController ctrl = l.getController();
+            ctrl.setViewModel(vm);
+        });
     }
 }

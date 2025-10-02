@@ -1,10 +1,9 @@
 package de.uniol.studycards.gui.screens.studymoduleoverview;
 
-import de.uniol.studycards.gamelogic.domain.module.ModuleState;
-import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gui.common.AppFacade;
 import de.uniol.studycards.gui.dto.CurriculumAreaDTO;
 import de.uniol.studycards.gui.dto.ModuleItemDTO;
+import de.uniol.studycards.gui.dto.enums.ModuleStateDTO;
 import de.uniol.studycards.gui.scene.SceneId;
 import de.uniol.studycards.gui.scene.SceneManager;
 
@@ -49,8 +48,7 @@ public class StudyModuleOverviewPresenter {
     }
 
     public void onInit() {
-        Player player = appFacade.getRuntimePlayerOrNull();
-        if (player == null || player.getFieldOfStudy() == null) {
+        if (!appFacade.hasPlayerAndField()) {
             view.showError("Kein Spieler oder Studienfach gesetzt. Bitte vorher konfigurieren.");
             sceneManager.back();
             return;
@@ -68,7 +66,7 @@ public class StudyModuleOverviewPresenter {
                                 m.getModuleId(),
                                 m.getCredits(),
                                 m.getAttempts(),
-                                m.getState() == ModuleState.PASSED,
+                                m.getState() == ModuleStateDTO.PASSED,
                                 false
                         ))
                         .collect(Collectors.toList());

@@ -313,9 +313,9 @@ public class GameService {
         turnManager.beginTurn(ctx);
     }
 
-    public void playSelectedInOrder(List<Integer> indexOrder) {
+    public boolean tryPlaySelectedInOrder(List<Integer> indexOrder) {
         if (ctx == null || turnManager == null) throw new IllegalStateException("Context/TurnManager fehlt.");
-        turnManager.playSelectedInOrder(ctx, indexOrder);
+        return turnManager.tryPlaySelectedInOrder(ctx, indexOrder);
     }
 
     public TurnResult endTurnWithKeep(List<Integer> keepIndicesFromUnplayed) {
@@ -333,6 +333,11 @@ public class GameService {
 
     public RoundPhaseType getRoundPhase() {
         return (ctx != null ? ctx.getRoundPhase() : null);
+    }
+
+    public int getCurrentSemester() {
+        if (ctx == null) return 1;
+        return ctx.getSemester();
     }
 
     public int getCurrentTurnNumber() {
@@ -463,10 +468,6 @@ public class GameService {
         return moduleService.getAttemptsOrZero(playerId, moduleId);
     }
 
-    /**
-     * Stores a star rating in the in-memory cache (clamped to {@code 0..3}).
-     * {@code 0} means “not selected”.
-     */
     public void setCharacteristicStarsInCache(String playerId, String characteristicId, int stars) {
         int clamped = Clamp.clampToRange(stars, 0, 3); // 0..3; 0 = nicht gewählt
         characteristicStarsCache
@@ -474,13 +475,11 @@ public class GameService {
                 .put(characteristicId, clamped);
     }
 
-    /** Returns an unmodifiable view of the current star ratings for a player. */
     public Map<String,Integer> getCharacteristicStarsForPlayer(String playerId) {
         return Collections.unmodifiableMap(
                 characteristicStarsCache.getOrDefault(playerId, Map.of()));
     }
 
-    /** Groups all known skills by {@link SkillType}. */
     public Map<SkillType, List<Skill>> getSkillsGroupedByType() throws SQLException {
         List<Skill> all = getAllSkills();
         Map<SkillType, List<Skill>> grouped = new EnumMap<>(SkillType.class);
@@ -490,97 +489,36 @@ public class GameService {
         return grouped;
     }
 
-    /**
-     * Returns subject-specific skills for the given field of study.
-     * Returns an empty list if {@code fieldId} is null/blank.
-     *
-     * @param fieldId field_of_study_id
-     * @return subject-specific skills
-     * @throws SQLException on database errors
-     */
     public List<Skill> getSubjectSpecificSkillsForFieldOfStudy(String fieldId) throws SQLException {
         if (fieldId == null || fieldId.isBlank()) return List.of();
         return repo.loadSubjectSpecificSkillsForFieldOfStudy(fieldId);
     }
 
-    /**
-     * Returns interdisciplinary skills plus subject-specific skills for the field.
-     * Returns an empty list if {@code fieldId} is null/blank.
-     *
-     * @param fieldId field_of_study_id
-     * @return combined list of relevant skills
-     * @throws SQLException on database errors
-     */
     public List<Skill> getSkillsForFieldOfStudyIncludingInterdisciplinary(String fieldId) throws SQLException {
         if (fieldId == null || fieldId.isBlank()) return List.of();
         return repo.loadSkillsForFieldOfStudyIncludingInterdisciplinary(fieldId);
     }
 
-    /**
-     * Returns subject-specific skills for the player's field of study.
-     * Returns an empty list if the player or its field is not set.
-     *
-     * @param p player
-     * @return subject-specific skills for the player's field
-     * @throws SQLException on database errors
-     */
     public List<Skill> getSubjectSpecificSkillsForPlayer(Player p) throws SQLException {
         if (p == null || p.getFieldOfStudy() == null) return List.of();
         return getSubjectSpecificSkillsForFieldOfStudy(p.getFieldOfStudy().getFieldOfStudyId());
     }
 
-    /**
-     * Returns interdisciplinary plus subject-specific skills for the player's field.
-     * Falls back to all skills if the player or its field is not set.
-     *
-     * @param p player
-     * @return relevant skills for the player
-     * @throws SQLException on database errors
-     */
     public List<Skill> getSkillsForPlayer(Player p) throws SQLException {
         if (p == null || p.getFieldOfStudy() == null) return getAllSkills(); // Fallback
         return getSkillsForFieldOfStudyIncludingInterdisciplinary(p.getFieldOfStudy().getFieldOfStudyId());
     }
 
-    /**
-     * Returns the cached skill–bonus mappings for the given characteristic.
-     * <p>
-     * Ensures the bonus mapping cache is initialized from the database on first use.
-     * The returned list is <em>unmodifiable</em>; attempts to modify it will throw
-     * {@link java.lang.UnsupportedOperationException}.
-     * </p>
-     *
-     * @param characteristicId the characteristic identifier (e.g. {@code character_trait_id});
-     *                         if {@code null} or unknown, an empty list is returned
-     * @return an unmodifiable list of {@link CharTraitSkillBonus}; never {@code null}
-     * @throws SQLException if loading the bonus mappings from the database fails
-     * @see CharTraitSkillBonus
-     */
     public List<CharTraitSkillBonus> getBonusesForCharacteristic(String characteristicId) throws SQLException {
         ensureBonusesLoaded();
         List<CharTraitSkillBonus> list = bonusByCharTrait.getOrDefault(characteristicId, List.of());
         return List.copyOf(list);
     }
 
-    /**
-     * Loads the credit point requirements per curriculum area for the given field of study.
-     *
-     * @param fieldId identifier of the field of study
-     * @return list of area-specific credit requirements
-     * @throws SQLException on database errors
-     */
     public List<CurriculumStorage.AreaRequirementRow> getCreditRequirementsByArea(String fieldId) throws SQLException {
         return repo.loadCreditRequirementsByArea(fieldId);
     }
 
-    /**
-     * Loads all modules grouped by curriculum type and area for the given field of study,
-     * ordered according to the defined curriculum structure.
-     *
-     * @param fieldId identifier of the field of study
-     * @return ordered list of modules by curriculum type and area
-     * @throws SQLException on database errors
-     */
     public List<CurriculumStorage.TypeAreaModuleRow> getTypeAreaModulesOrdered(String fieldId) throws SQLException {
         return repo.loadTypeAreaModulesOrdered(fieldId);
     }
@@ -680,6 +618,11 @@ public class GameService {
         return new AggregatedPreview(lp, stress, energyMaxDelta, energyCost);
     }
 
+    public void setSemesterModuleIds(List<String> moduleIds) {
+        if (ctx == null) throw new IllegalStateException("GameContext fehlt. initializeNewSession(...) zuerst aufrufen.");
+        if (moduleIds == null) moduleIds = List.of();
+        ctx.setSemesterModuleIds(new ArrayList<>(moduleIds));
+    }
 
 
     // ---------- Private Helpers ----------

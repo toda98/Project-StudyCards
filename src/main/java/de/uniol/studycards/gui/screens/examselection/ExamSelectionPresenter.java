@@ -1,20 +1,29 @@
 package de.uniol.studycards.gui.screens.examselection;
 
+import de.uniol.studycards.gui.common.AppFacade;
+import de.uniol.studycards.gui.dto.ModuleItemDTO;
+import de.uniol.studycards.gui.scene.SceneManager;
 import de.uniol.studycards.gui.screencomponents.moduleexam.ModuleExamVM;
+import de.uniol.studycards.gui.screens.cardgame.ICardGameView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public class ExamSelectionPresenter {
+    private final AppFacade appFacade;
     private final IExamSelectionView view;
+    private final SceneManager sceneManager;
 
-    // Zustand
     private String titleText = "Prüfungswahl";
     private String hintText  = "An welchen Prüfungen willst du teilnehmen?";
     private final List<ModuleExamVM> modules = new ArrayList<>();
 
-    public ExamSelectionPresenter(IExamSelectionView view) {
+    public ExamSelectionPresenter(AppFacade appFacade, IExamSelectionView view, SceneManager sceneManager) {
+        this.appFacade = appFacade;
         this.view = view;
+        this.sceneManager = sceneManager;
         this.view.setPresenter(this);
     }
 
@@ -28,23 +37,38 @@ public class ExamSelectionPresenter {
     }
 
     public void onInit() {
+        modules.clear();
+        for (ModuleItemDTO mi : appFacade.listSelectedModuleItems()) {
+            modules.add(new ModuleExamVM(mi.getModuleId(), mi.getName()));
+        }
+
         view.setTitle(titleText);
         view.setHintText(hintText);
         view.showModules(modules);
     }
 
-    // UI-Aktionen
+    // ---------- Actions ----------
     public void onSkipClicked() {
-        // TODO: Business-Logik/Navigation
-        view.showInfo("Überspringen gewählt.");
+        // TODO: Zurück zur StudyModuleOverviewView
     }
 
     public void onConfirmClicked() {
-        // Ausgewählte Module holen
         List<ModuleExamVM> current = view.getCurrentModules();
-        long count = current.stream().filter(ModuleExamVM::isSelected).count();
-        view.showInfo("Bestätigt: " + count + " Modul(e) ausgewählt.");
-        // TODO: an GameService/Navigation übergeben
+        List<String> selectedIds = current.stream()
+                .filter(ModuleExamVM::isSelected)
+                .map(ModuleExamVM::getModuleId)
+                .toList();
+
+        if (selectedIds.isEmpty()) {
+            view.showInfo("Keine Prüfungen gewählt – Prüfungsphase wird übersprungen.");
+            return;
+        }
+
+        appFacade.registerExams(selectedIds);
+        appFacade.beginExamPhase();
+
+        sceneManager.showCardGame();
+        appFacade.notifyCardGameResumeRequested();
     }
 
     public void onOptionsClicked() { view.showInfo("Optionen (später)"); }

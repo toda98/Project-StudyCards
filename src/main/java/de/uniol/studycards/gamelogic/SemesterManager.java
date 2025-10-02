@@ -30,7 +30,6 @@ public final class SemesterManager {
 
     public TurnManager getTurnManager() { return turnManager; }
 
-    /** Ruft zu Semesterbeginn auf. Setzt Semester-Nummer, seed etc. */
     public void startNewSemester(GameContext ctx, long seed) {
         if (ctx.getSemester() <= 0) ctx.setSemester(1);
         ctx.setSemesterSeed(seed);
@@ -40,7 +39,6 @@ public final class SemesterManager {
         System.out.println("[Semester] Start Semester " + ctx.getSemester() + " | seed = " + seed);
     }
 
-    /** Startet einen Vorlesungsblock (VLZ). */
     public void startLectureBlock(GameContext ctx, long seed) {
         // Falls in VL1 bereits alles erledigt wurde, VL2 direkt überspringen.
         if (ctx.isAllSemesterModulesPreparedThisSemester()) {
@@ -56,11 +54,9 @@ public final class SemesterManager {
         turnManager.startRound(ctx, seed);
     }
 
-    /** Beendet einen Vorlesungsblock. VL-Mode bleibt bis zum Reset aktiv. */
     public void endLectureBlock(GameContext ctx) {
         ctx.enableLectureProgressMode(false);
 
-        // Status am Ende dieses VL-Blocks bestimmen (gegen VL-Puffer des Blocks!)
         String pid = gameService.getCurrentPlayerId();
         Player player = ctx.getPlayer();
         List<String> sem = ctx.getSemesterModuleIds();
@@ -78,17 +74,11 @@ public final class SemesterManager {
         }
     }
 
-    /** Reset des VL-Zwischenspeichers zwischen VLZ1 -> VLZ2. */
     public void resetLectureProgress(GameContext ctx) {
         ctx.resetLectureProgress();
         System.out.println("[Semester] Lecture progress has been reset (between lecture blocks).");
     }
 
-    /**
-     * Markiert zu Beginn der Prüfungsphase je Modul den Miniboss-Startbonus,
-     * wenn die VL-Miniboss-Schwelle erreicht wurde.
-     * Danach wird der VL-Modus deaktiviert.
-     */
     public void beginExamPhase(GameContext ctx, long seed) {
         ctx.enableLectureProgressMode(false);
         applyExamStartBonusesFromLecture(ctx);
@@ -100,10 +90,6 @@ public final class SemesterManager {
         turnManager.startRound(ctx, seed);
     }
 
-    /**
-     * Nimmt eine Liste der zu prüfenden Module entgegen und registriert sie.
-     * Für Debug-Zwecke NICHT verpflichtend – kann auch extern geschehen.
-     */
     public void registerExams(GameContext ctx, List<String> moduleIds) {
         if (moduleIds == null || moduleIds.isEmpty()) return;
         String pid = gameService.getCurrentPlayerId();
@@ -113,7 +99,6 @@ public final class SemesterManager {
         System.out.println("[Semester] Registered exams: " + moduleIds);
     }
 
-    /** Bewertet alle registrierten Prüfungen am Ende der Prüfungsphase. */
     public void evaluateAllRegisteredExams(GameContext ctx) {
         String pid = gameService.getCurrentPlayerId();
         Player player = ctx.getPlayer();
@@ -209,7 +194,6 @@ public final class SemesterManager {
         turnManager.startRound(ctx, seed);
     }
 
-    /** Nach komplettem Zyklus (inkl. optionalem Retake) einmal Semester++ */
     public void incrementSemester(GameContext ctx) {
         int next = ctx.getSemester() + 1;
         ctx.setSemester(next);

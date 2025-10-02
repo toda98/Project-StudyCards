@@ -1,16 +1,19 @@
 package de.uniol.studycards.gui.dto;
 
-import de.uniol.studycards.gamelogic.RoundPhaseType;
+import de.uniol.studycards.gui.dto.enums.RoundPhaseTypeDTO;
 
 public class GameStatusDTO {
-    private final String phase;
+    private final RoundPhaseTypeDTO phase;
+    private final int semester;
     private final int turn;
 
-    public GameStatusDTO(String phase, int turn) {
+    public GameStatusDTO(RoundPhaseTypeDTO phase, int semester, int turn) {
         this.phase = phase;
+        this.semester = semester;
         this.turn = turn;
     }
 
-    public String getPhase() { return phase; }
+    public RoundPhaseTypeDTO getPhase() { return phase; }
+    public int getSemester() { return semester; }
     public int getTurn() { return turn; }
 }

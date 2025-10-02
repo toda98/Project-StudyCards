@@ -1,12 +1,12 @@
 package de.uniol.studycards.gui.screens.examselection;
 
+import de.uniol.studycards.gui.common.fx.FxLoader;
+import de.uniol.studycards.gui.screencomponents.moduleexam.ModuleExamTileController;
 import de.uniol.studycards.gui.screencomponents.moduleexam.ModuleExamVM;
 import javafx.fxml.FXML;
-import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.input.MouseButton;
 import javafx.scene.layout.*;
 
 import java.util.ArrayList;
@@ -52,16 +52,14 @@ public class ExamSelectionController implements IExamSelectionView {
         boxModules.getChildren().clear();
 
         if (modules == null || modules.isEmpty()) {
-            Label empty = new Label("Keine Module verfügbar.");
-            empty.getStyleClass().add("muted");
-            boxModules.getChildren().add(empty);
+            boxModules.getChildren().add(emptyPlaceholder("Keine Module verfügbar."));
             return;
         }
 
+        currentModules.addAll(modules);
         for (ModuleExamVM vm : modules) {
-            currentModules.add(vm);
-            Node row = createModuleRow(vm);
-            boxModules.getChildren().add(row);
+            Node tile = createModuleExamTile(vm);
+            boxModules.getChildren().add(tile);
         }
     }
 
@@ -97,37 +95,20 @@ public class ExamSelectionController implements IExamSelectionView {
         if (presenter != null) presenter.onHelpClicked();
     }
 
-    // UI: eine Modulzeile erzeugen (togglebar)
-    private Node createModuleRow(ModuleExamVM vm) {
-        HBox row = new HBox(12);
-        row.setPadding(new Insets(8, 10, 8, 10));
-        row.getStyleClass().add("module-row");
 
-        Label lbl = new Label(vm.getModuleId() + " - " + vm.getName());
-        HBox.setHgrow(lbl, Priority.ALWAYS);
+    // ---------- Private Helper ----------
+    private Node emptyPlaceholder(String text) {
+        Label l = new Label(text);
+        l.setStyle("-fx-text-fill: gray;");
+        return l;
+    }
 
-        // Style-Bindung: selected → CSS-Klasse setzen/entfernen
-        // (einfaches Pattern via Listener):
-        vm.selectedProperty().addListener((obs, oldV, newV) -> {
-            if (newV) {
-                if (!row.getStyleClass().contains("selected")) row.getStyleClass().add("selected");
-            } else {
-                row.getStyleClass().remove("selected");
-            }
+
+    // ---------- Helpers für Tiles ----------
+    private Node createModuleExamTile(ModuleExamVM vm) {
+        return FxLoader.load("/tiles/ModuleExamTile.fxml", l -> {
+            ModuleExamTileController ctrl = l.getController();
+            ctrl.setViewModel(vm);
         });
-        // initial anwenden
-        if (vm.isSelected() && !row.getStyleClass().contains("selected")) {
-            row.getStyleClass().add("selected");
-        }
-
-        // Click/Tap toggelt Auswahl
-        row.setOnMouseClicked(e -> {
-            if (e.getButton() == MouseButton.PRIMARY) {
-                vm.setSelected(!vm.isSelected());
-            }
-        });
-
-        row.getChildren().addAll(lbl);
-        return row;
     }
 }

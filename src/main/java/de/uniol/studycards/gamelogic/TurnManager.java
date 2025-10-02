@@ -46,7 +46,6 @@ public final class TurnManager {
         this.params = gameService.getGameParameters();
     }
 
-    // Startet eine Phase, setzt Zähler zurück und baut das Spieler- & Boss-Deck für diese Phase
     public void startRound(GameContext ctx, long seed) {
         if (ctx.getRoundPhase() == null) {
             throw new IllegalStateException("RoundPhaseType must be set on GameContext before startRound().");
@@ -65,7 +64,6 @@ public final class TurnManager {
                 + " | maxTurns = " + maxTurns);
     }
 
-    /** Startet Spielerzug: Energie-Refill, Hand auffüllen (inkl. 'kept'). */
     public void beginTurn(GameContext ctx) {
         turnCounter++;
         ctx.notifyStartOfTurn(turnCounter);
@@ -86,7 +84,6 @@ public final class TurnManager {
         lastBossChoiceNotes = List.of();
     }
 
-    /** Spielt die gewählten Karten in Reihenfolge; berechnet Energie-Kosten und wendet Effekte an. */
     public void playSelectedInOrder(GameContext ctx, List<Integer> indexOrder) {
         if (indexOrder == null) indexOrder = List.of();
         validateSelectionOrThrow(indexOrder, currentHand.size());
@@ -118,10 +115,14 @@ public final class TurnManager {
         lastUnplayed = unplayed;
     }
 
-    /**
-     * Beendet den Zug und übernimmt "keep"-Karten aus den ungespielten Karten.
-     * Alle anderen (gespielt + ungespielt ohne Keep) gehen zurück ins Deck und werden gemischt.
-     */
+    public boolean tryPlaySelectedInOrder(GameContext ctx, List<Integer> indexOrder) {
+        if (!canAffordSelection(ctx, indexOrder)) {
+            return false;
+        }
+        applySelectedInOrder(ctx, indexOrder);
+        return true;
+    }
+
     public TurnResult endTurnWithKeep(GameContext ctx, List<Integer> keepIndicesFromUnplayed) {
         if (keepIndicesFromUnplayed == null) keepIndicesFromUnplayed = List.of();
         validateSelectionOrThrow(keepIndicesFromUnplayed, lastUnplayed.size());
@@ -162,7 +163,6 @@ public final class TurnManager {
         return new TurnResult(phaseEnded);
     }
 
-    /** Kompletten Zug ausführen (Spieleraktionen müssen vorher via playSelectedInOrder erfolgt sein). */
     public TurnResult runSingleTurn(GameContext ctx) {
         beginTurn(ctx);
         onPlayerActionEnd(ctx);
@@ -172,20 +172,6 @@ public final class TurnManager {
         ctx.maybeExpireTempEnergyAtEndOfTurn();
         ctx.tickAndExpireStressModsAtEndOfTurn();
         return new TurnResult(phaseEnded);
-    }
-
-    /** Konsolidierte Logik: ist die Phase vorzeitig „erledigt“? */
-    private boolean isEarlyDone(GameContext ctx) {
-        return switch (ctx.getRoundPhase()) {
-            case EXAMINATION_PERIOD, REPEAT_EXAMINATION ->
-                    gameService.areAllRegisteredModulesComplete(gameService.getCurrentPlayerId(), ctx.getPlayer());
-            case LECTURE_PERIOD, LECTURE_FREE_PERIOD -> {
-                List<String> sem = ctx.getSemesterModuleIds();
-                if (sem == null || sem.isEmpty()) yield false;
-                yield gameService.areAllSemesterModulesPrepared(
-                        gameService.getCurrentPlayerId(), ctx.getPlayer(), sem, ctx);
-            }
-        };
     }
 
     public void endPhase(GameContext ctx) {
@@ -362,6 +348,19 @@ public final class TurnManager {
         refillEnergy(ctx);
     }
 
+    private boolean isEarlyDone(GameContext ctx) {
+        return switch (ctx.getRoundPhase()) {
+            case EXAMINATION_PERIOD, REPEAT_EXAMINATION ->
+                    gameService.areAllRegisteredModulesComplete(gameService.getCurrentPlayerId(), ctx.getPlayer());
+            case LECTURE_PERIOD, LECTURE_FREE_PERIOD -> {
+                List<String> sem = ctx.getSemesterModuleIds();
+                if (sem == null || sem.isEmpty()) yield false;
+                yield gameService.areAllSemesterModulesPrepared(
+                        gameService.getCurrentPlayerId(), ctx.getPlayer(), sem, ctx);
+            }
+        };
+    }
+
     private boolean onTurnEnd(GameContext ctx) {
         int maxTurns = params.getPhaseTurnsPerRound();
         boolean reachedLimit = (turnCounter >= maxTurns);
@@ -393,5 +392,35 @@ public final class TurnManager {
             if (c > 0) sum += c;
         }
         return sum;
+    }
+
+    private boolean canAffordSelection(GameContext ctx, List<Integer> indexOrder) {
+        if (indexOrder == null) indexOrder = List.of();
+        validateSelectionOrThrow(indexOrder, currentHand.size());
+        int energyAvail = ctx.getPlayer().get(ResourceType.ENERGY).getCurrent();
+        int totalCost = sumEnergyCost(currentHand, indexOrder);
+        return totalCost <= energyAvail;
+    }
+
+    private void applySelectedInOrder(GameContext ctx, List<Integer> indexOrder) {
+        List<PlayerCard> played = new ArrayList<>(indexOrder.size());
+        for (int idx : indexOrder) {
+            PlayerCard card = currentHand.get(idx);
+            int cost = Math.max(0, card.getEnergyConsumption());
+            if (cost > 0) {
+                ctx.getPlayer().applyToCurrentResource(ResourceType.ENERGY, OperatorType.SUBTRACTION, cost);
+            }
+            gameService.playPlayerCard(card, ctx);
+            played.add(card);
+        }
+        lastPlayed = played;
+
+        // Unplayed bestimmen
+        Set<Integer> chosen = new HashSet<>(indexOrder);
+        List<PlayerCard> unplayed = new ArrayList<>();
+        for (int i = 0; i < currentHand.size(); i++) {
+            if (!chosen.contains(i)) unplayed.add(currentHand.get(i));
+        }
+        lastUnplayed = unplayed;
     }
 }
