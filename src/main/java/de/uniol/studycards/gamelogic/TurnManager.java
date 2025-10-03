@@ -5,6 +5,7 @@ import de.uniol.studycards.gamelogic.common.OperatorType;
 import de.uniol.studycards.gamelogic.domain.card.BossCard;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.card.deck.Deck;
+import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import de.uniol.studycards.gamelogic.service.GameService;
@@ -199,13 +200,25 @@ public final class TurnManager {
         boolean lectureLike = (ctx.getRoundPhase() == RoundPhaseType.LECTURE_PERIOD
                 || ctx.getRoundPhase() == RoundPhaseType.LECTURE_FREE_PERIOD);
 
-
         Map<String,Integer> bd = lectureLike
                 ? distributeLecturePool(ctx, pool)
                 : distributeExamPool(ctx, pool);
 
         lastPlayerLearnBreakdown = bd;
         lastPlayerChoiceNotes = ctx.drainPlayerChoiceNotes();
+
+        if (lectureLike) {
+            String pid = gameService.getCurrentPlayerId();
+            Player p = gameService.getCurrentPlayer();
+            for (var e : bd.entrySet()) {
+                String mid = e.getKey();
+                int need = gameService.moduleGetMinibossRequiredLearning(pid, mid, p);
+                int have = ctx.getLectureProgressSnapshot().getOrDefault(mid, 0);
+                if (have >= need && need > 0) {
+                    ctx.markLectureMinibossCleared(mid);
+                }
+            }
+        }
     }
 
     private Map<String,Integer> distributeLecturePool(GameContext ctx, int pool) {

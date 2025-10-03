@@ -728,9 +728,11 @@ public class GameService {
         Map<String,Integer> vl = (ctx != null) ? ctx.getLectureProgressSnapshot() : Map.of();
 
         for (String mid : moduleIds) {
-            int need = moduleGetMinibossRequiredLearning(playerId, mid, player); // 0.75 etc. aus Params
-            int have = vl.getOrDefault(mid, 0);
-            if (have < need) return false;
+            if (!ctx.isLectureMinibossCleared(mid)) {
+                int need = moduleGetMinibossRequiredLearning(playerId, mid, player);
+                int have = vl.getOrDefault(mid, 0);
+                if (have < need) return false;
+            }
         }
         return true;
     }

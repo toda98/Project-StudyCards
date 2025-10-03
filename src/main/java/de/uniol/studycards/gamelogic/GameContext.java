@@ -225,6 +225,12 @@ public class GameContext {
 
         while (debt > 0 && !candidates.isEmpty()) {
             String mid = candidates.get(r.nextInt(candidates.size()));
+
+            if (isLectureMinibossCleared(mid)) {
+                candidates.remove(mid);
+                continue;
+            }
+
             int before = lectureProgress.getOrDefault(mid, 0);
             if (before <= 0) {
                 candidates.remove(mid);
