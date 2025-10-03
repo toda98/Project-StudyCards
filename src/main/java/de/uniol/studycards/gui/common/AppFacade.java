@@ -44,7 +44,6 @@ public class AppFacade {
         boolean ok = gameService.chooseFieldOfStudyById(runtimePlayer, fieldId);
         if (ok) {
             playerDto.setFieldOfStudyId(fieldId);   // UI-DTO spiegeln
-            gameService.logPlayerSnapshot(runtimePlayer);
         }
         return ok;
     }

@@ -16,6 +16,7 @@ import javafx.collections.ObservableList;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class CardGamePresenter {
 
@@ -89,6 +90,7 @@ public class CardGamePresenter {
                 view.setEnergyPreview(p.getEnergyCur(), p.getEnergyMax(), 0);
             }
 
+            updateBreakdowns();
             checkAndMaybeTransition();
         });
 
@@ -119,8 +121,6 @@ public class CardGamePresenter {
             view.setEnergy(pAfterPlay.getEnergyCur(), pAfterPlay.getEnergyMax());
         }
 
-        updateBreakdowns();
-
         if (appFacade.shouldGoToCardSelection()) {
             appFacade.stageUnplayedFromCurrentHand(order);
             selectedCards.clear();
@@ -132,7 +132,7 @@ public class CardGamePresenter {
 
         // Kein Keep-Dialog -> Turn direkt abschließen und nächste Runde starten
         appFacade.endTurnWithKeep(List.of());
-        var bossJustPlayed = appFacade.getLastBossCards();
+        List<CardDTO> bossJustPlayed = appFacade.getLastBossCards();
         appFacade.beginNextTurn();
 
         // Hand/Selected/Boss und Module aktualisieren
@@ -263,44 +263,39 @@ public class CardGamePresenter {
         var playerBd = appFacade.getLastPlayerLearnBreakdown();
         var bossBd   = appFacade.getLastBossLearnBreakdown();
 
-        StringBuilder sb = new StringBuilder();
-        if (!playerBd.isEmpty()) {
-            sb.append("Player:\n");
-            for (var e : playerBd) {
-                OperatorTypeDTO op = e.getDelta() >= 0 ? OperatorTypeDTO.ADDITION : OperatorTypeDTO.SUBTRACTION;
-                String opSymbol = switch (op) {
-                    case ADDITION -> "+";
-                    case SUBTRACTION -> "-";
-                    case MULTIPLICATION -> "×";
-                    case DIVISION -> "÷";
-                    default -> "";
-                };
-                sb.append(" • ").append(e.getModuleId())
-                        .append(" -> ").append(opSymbol).append(Math.abs(e.getDelta()))
-                        .append(" Lernfortschritt\n");
-            }
-        }
-        if (!bossBd.isEmpty()) {
-            if (!sb.isEmpty()) sb.append("\n");
-            sb.append("Boss:\n");
-            for (var e : bossBd) {
-                OperatorTypeDTO op = e.getDelta() >= 0 ? OperatorTypeDTO.ADDITION : OperatorTypeDTO.SUBTRACTION;
-                String opSymbol = switch (op) {
-                    case ADDITION -> "+";
-                    case SUBTRACTION -> "-";
-                    case MULTIPLICATION -> "×";
-                    case DIVISION -> "÷";
-                    default -> "";
-                };
-                sb.append(" • ").append(e.getModuleId())
-                        .append(" -> ").append(opSymbol).append(Math.abs(e.getDelta()))
-                        .append(" Lernfortschritt\n");
-            }
-        }
+        String playerText = formatBreakdown("Player", playerBd);
+        String bossText   = formatBreakdown("Boss", bossBd);
+
+        String combined = Stream.of(playerText, bossText)
+                .filter(s -> !s.isBlank())
+                .collect(Collectors.joining("\n"));
 
         view.setModuleLpBreakdown(
-                sb.isEmpty() ? "Keine Lernfortschritte \nin dieser Runde." : sb.toString()
+                combined.isBlank() ? "Keine Lernfortschritte \nin dieser Runde." : combined
         );
+    }
+
+    private String formatBreakdown(String title, List<LearnBreakdownDTO> breakdown) {
+        if (breakdown == null || breakdown.isEmpty()) return "";
+
+        StringBuilder sb = new StringBuilder(title).append(":\n");
+        for (var e : breakdown) {
+            OperatorTypeDTO op = e.getDelta() >= 0 ? OperatorTypeDTO.ADDITION : OperatorTypeDTO.SUBTRACTION;
+            String opSymbol = switch (op) {
+                case ADDITION -> "+";
+                case SUBTRACTION -> "-";
+                case MULTIPLICATION -> "×";
+                case DIVISION -> "÷";
+                default -> "";
+            };
+            sb.append(" • ")
+                    .append(e.getModuleId())
+                    .append(" -> ")
+                    .append(opSymbol)
+                    .append(Math.abs(e.getDelta()))
+                    .append(" Lernfortschritt\n");
+        }
+        return sb.toString();
     }
 
     private List<Integer> buildSelectedIndicesForCurrentHand() {

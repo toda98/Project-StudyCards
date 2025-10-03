@@ -4,6 +4,7 @@ import de.uniol.studycards.gamelogic.common.OperatorType;
 import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
 import de.uniol.studycards.gamelogic.domain.effect.EffectEventTrigger;
 import de.uniol.studycards.gamelogic.domain.player.Player;
+import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 
 import java.util.*;
@@ -259,9 +260,9 @@ public class GameContext {
 
     public void scheduleEnergyMaxDeltaForTurns(int delta, int turns) {
         if (delta == 0 || turns <= 0) return;
-        var e = player.get(ResourceType.ENERGY);
+        ResourcePlayer e = player.get(ResourceType.ENERGY);
         e.addToMax(delta); // sofort aktivieren
-        tempEMods.add(new TempEnergyMod(delta, turns)); // turns = verbleibende Züge
+        tempEMods.add(new TempEnergyMod(delta, turns + 1)); // turns = verbleibende Züge
     }
 
     public List<String> snapshotSemesterModuleIds() {

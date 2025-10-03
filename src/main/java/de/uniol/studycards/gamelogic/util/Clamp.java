@@ -1,4 +1,4 @@
-package de.uniol.studycards.gamelogic.common;
+package de.uniol.studycards.gamelogic.util;
 
 /**
  * Utility class for clamping numeric values.

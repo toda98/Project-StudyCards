@@ -1,6 +1,6 @@
 package de.uniol.studycards.gamelogic.domain.resource;
 
-import static de.uniol.studycards.gamelogic.common.Clamp.clampToRange;
+import static de.uniol.studycards.gamelogic.util.Clamp.clampToRange;
 
 /**
  * Bounded integer resource; {@code current} is always kept within {@code [0, max]}.

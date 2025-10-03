@@ -4,7 +4,8 @@ import de.uniol.studycards.datastorage.DataRepository;
 import de.uniol.studycards.datastorage.storage.CurriculumStorage;
 import de.uniol.studycards.gamelogic.*;
 import de.uniol.studycards.gamelogic.cache.CardCache;
-import de.uniol.studycards.gamelogic.common.Clamp;
+import de.uniol.studycards.gamelogic.util.Clamp;
+import de.uniol.studycards.gamelogic.util.GameLogger;
 import de.uniol.studycards.gamelogic.common.GameParameters;
 import de.uniol.studycards.gamelogic.common.OperatorType;
 import de.uniol.studycards.gamelogic.domain.card.BossCard;
@@ -45,6 +46,9 @@ public class GameService {
     private SemesterManager semesterManager;
     private TurnManager turnManager;
 
+    private Map<String,Integer> lastPlayerBreakdownCache = Map.of();
+    private Map<String,Integer> lastBossBreakdownCache   = Map.of();
+
     public GameService(DataRepository repo) {
         this.repo = repo;
         this.cardService = new CardService();
@@ -72,8 +76,7 @@ public class GameService {
         Player p = createDefaultPlayerFromParams();
         p.setPlayerId(UUID.randomUUID().toString());
         p.setPlayerName(name != null ? name.trim() : null);
-        logPlayerHandshake(p.getPlayerId(), p.getPlayerName());
-        logPlayerSnapshot(p);
+        GameLogger.logPlayerSnapshot(p);
         return p;
     }
 
@@ -81,7 +84,7 @@ public class GameService {
         try {
             List<Skill> skills = getSkillsForPlayer(p);
             p.setSkillSet(skills.toArray(new Skill[0]));
-            logPlayerSkillsInitialized(p, skills);
+            GameLogger.logPlayerSkillsInitialized(p, skills);
         } catch (Exception e) {
             throw new RuntimeException("Failed to initialize player skills", e);
         }
@@ -93,7 +96,7 @@ public class GameService {
                 .filter(c -> hasAnyPhase(c.getCardPhaseType(), phases))
                 .toList();
 
-        logDeckBuild("PLAYER", phases);
+        GameLogger.logDeckBuild("PLAYER", phases);
 
         return new DeckBuilder<>(pool, seed)
                 .apply(getGameParameters())
@@ -107,7 +110,7 @@ public class GameService {
                 .filter(c -> hasAnyPhase(c.getCardPhaseType(), phases))
                 .toList();
 
-        logDeckBuild("BOSS", phases);
+        GameLogger.logDeckBuild("BOSS", phases);
 
         return new DeckBuilder<>(pool, seed)
                 .apply(getGameParameters())
@@ -140,7 +143,7 @@ public class GameService {
                 this.moduleService = new ModuleService(repo, fieldId, getGameParameters());
             }
             initializePlayerSkillsForField(player);
-            logFieldOfStudySelection(player, selected);
+            GameLogger.logFieldOfStudySelection(player, selected);
             return true;
         }
         return false;
@@ -321,6 +324,10 @@ public class GameService {
     public TurnResult endTurnWithKeep(List<Integer> keepIndicesFromUnplayed) {
         if (ctx == null || turnManager == null) throw new IllegalStateException("Context/TurnManager fehlt.");
         TurnResult tr = turnManager.endTurnWithKeep(ctx, keepIndicesFromUnplayed);
+
+        lastPlayerBreakdownCache = new LinkedHashMap<>(turnManager.getLastPlayerLearnBreakdown());
+        lastBossBreakdownCache   = new LinkedHashMap<>(turnManager.getLastBossLearnBreakdown());
+
         ctx.maybeExpireTempEnergyAtEndOfTurn();
         ctx.tickAndExpireStressModsAtEndOfTurn();
         return tr;
@@ -405,14 +412,17 @@ public class GameService {
     }
 
     public Map<String,Integer> getLastPlayerLearnBreakdown() {
-        return (turnManager != null ? turnManager.getLastPlayerLearnBreakdown() : Map.of());
+        return lastPlayerBreakdownCache;
     }
+
     public Map<String,Integer> getLastBossLearnBreakdown() {
-        return (turnManager != null ? turnManager.getLastBossLearnBreakdown() : Map.of());
+        return lastBossBreakdownCache;
     }
+
     public List<String> getLastPlayerChoiceNotes() {
         return (turnManager != null ? turnManager.getLastPlayerChoiceNotes() : List.of());
     }
+
     public List<String> getLastBossChoiceNotes() {
         return (turnManager != null ? turnManager.getLastBossChoiceNotes() : List.of());
     }
@@ -727,64 +737,6 @@ public class GameService {
     }
 
 
-
-
-
-
-
-    // ---------- Console Information [Handshake and Logs] ----------
-    public void logPlayerHandshake(String playerId, String name) {
-        System.out.println("[INFO] Handshake --> OK (GUI --> GameService) | Playername = " + name + ", Player-UUID = " + playerId );
-    }
-
-    public void logPlayerSnapshot(Player p) {
-        ResourcePlayer e = p.get(ResourceType.ENERGY);
-        ResourcePlayer s = p.get(ResourceType.STRESS);
-        System.out.println("[INFO] Player snapshot" +
-                        " | PlayerID: " + p.getPlayerId() +
-                        " | Playername: " + p.getPlayerName() +
-                        " | Current Energy: " + e.getCurrent() +
-                        " | Max Energy: " + e.getMax() +
-                        " | Current Stress: " + s.getCurrent() +
-                        " | Max Stress: " + s.getMax());
-    }
-
-    public void logFieldOfStudySelection(Player p, FieldOfStudy fos) {
-        System.out.println("[INFO] FieldOfStudy set"
-                + " | PlayerID: " + (p != null ? p.getPlayerId() : "null")
-                + " | Playername: " + (p != null ? p.getPlayerName() : "null")
-                + " | FieldID: " + (fos != null ? fos.getFieldOfStudyId() : "null")
-                + " | FieldName: " + (fos != null ? fos.getFieldOfStudyName() : "null"));
-    }
-
-    public void logPlayerSkillsInitialized(Player p, List<Skill> skills) {
-        int total = (skills == null) ? 0 : skills.size();
-        int subj = 0, inter = 0;
-        if (skills != null) {
-            for (Skill s : skills) {
-                if (s.getType() == SkillType.SUBJECT_SPECIFIC) subj++;
-                else if (s.getType() == SkillType.INTERDISCIPLINARY) inter++;
-            }
-        }
-        String playerId = (p != null ? p.getPlayerId() : "null");
-        String playerName = (p != null ? p.getPlayerName() : "null");
-        String fieldId = (p != null && p.getFieldOfStudy() != null)
-                ? p.getFieldOfStudy().getFieldOfStudyId() : "n/a";
-
-        System.out.println("[INFO] Player skills initialized"
-                + " | PlayerID: " + playerId
-                + " | Playername: " + playerName
-                + " | FieldID: " + fieldId
-                + " | Total Skills: " + total
-                + " | Subject-specific: " + subj
-                + " | Interdisciplinary: " + inter);
-    }
-
-    private static void logDeckBuild(String kind, EnumSet<CardPhaseType> phases) {
-        System.out.println("[Deck] Building " + kind + " deck for phases = " + phases);
-    }
-
-
     // ---------- For ConsoleTestMethods ----------
     public ModuleService getModuleService() { return moduleService; }
 
@@ -831,7 +783,6 @@ public class GameService {
     public GameContext getCurrentContext() {
         return ctx;
     }
-
 
 
     // ---------- For ConsolePlaythrough ----------

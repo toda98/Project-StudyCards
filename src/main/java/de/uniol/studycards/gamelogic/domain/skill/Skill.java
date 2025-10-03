@@ -1,6 +1,6 @@
 package de.uniol.studycards.gamelogic.domain.skill;
 
-import static de.uniol.studycards.gamelogic.common.Clamp.clampToRange;
+import static de.uniol.studycards.gamelogic.util.Clamp.clampToRange;
 
 /**
  * Skill with a bounded integer value in the range {@code [0, skillMaxValue]}.

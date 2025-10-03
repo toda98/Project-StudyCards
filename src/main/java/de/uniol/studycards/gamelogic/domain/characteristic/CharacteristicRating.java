@@ -1,6 +1,6 @@
 package de.uniol.studycards.gamelogic.domain.characteristic;
 
-import static de.uniol.studycards.gamelogic.common.Clamp.clampToRange;
+import static de.uniol.studycards.gamelogic.util.Clamp.clampToRange;
 
 /**
  * Immutable value object representing a star rating for a characteristic.

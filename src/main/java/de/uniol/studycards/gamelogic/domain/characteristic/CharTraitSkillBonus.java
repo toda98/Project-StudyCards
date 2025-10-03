@@ -1,6 +1,6 @@
 package de.uniol.studycards.gamelogic.domain.characteristic;
 
-import de.uniol.studycards.gamelogic.common.Clamp;
+import de.uniol.studycards.gamelogic.util.Clamp;
 import de.uniol.studycards.gamelogic.common.OperatorType;
 
 /**
