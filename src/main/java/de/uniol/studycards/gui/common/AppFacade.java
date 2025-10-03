@@ -177,8 +177,9 @@ public class AppFacade {
         RoundPhaseTypeDTO phaseDto = DtoMapper.mapRoundPhase(gameService.getRoundPhase());
         int semester = gameService.getCurrentSemester();
         int turn = gameService.getCurrentTurnNumber();
+        int lectureNumber = gameService.getLectureBlockIndex();
 
-        return new GameStatusDTO(phaseDto, semester, turn);
+        return new GameStatusDTO(phaseDto, semester, turn, lectureNumber);
     }
 
     public PlayerDTO refreshPlayerSnapshot() {
@@ -227,9 +228,6 @@ public class AppFacade {
         }
         return new SelectedCardsSummaryDTO(selected, lines);
     }
-
-
-
 
     public List<CardDTO> getLastBossCards() {
         return DtoMapper.mapBossCards(gameService.getLastBossPlayed());

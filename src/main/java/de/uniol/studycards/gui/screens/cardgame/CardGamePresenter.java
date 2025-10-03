@@ -319,7 +319,6 @@ public class CardGamePresenter {
         GameStatusDTO status = appFacade.getGameStatusInfo();
         RoundPhaseTypeDTO phase = status.getPhase();
         int turn = status.getTurn();
-        int semester = status.getSemester();
 
         // Lecture Period prüfen
         if (phase == RoundPhaseTypeDTO.LECTURE_PERIOD) {

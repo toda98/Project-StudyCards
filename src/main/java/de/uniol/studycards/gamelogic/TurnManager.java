@@ -163,17 +163,6 @@ public final class TurnManager {
         return new TurnResult(phaseEnded);
     }
 
-    public TurnResult runSingleTurn(GameContext ctx) {
-        beginTurn(ctx);
-        onPlayerActionEnd(ctx);
-        bossPhase(ctx);
-        onBossActionEnd(ctx);
-        boolean phaseEnded = onTurnEnd(ctx);
-        ctx.maybeExpireTempEnergyAtEndOfTurn();
-        ctx.tickAndExpireStressModsAtEndOfTurn();
-        return new TurnResult(phaseEnded);
-    }
-
     public void endPhase(GameContext ctx) {
         currentHand   = List.of();
         lastPlayed    = List.of();
@@ -423,4 +412,22 @@ public final class TurnManager {
         }
         lastUnplayed = unplayed;
     }
+
+
+    // ---------- For ConsoleTestMethods ----------
+    public TurnResult runSingleTurn(GameContext ctx) {
+        beginTurn(ctx);
+        onPlayerActionEnd(ctx);
+        bossPhase(ctx);
+        onBossActionEnd(ctx);
+        boolean phaseEnded = onTurnEnd(ctx);
+        ctx.maybeExpireTempEnergyAtEndOfTurn();
+        ctx.tickAndExpireStressModsAtEndOfTurn();
+        return new TurnResult(phaseEnded);
+    }
+
+
+    // ---------- For ConsolePlaythrough ----------
+
+
 }

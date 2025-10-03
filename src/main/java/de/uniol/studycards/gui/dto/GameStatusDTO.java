@@ -6,14 +6,17 @@ public class GameStatusDTO {
     private final RoundPhaseTypeDTO phase;
     private final int semester;
     private final int turn;
+    private final int lectureBlock;
 
-    public GameStatusDTO(RoundPhaseTypeDTO phase, int semester, int turn) {
+    public GameStatusDTO(RoundPhaseTypeDTO phase, int semester, int turn, int lectureBlock) {
         this.phase = phase;
         this.semester = semester;
         this.turn = turn;
+        this.lectureBlock = lectureBlock;
     }
 
     public RoundPhaseTypeDTO getPhase() { return phase; }
     public int getSemester() { return semester; }
     public int getTurn() { return turn; }
+    public int getLectureBlock() { return lectureBlock; }
 }

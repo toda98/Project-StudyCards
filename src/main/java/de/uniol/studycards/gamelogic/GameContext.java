@@ -27,6 +27,7 @@ public class GameContext {
     private long semesterSeed = 0L;
 
     // Vorlesungszeit: separater Zwischenspeicher je Modul
+    private int lectureBlockIndex = 0;
     private final Map<String,Integer> lectureProgress = new LinkedHashMap<>();
     private boolean lectureProgressMode = false; // true innerhalb VL-Blöcke, false sonst
     private List<String> semesterModuleIds = List.of();
@@ -303,6 +304,16 @@ public class GameContext {
     public List<String> getSemesterModuleIds() { return semesterModuleIds; }
     public void setSemesterModuleIds(List<String> ids) {
         this.semesterModuleIds = (ids == null) ? List.of() : List.copyOf(ids);
+    }
+
+    public int getLectureBlockIndex() {
+        return lectureBlockIndex;
+    }
+    public void setLectureBlockIndex(int lectureBlockIndex) {
+        this.lectureBlockIndex = lectureBlockIndex;
+    }
+    public void resetLectureBlockIndex() {
+        this.lectureBlockIndex = 0;
     }
 
     public boolean isAllSemesterModulesPreparedThisSemester() {

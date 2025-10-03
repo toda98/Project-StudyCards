@@ -54,6 +54,8 @@ public final class SceneManager {
         builders.put(SceneId.EXAM_SELECTION, this::buildExamSelection);
     }
 
+
+    // ---------- Navigate Methods ----------
     public void navigateTo(SceneId id, String title) throws IOException {
         if (currentSceneId != null) {
             backStack.push(currentSceneId);
@@ -61,8 +63,30 @@ public final class SceneManager {
         showInternal(id, title);
     }
 
+    public void back() {
+        if (backStack.isEmpty()) {
+            return;
+        }
+        SceneId prev = backStack.pop();
+        try {
+            showInternal(prev, null); // Titel unverändert lassen
+        } catch (IOException e) {
+            throw new IllegalStateException("Fehler beim Zurück-Navigieren: " + e.getMessage(), e);
+        }
+    }
+
     public void show(SceneId id, String title) throws IOException {
         showInternal(id, title);
+    }
+
+
+    // ---------- Show Methods ----------
+    public void showStudyModuleOverview() {
+        try {
+            show(SceneId.STUDY_MODULE_OVERVIEW, "Studienmodulübersicht");
+        } catch (IOException e) {
+            throw new IllegalStateException("Fehler beim Anzeigen des Kartenspiels", e);
+        }
     }
 
     public void showCardGame() {
@@ -89,18 +113,8 @@ public final class SceneManager {
         }
     }
 
-    public void back() {
-        if (backStack.isEmpty()) {
-            return;
-        }
-        SceneId prev = backStack.pop();
-        try {
-            showInternal(prev, null); // Titel unverändert lassen
-        } catch (IOException e) {
-            throw new IllegalStateException("Fehler beim Zurück-Navigieren: " + e.getMessage(), e);
-        }
-    }
 
+    // ---------- Private Helper ----------
     private void showInternal(SceneId id, String title) throws IOException {
         Supplier<Parent> supplier = builders.get(id);
         if (supplier == null) throw new IOException("Keine View registriert für " + id);
@@ -132,6 +146,7 @@ public final class SceneManager {
             throw new IOException("Fehler beim Anzeigen von " + id + ": " + e.getMessage(), e);
         }
     }
+
 
     // ---------- Builder Methods ----------
     private Parent buildPlayerNameInput() {

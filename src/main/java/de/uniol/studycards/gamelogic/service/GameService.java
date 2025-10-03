@@ -306,7 +306,7 @@ public class GameService {
         turnManager.endPhase(ctx);
     }
 
-    public void nextSemester() {
+    public void incrementSemester() {
         if (ctx == null) return;
         semesterManager.incrementSemester(ctx);
     }
@@ -331,11 +331,6 @@ public class GameService {
         ctx.maybeExpireTempEnergyAtEndOfTurn();
         ctx.tickAndExpireStressModsAtEndOfTurn();
         return tr;
-    }
-
-    public TurnResult runSingleTurn() {
-        if (ctx == null || turnManager == null) throw new IllegalStateException("Context/TurnManager fehlt.");
-        return turnManager.runSingleTurn(ctx);
     }
 
     public RoundPhaseType getRoundPhase() {
@@ -634,6 +629,10 @@ public class GameService {
         ctx.setSemesterModuleIds(new ArrayList<>(moduleIds));
     }
 
+    public int getLectureBlockIndex(){
+        return ctx.getLectureBlockIndex();
+    }
+
 
     // ---------- Private Helpers ----------
     private void initCache() {
@@ -782,6 +781,11 @@ public class GameService {
 
     public GameContext getCurrentContext() {
         return ctx;
+    }
+
+    public TurnResult runSingleTurn() {
+        if (ctx == null || turnManager == null) throw new IllegalStateException("Context/TurnManager fehlt.");
+        return turnManager.runSingleTurn(ctx);
     }
 
 

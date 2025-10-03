@@ -288,6 +288,7 @@ public final class DtoMapper {
         };
     }
 
+
     // ---------- Private Helpers ----------
     private static String safeName(String name, String fallback) {
         return (name != null && !name.isBlank()) ? name : (fallback != null ? fallback : "Card");

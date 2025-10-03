@@ -33,6 +33,7 @@ public final class SemesterManager {
     public void startNewSemester(GameContext ctx, long seed) {
         if (ctx.getSemester() <= 0) ctx.setSemester(1);
         ctx.setSemesterSeed(seed);
+        ctx.resetLectureBlockIndex();
         ctx.activatePendingNextSemesterEnergyMods();
         ctx.activatePendingNextSemesterStressPerTurn();
         ctx.applyHalfOfPendingPhaseStressAtSemesterStart();
@@ -40,6 +41,11 @@ public final class SemesterManager {
     }
 
     public void startLectureBlock(GameContext ctx, long seed) {
+        int block = ctx.getLectureBlockIndex();
+        if (block <= 0) {
+            ctx.setLectureBlockIndex(1);  // Start bei 1
+        }
+
         // Falls in VL1 bereits alles erledigt wurde, VL2 direkt überspringen.
         if (ctx.isAllSemesterModulesPreparedThisSemester()) {
             System.out.println("[Semester] All semester modules already prepared in previous lecture block – skipping lecture block.");
