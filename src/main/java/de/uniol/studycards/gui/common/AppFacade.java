@@ -31,6 +31,7 @@ public class AppFacade {
         this.gameService = gameService;
     }
 
+
     // ---------- Player Creation ----------
     public void initializeNewSession(long seed) {
         if (runtimePlayer == null)
@@ -394,12 +395,15 @@ public class AppFacade {
 
     public void skipRetakeAndAdvanceSemester() {
         gameService.skipRetakeAndAdvanceSemester();
-        gameService.beginTurn(); // neue VL-Phase starten
     }
 
     public void startRetakeFlowWithFailedModules(List<String> failedModules) {
         gameService.startRetakeFlowWithFailedModules(failedModules);
         gameService.beginTurn(); // VL-freie Phase sofort starten
+    }
+
+    public boolean hasFailedModules() {
+        return gameService.hasFailedModules();
     }
 
 
@@ -524,9 +528,6 @@ public class AppFacade {
     public void beginRepeatExamPhase(List<String> failedModules) {
         gameService.beginRepeatExamPhase(failedModules);
         gameService.beginTurn();
-    }
-    public boolean hasFailedModules() {
-        return gameService.hasFailedModules();
     }
     public void resetLectureProgress() {
         gameService.resetLectureProgress();

@@ -50,7 +50,6 @@
                 <!-- Mitte oben: Curriculum-Checkliste (als Tabelle) -->
                 <VBox prefHeight="291.0" prefWidth="543.0" spacing="8">
                     <Label style="-fx-font-size: 21px; -fx-font-weight: bold;" text="Curriculum – Checkliste" />
-                    <Separator />
                     <TableView fx:id="tblChecklist" focusTraversable="false" maxHeight="1.7976931348623157E308">
                         <columns>
                             <TableColumn fx:id="colAreaName" prefWidth="410.0" text="Name" />

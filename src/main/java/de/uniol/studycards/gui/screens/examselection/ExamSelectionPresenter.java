@@ -54,7 +54,6 @@ public class ExamSelectionPresenter {
         appFacade.skipRetakeAndAdvanceSemester();
         sceneManager.showStudyModuleOverview();
     }
-
     public void onConfirmClicked() {
         List<ModuleExamVM> current = view.getCurrentModules();
         List<String> selectedIds = current.stream()
@@ -67,11 +66,9 @@ public class ExamSelectionPresenter {
             return;
         }
 
-        GameStatusDTO status = appFacade.getGameStatusInfo();
-        RoundPhaseTypeDTO currentPhase = status.getPhase();
+        boolean isRetakeSelection = appFacade.hasFailedModules();
 
-        if (currentPhase == RoundPhaseTypeDTO.REPEAT_EXAMINATION
-                || currentPhase == RoundPhaseTypeDTO.LECTURE_FREE_PERIOD) {
+        if (isRetakeSelection) {
             System.out.println("[FlowUI] -> Start RetakeFlow mit Modulen: " + selectedIds);
             appFacade.startRetakeFlowWithFailedModules(selectedIds);
         } else {
@@ -83,8 +80,6 @@ public class ExamSelectionPresenter {
         sceneManager.showCardGame();
         appFacade.notifyCardGameResumeRequested();
     }
-
-
     public void onOptionsClicked() { view.showInfo("Optionen (später)"); }
     public void onHelpClicked()    { view.showInfo("Hilfe (später)"); }
 }

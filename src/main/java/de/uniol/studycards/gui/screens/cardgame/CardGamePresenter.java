@@ -100,6 +100,7 @@ public class CardGamePresenter {
         checkAndMaybeTransition();
     }
 
+
     // ---------- Buttons ----------
     public void onEndTurnClicked() {
         var order = buildSelectedIndicesForCurrentHand();
@@ -157,11 +158,13 @@ public class CardGamePresenter {
         view.showInfo("Optionen folgen.");
     }
 
+
     // Preview-API, die der Controller beim Hover/Klick aufruft
     public void onCardHovered(PlayerCardVM vm) { view.setDetailPreview(vm); }
     public void onCardHovered(BossCardVM vm) { view.setDetailPreview(vm); }
     public void onModuleTileHovered(ModuleProgressVM vm) { view.setDetailPreview(vm); }
     public void onHoverExit() { view.clearDetailPreview(); }
+
 
     // ---------- Actions ----------
     public void onPlayerCardClicked(PlayerCardVM vm) {
@@ -177,6 +180,7 @@ public class CardGamePresenter {
             updateEffectSummary();
         }
     }
+
 
     // ---------- Private Helper ----------
     private PlayerCardVM mapPlayerCardDTO(CardDTO dto) {
@@ -196,13 +200,13 @@ public class CardGamePresenter {
     private void refreshModules() {
         RoundPhaseTypeDTO phase = appFacade.getGameStatusInfo().getPhase();
 
-        if (phase == RoundPhaseTypeDTO.LECTURE_PERIOD) {
+        if (phase == RoundPhaseTypeDTO.LECTURE_PERIOD || phase == RoundPhaseTypeDTO.LECTURE_FREE_PERIOD) {
             moduleVMs.setAll(
                     appFacade.getLectureModuleProgress().stream()
                             .map(dto -> new ModuleProgressVM(dto.getModuleId(), dto.getCurrentProgress(), dto.getRequiredProgress()))
                             .toList()
             );
-        } else if (phase == RoundPhaseTypeDTO.EXAMINATION_PERIOD) {
+        } else if (phase == RoundPhaseTypeDTO.EXAMINATION_PERIOD || phase == RoundPhaseTypeDTO.REPEAT_EXAMINATION) {
             moduleVMs.setAll(
                     appFacade.getExamModuleProgress().stream()
                             .map(dto -> new ModuleProgressVM(dto.getModuleId(), dto.getCurrentProgress(), dto.getRequiredProgress()))
