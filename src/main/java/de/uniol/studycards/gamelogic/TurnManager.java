@@ -171,6 +171,7 @@ public final class TurnManager {
         carryOverKept = List.of();
     }
 
+
     // ---------- Getter und Setter ----------
     public List<BossCard> getLastBossPlayed() { return lastBossPlayed; }
 

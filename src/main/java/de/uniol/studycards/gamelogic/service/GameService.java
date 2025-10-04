@@ -305,11 +305,6 @@ public class GameService {
         semesterManager.beginRepeatExamPhase(ctx, moduleIds, seed);
     }
 
-    public void endCurrentPhase() {
-        if (ctx == null || turnManager == null) return;
-        turnManager.endPhase(ctx);
-    }
-
     public void beginTurn() {
         if (ctx == null || turnManager == null) throw new IllegalStateException("Context/TurnManager missing.");
         turnManager.beginTurn(ctx);
@@ -416,6 +411,26 @@ public class GameService {
 
     public boolean hasFailedModules() {
         return !listFailedModuleIds(getCurrentPlayerId()).isEmpty();
+    }
+
+    public PhaseTransitionType checkAndAdvancePhase() {
+        GameContext ctx = getCurrentContext();
+        if (ctx == null || ctx.getRoundPhase() == null) {
+            return PhaseTransitionType.NONE;
+        }
+        return semesterManager.checkAndAdvancePhase(ctx);
+    }
+
+    public void skipRetakeAndAdvanceSemester() {
+        if (ctx == null) throw new IllegalStateException("GameContext fehlt.");
+        long newSeed = System.currentTimeMillis();
+        semesterManager.skipRetakeAndAdvanceSemester(ctx, newSeed);
+    }
+
+    public void startRetakeFlowWithFailedModules(List<String> failedModuleIds) {
+        if (ctx == null) throw new IllegalStateException("GameContext fehlt.");
+        long seed = ctx.getSemesterSeed() * 19L + 11L;
+        semesterManager.startRetakeFlow(ctx, failedModuleIds, seed);
     }
 
 
@@ -663,6 +678,7 @@ public class GameService {
     // ---------- Records ----------
     public record AggregatedPreview(long learnProgress, int stressDelta, int energyMaxDelta, int energyCost) {}
 
+
     public void moduleRegisterForExam(String playerId, String moduleId, Player player) {
         requireModuleServiceReady();
         moduleService.registerForExam(playerId, moduleId, player);
@@ -772,5 +788,9 @@ public class GameService {
     public void incrementSemester() {
         if (ctx == null) return;
         semesterManager.incrementSemester(ctx);
+    }
+    public void endCurrentPhase() {
+        if (ctx == null || turnManager == null) return;
+        turnManager.endPhase(ctx);
     }
 }

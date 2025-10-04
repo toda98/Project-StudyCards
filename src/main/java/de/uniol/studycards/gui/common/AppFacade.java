@@ -1,6 +1,8 @@
 package de.uniol.studycards.gui.common;
 
 import de.uniol.studycards.datastorage.storage.CurriculumStorage;
+import de.uniol.studycards.gamelogic.PhaseTransitionType;
+import de.uniol.studycards.gamelogic.RoundPhaseType;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.service.GameService;
 import de.uniol.studycards.gui.dto.*;
@@ -368,20 +370,11 @@ public class AppFacade {
         List<CardDTO> unplayed = new ArrayList<>();
         for (int i = 0; i < hand.size(); i++) {
             if (!sel.contains(i)) {
-                // Domain → DTO
                 unplayed.add(DtoMapper.mapPlayerCard(hand.get(i)));
             }
         }
         // IMMER modifizierbar halten
         cachedUnplayedForSelection = new ArrayList<>(unplayed);
-    }
-
-    public void resetLectureProgress() {
-        gameService.resetLectureProgress();
-    }
-
-    public void startLectureBlock(int index) {
-        gameService.startLectureBlock(index);
     }
 
     public void beginExamPhase() {
@@ -392,26 +385,20 @@ public class AppFacade {
         gameService.registerExams(moduleIds);
     }
 
-    public void evaluateAllRegisteredExams() {
-        gameService.evaluateAllRegisteredExams();
+    public PhaseTransitionType checkAndMaybeAdvancePhase() {
+        PhaseTransitionType t = gameService.checkAndAdvancePhase();
+        System.out.println("[AppFacade] PhaseTransitionType = " + t + " | Aktuelle Phase = " + gameService.getRoundPhase());
+        return t;
     }
 
-    public boolean areAllSemesterModulesPrepared() {
-        return gameService.areAllSemesterModulesPrepared();
+    public void skipRetakeAndAdvanceSemester() {
+        gameService.skipRetakeAndAdvanceSemester();
+        gameService.beginTurn(); // neue VL-Phase starten
     }
 
-    public void startLectureFreeBlock(List<String> failedModules) {
-        gameService.startLectureFreeBlock(failedModules);
-        gameService.beginTurn();
-    }
-
-    public void beginRepeatExamPhase(List<String> failedModules) {
-        gameService.beginRepeatExamPhase(failedModules);
-        gameService.beginTurn();
-    }
-
-    public boolean hasFailedModules() {
-        return gameService.hasFailedModules();
+    public void startRetakeFlowWithFailedModules(List<String> failedModules) {
+        gameService.startRetakeFlowWithFailedModules(failedModules);
+        gameService.beginTurn(); // VL-freie Phase sofort starten
     }
 
 
@@ -520,4 +507,31 @@ public class AppFacade {
         }
         return getLastUnplayedHand();
     }
+
+
+    // Not used, save to delete
+    public void evaluateAllRegisteredExams() {
+        gameService.evaluateAllRegisteredExams();
+    }
+    public boolean areAllSemesterModulesPrepared() {
+        return gameService.areAllSemesterModulesPrepared();
+    }
+    public void startLectureFreeBlock(List<String> failedModules) {
+        gameService.startLectureFreeBlock(failedModules);
+        gameService.beginTurn();
+    }
+    public void beginRepeatExamPhase(List<String> failedModules) {
+        gameService.beginRepeatExamPhase(failedModules);
+        gameService.beginTurn();
+    }
+    public boolean hasFailedModules() {
+        return gameService.hasFailedModules();
+    }
+    public void resetLectureProgress() {
+        gameService.resetLectureProgress();
+    }
+    public void startLectureBlock(int index) {
+        gameService.startLectureBlock(index);
+    }
+
 }

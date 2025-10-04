@@ -29,8 +29,6 @@ public final class SemesterManager {
         this.turnManager = new TurnManager(gameService);
     }
 
-    public TurnManager getTurnManager() { return turnManager; }
-
     public void enrollModulesForSemester(String playerId, List<String> moduleIds, Player player) {
         if (moduleIds == null || moduleIds.isEmpty() || playerId == null || player == null) {
             System.out.println("[Semester] No modules to enroll or invalid input – skipping enrollment.");
@@ -226,6 +224,44 @@ public final class SemesterManager {
         turnManager.startRound(ctx, seed);
     }
 
+    public PhaseTransitionType checkAndAdvancePhase(GameContext ctx) {
+        if (ctx == null) return PhaseTransitionType.NONE;
+        RoundPhaseType phase = ctx.getRoundPhase();
+
+        if (!isPhaseEnded(ctx, phase)) {
+            return PhaseTransitionType.NONE;
+        }
+
+        return switch (phase) {
+            case LECTURE_PERIOD -> handleLecturePeriodEnd(ctx);
+            case EXAMINATION_PERIOD -> handleExaminationPeriodEnd(ctx);
+            case LECTURE_FREE_PERIOD -> handleLectureFreePeriodEnd(ctx);
+            case REPEAT_EXAMINATION -> handleRepeatExamEnd(ctx);
+        };
+    }
+
+    public void skipRetakeAndAdvanceSemester(GameContext ctx, long newSeed) {
+        System.out.println("[Semester] Player skipped retake -> advancing to next semester.");
+        endAllActivePhase(ctx);
+        startNewSemester(ctx, newSeed);
+    }
+
+    public void startRetakeFlow(GameContext ctx, List<String> failedModules, long seed) {
+        if (failedModules == null || failedModules.isEmpty()) {
+            System.out.println("[Semester] No failed modules for retake – skipping retake.");
+            skipRetakeAndAdvanceSemester(ctx, seed);
+            return;
+        }
+
+        System.out.println("[Semester] Starting retake flow for failed modules: " + failedModules);
+        startLectureFreeBlock(ctx, failedModules, seed);
+        // danach: Prüfungsphase (RepeatExam) wird von GameService.getPhaseResult() gesteuert
+    }
+
+
+    // ---------- Getter & Setter ----------
+    public TurnManager getTurnManager() { return turnManager; }
+
 
     // ---------- Private Helpers ----------
     private void applyExamStartBonusesFromLecture(GameContext ctx) {
@@ -248,6 +284,89 @@ public final class SemesterManager {
         if (attempts >= 3) return 8; // 3.+ Versuch
         if (attempts == 2) return 5; // 2. Versuch
         return 0;                    // 1. Versuch
+    }
+
+    private PhaseTransitionType handleLecturePeriodEnd(GameContext ctx) {
+        boolean allPrepared = gameService.areAllSemesterModulesPrepared();
+        boolean reachedTurnLimit = (turnManager.getTurnCounter() >= gameService.getGameParameters().getPhaseTurnsPerRound());
+
+        if (allPrepared) {
+            endLectureBlock(ctx);
+            System.out.println("[Flow] All modules prepared → exam selection required.");
+            return PhaseTransitionType.EXAM_SELECTION_REQUIRED;
+        }
+
+        if (reachedTurnLimit) {
+            endLectureBlock(ctx);
+            int nextBlock = ctx.getLectureBlockIndex() + 1;
+            if (nextBlock <= gameService.getGameParameters().getPhaseLectureRounds()) {
+                startLectureBlock(ctx, ctx.getSemesterSeed() + 111L * (nextBlock + 1));
+                System.out.println("[Flow] Lecture block " + nextBlock + " started.");
+                return PhaseTransitionType.LECTURE_BLOCK_CONTINUES;
+            }
+        }
+        return PhaseTransitionType.NONE;
+    }
+
+    private PhaseTransitionType handleExaminationPeriodEnd(GameContext ctx) {
+        evaluateAllRegisteredExams(ctx);
+
+        List<String> failed = gameService.listFailedModuleIds(gameService.getCurrentPlayerId());
+        if (failed.isEmpty()) {
+            System.out.println("[Flow] Alle Prüfungen bestanden -> Neues Semester wird gestartet.");
+            startNewSemester(ctx, System.currentTimeMillis());
+            return PhaseTransitionType.NEXT_SEMESTER_STARTED;
+        } else {
+            System.out.println("[Flow] Es gibt nicht bestandene Module -> Retake-Flow wird gestartet.");
+            // Kein automatischer Start hier — UI triggert über CardGamePresenter bzw. ExamSelectionPresenter
+            return PhaseTransitionType.RETAKE_SELECTION_REQUIRED;
+        }
+    }
+
+    private PhaseTransitionType handleLectureFreePeriodEnd(GameContext ctx) {
+        List<String> failed = ctx.getSemesterModuleIds();
+        if (failed == null || failed.isEmpty()) {
+            System.out.println("[Flow] Keine Module für Wiederholungsprüfungen -> Neues Semester.");
+            startNewSemester(ctx, System.currentTimeMillis());
+            return PhaseTransitionType.NEXT_SEMESTER_STARTED;
+        }
+        System.out.println("[Flow] Retake-Lecture-Ende -> Wechsel zur Wiederholungsprüfungsphase.");
+        beginRepeatExamPhase(ctx, failed, ctx.getSemesterSeed() * 17L + 9L);
+        return PhaseTransitionType.REPEAT_EXAMINATION_STARTED;
+    }
+
+    private PhaseTransitionType handleRepeatExamEnd(GameContext ctx) {
+        startNewSemester(ctx, System.currentTimeMillis());
+        return PhaseTransitionType.NEXT_SEMESTER_STARTED;
+    }
+
+    private void endAllActivePhase(GameContext ctx) {
+        ctx.enableLectureProgressMode(false);
+        ctx.clearLectureMinibossCleared();
+        ctx.resetLectureProgress();
+        ctx.setSemesterModuleIds(List.of());
+    }
+
+    private boolean isPhaseEnded(GameContext ctx, RoundPhaseType phase) {
+        if (phase == null) {
+            return false;
+        }
+
+        int turns = turnManager.getTurnCounter();
+        int maxTurns = gameService.getGameParameters().getPhaseTurnsPerRound();
+        boolean stressBreak = ctx.getPlayer().isStressMaxed();
+
+        return switch (phase) {
+            case LECTURE_PERIOD, LECTURE_FREE_PERIOD -> {
+                boolean allPrepared = gameService.areAllSemesterModulesPrepared();
+                yield stressBreak || allPrepared || turns >= maxTurns;
+            }
+            case EXAMINATION_PERIOD, REPEAT_EXAMINATION -> {
+                boolean allComplete = gameService.areAllRegisteredModulesComplete(
+                        gameService.getCurrentPlayerId(), ctx.getPlayer());
+                yield stressBreak || allComplete || turns >= maxTurns;
+            }
+        };
     }
 
 

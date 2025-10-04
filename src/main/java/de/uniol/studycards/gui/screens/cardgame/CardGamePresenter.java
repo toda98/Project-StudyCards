@@ -1,5 +1,7 @@
 package de.uniol.studycards.gui.screens.cardgame;
 
+import de.uniol.studycards.gamelogic.PhaseTransitionType;
+import de.uniol.studycards.gamelogic.TurnResult;
 import de.uniol.studycards.gui.common.AppFacade;
 import de.uniol.studycards.gui.common.DtoMapper;
 import de.uniol.studycards.gui.dto.*;
@@ -29,6 +31,8 @@ public class CardGamePresenter {
     private final ObservableList<PlayerCardVM> handCards = FXCollections.observableArrayList();
     private final ObservableList<PlayerCardVM> selectedCards = FXCollections.observableArrayList();
     private final ObservableList<BossCardVM> bossCards = FXCollections.observableArrayList();
+
+    private boolean transitionInProgress = false;
 
     public CardGamePresenter(AppFacade appFacade, ICardGameView view, SceneManager sceneManager) {
         this.appFacade = appFacade;
@@ -135,14 +139,10 @@ public class CardGamePresenter {
         appFacade.endTurnWithKeep(List.of());
         List<CardDTO> bossJustPlayed = appFacade.getLastBossCards();
         appFacade.beginNextTurn();
-
-        // Hand/Selected/Boss und Module aktualisieren
         handCards.setAll(appFacade.getCurrentHandCards().stream().map(this::mapPlayerCardDTO).toList());
         selectedCards.clear();
         view.setEffectSummary("");
-
         bossCards.setAll(bossJustPlayed.stream().map(this::mapBossCardDTO).toList());
-
         refreshModules();
 
         GameStatusDTO status = appFacade.getGameStatusInfo();
@@ -317,62 +317,48 @@ public class CardGamePresenter {
     }
 
     private void checkAndMaybeTransition() {
-        GameStatusDTO status = appFacade.getGameStatusInfo();
-        RoundPhaseTypeDTO phase = status.getPhase();
-        int turn = status.getTurn();
+        if (transitionInProgress) return;
 
-        // Lecture Period prüfen
-        if (phase == RoundPhaseTypeDTO.LECTURE_PERIOD) {
-            boolean allPrepared = !appFacade.getLectureModuleProgress().isEmpty()
-                    && appFacade.getLectureModuleProgress().stream()
-                    .allMatch(m -> m.getCurrentProgress() >= m.getRequiredProgress());
+        PhaseTransitionType transition = appFacade.checkAndMaybeAdvancePhase();
+        System.out.println("[DEBUG] PhaseTransitionType result = " + transition);
 
-            // Ende VL1 -> VL2 oder Prüfungswahl
-            if (turn >= 15) {
-                if (!allPrepared) {
-                    // VL1 beendet, VL2 starten
-                    appFacade.resetLectureProgress();
-                    appFacade.startLectureBlock(2);
-                    appFacade.beginNextTurn();
-                    return;
-                } else {
-                    // alle vorbereitet -> Prüfungswahl
+        switch (transition) {
+            case EXAM_SELECTION_REQUIRED, RETAKE_SELECTION_REQUIRED -> {
+                transitionInProgress = true;
+                System.out.println("[FlowUI] -> Wechsel zur Prüfungswahl");
+                Platform.runLater(() -> {
                     sceneManager.showExamSelection();
-                    return;
-                }
+                    transitionInProgress = false;
+                });
             }
 
-            // Vorzeitig: wenn alle Module vorbereitet sind
-            if (allPrepared) {
-                sceneManager.showExamSelection();
+            case RETAKE_FLOW_STARTED -> {
+                transitionInProgress = true;
+                System.out.println("[FlowUI] -> Retake-Flow gestartet -> Prüfungswahl für Wiederholungen");
+                Platform.runLater(() -> {
+                    sceneManager.showExamSelection();
+                    transitionInProgress = false;
+                });
             }
-        }
 
-        if (phase == RoundPhaseTypeDTO.EXAMINATION_PERIOD) {
-            boolean done = appFacade.getExamModuleProgress().stream()
-                    .allMatch(m -> m.getCurrentProgress() >= m.getRequiredProgress());
+            case NEXT_SEMESTER_STARTED -> {
+                transitionInProgress = true;
+                System.out.println("[FlowUI] -> Neues Semester gestartet -> Studienmodulübersicht");
 
-            if (done || turn >= 15) {
-                appFacade.evaluateAllRegisteredExams();
-
-                // Prüfen ob mindestens ein Modul auf FAILED steht
-                boolean hasFailed = appFacade.getSelectedModuleIds().stream()
-                        .anyMatch(mid -> appFacade.getModuleState(mid) == ModuleStateDTO.FAILED);
-
-                if (hasFailed) {
-                    // Retake-Flow --> alle durchgefallenen Module in die LectureFreePhase übernehmen
-                    List<String> failed = appFacade.getSelectedModuleIds().stream()
-                            .filter(mid -> appFacade.getModuleState(mid) == ModuleStateDTO.FAILED)
-                            .toList();
-
-                    appFacade.startLectureFreeBlock(failed);
-                    // Danach kann man in RepeatExamPhase übergehen
-                } else {
+                // Sicherheit: Kontext reset, damit keine alte Phase aktiv bleibt
+                appFacade.refreshPlayerSnapshot();
+                Platform.runLater(() -> {
                     sceneManager.showStudyModuleOverview();
-                }
+                    transitionInProgress = false;
+                });
+            }
+
+            case LECTURE_BLOCK_CONTINUES, NONE -> {
+                GameStatusDTO status = appFacade.getGameStatusInfo();
+                view.setPhase(DtoMapper.toDisplayName(status.getPhase()));
+                view.setRound(status.getTurn());
+                refreshModules();
             }
         }
-
-        // TODO: BAM-Check später ergänzen (z. B. wenn alle Module + BAM bestanden sind).
     }
 }

@@ -1,7 +1,9 @@
 package de.uniol.studycards.gui.screens.examselection;
 
 import de.uniol.studycards.gui.common.AppFacade;
+import de.uniol.studycards.gui.dto.GameStatusDTO;
 import de.uniol.studycards.gui.dto.ModuleItemDTO;
+import de.uniol.studycards.gui.dto.enums.RoundPhaseTypeDTO;
 import de.uniol.studycards.gui.scene.SceneManager;
 import de.uniol.studycards.gui.screencomponents.moduleexam.ModuleExamVM;
 import de.uniol.studycards.gui.screens.cardgame.ICardGameView;
@@ -49,6 +51,7 @@ public class ExamSelectionPresenter {
 
     // ---------- Actions ----------
     public void onSkipClicked() {
+        appFacade.skipRetakeAndAdvanceSemester();
         sceneManager.showStudyModuleOverview();
     }
 
@@ -60,17 +63,27 @@ public class ExamSelectionPresenter {
                 .toList();
 
         if (selectedIds.isEmpty()) {
-            view.showInfo("Keine Prüfungen gewählt – Prüfungsphase wird übersprungen.");
-            sceneManager.showStudyModuleOverview();
+            view.showInfo("Keine Prüfungen gewählt – es werden keine Prüfungen gestartet.");
             return;
         }
 
-        appFacade.registerExams(selectedIds);
-        appFacade.beginExamPhase();
+        GameStatusDTO status = appFacade.getGameStatusInfo();
+        RoundPhaseTypeDTO currentPhase = status.getPhase();
+
+        if (currentPhase == RoundPhaseTypeDTO.REPEAT_EXAMINATION
+                || currentPhase == RoundPhaseTypeDTO.LECTURE_FREE_PERIOD) {
+            System.out.println("[FlowUI] -> Start RetakeFlow mit Modulen: " + selectedIds);
+            appFacade.startRetakeFlowWithFailedModules(selectedIds);
+        } else {
+            System.out.println("[FlowUI] -> Start reguläre Prüfungsphase mit Modulen: " + selectedIds);
+            appFacade.registerExams(selectedIds);
+            appFacade.beginExamPhase();
+        }
 
         sceneManager.showCardGame();
         appFacade.notifyCardGameResumeRequested();
     }
+
 
     public void onOptionsClicked() { view.showInfo("Optionen (später)"); }
     public void onHelpClicked()    { view.showInfo("Hilfe (später)"); }

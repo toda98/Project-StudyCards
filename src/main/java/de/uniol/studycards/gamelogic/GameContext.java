@@ -247,7 +247,6 @@ public class GameContext {
         return bd;
     }
 
-
     public void addChoiceNote(boolean fromBoss, String note) {
         if (note == null || note.isBlank()) return;
         (fromBoss ? lastBossChoiceNotes : lastPlayerChoiceNotes).add(note);
