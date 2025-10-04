@@ -53,6 +53,8 @@ public final class SemesterManager {
         // Semester-Modulliste im Context speichern
         ctx.setSemesterModuleIds(moduleIds);
 
+        ctx.setAllSemesterModulesPreparedThisSemester(false);
+
         System.out.println("[Semester] Player " + player.getPlayerName()
                 + " enrolled in modules " + moduleIds
                 + " | Semester = " + ctx.getSemester());
@@ -241,6 +243,9 @@ public final class SemesterManager {
     public void skipRetakeAndAdvanceSemester(GameContext ctx, long newSeed) {
         System.out.println("[Semester] Player skipped retake -> advancing to next semester.");
         endAllActivePhase(ctx);
+        if (turnManager != null) {
+            turnManager.endPhase(ctx);
+        }
         startNewSemester(ctx, newSeed);
     }
 
@@ -258,6 +263,10 @@ public final class SemesterManager {
     public void startNewSemester(GameContext ctx, long seed) {
         incrementSemester(ctx);
 
+        if (turnManager != null) {
+            turnManager.endPhase(ctx);
+        }
+
         ctx.setRoundPhase(null);
 
         if (ctx.getSemester() <= 0) ctx.setSemester(1);
@@ -265,6 +274,7 @@ public final class SemesterManager {
 
         // Clean state für das neue Semester
         ctx.resetLectureBlockIndex();
+        ctx.setAllSemesterModulesPreparedThisSemester(false);
         ctx.activatePendingNextSemesterEnergyMods();
         ctx.activatePendingNextSemesterStressPerTurn();
         ctx.applyHalfOfPendingPhaseStressAtSemesterStart();
@@ -336,6 +346,10 @@ public final class SemesterManager {
 
                 System.out.println("[Flow] Lecture block " + nextBlock + " started.");
                 return PhaseTransitionType.LECTURE_BLOCK_CONTINUES;
+            } else {
+                // Kein weiterer VL-Block vorhanden --> zur Prüfungswahl
+                System.out.println("[Flow] Lecture blocks finished -> exam selection required.");
+                return PhaseTransitionType.EXAM_SELECTION_REQUIRED;
             }
         }
         return PhaseTransitionType.NONE;

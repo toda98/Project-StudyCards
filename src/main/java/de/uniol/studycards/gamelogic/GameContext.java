@@ -288,14 +288,13 @@ public class GameContext {
         System.out.println("Triggered event: " + trig); // TODO
     }
 
-    // ---------- NEW: Phasen-/Semester-Resets ----------
-    /** Wird zu Beginn einer Phase vom TurnManager aufgerufen. */
+
+    // ---------- Phasen-/Semester-Resets ----------
     public void phaseReset() {
         this.currentTurnNo = 0;
     }
 
 
-    // ---------------------------------------------------
 
     // ---------- Getter & Setter ----------
     public Player getPlayer() { return player; }

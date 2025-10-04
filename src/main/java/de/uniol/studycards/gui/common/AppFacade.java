@@ -149,6 +149,9 @@ public class AppFacade {
         if (selectedModuleIds == null || selectedModuleIds.isEmpty())
             throw new IllegalStateException("Keine Module ausgewählt");
 
+        cachedUnplayedForSelection = new ArrayList<>();
+        cachedLastBossCards = new ArrayList<>();
+
         // Module offiziell einschreiben (ModuleService)
         String pid = runtimePlayer.getPlayerId();
         gameService.enrollModulesForSemester(pid, selectedModuleIds, runtimePlayer);
@@ -353,6 +356,12 @@ public class AppFacade {
     }
 
     public void processCardSelection(List<Integer> keepIndices) {
+        if (gameService.getRoundPhase() == null) {
+            cachedUnplayedForSelection = new ArrayList<>();
+            cachedLastBossCards = new ArrayList<>();
+            return;
+        }
+
         endTurnWithKeep(keepIndices);
         cachedLastBossCards = new ArrayList<>(getLastBossCards());
         beginNextTurn();
@@ -395,6 +404,9 @@ public class AppFacade {
 
     public void skipRetakeAndAdvanceSemester() {
         gameService.skipRetakeAndAdvanceSemester();
+
+        cachedUnplayedForSelection = new ArrayList<>();
+        cachedLastBossCards = new ArrayList<>();
     }
 
     public void startRetakeFlowWithFailedModules(List<String> failedModules) {

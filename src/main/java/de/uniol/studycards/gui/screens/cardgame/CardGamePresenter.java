@@ -69,7 +69,7 @@ public class CardGamePresenter {
 
         // Phase/Runde
         GameStatusDTO status = appFacade.getGameStatusInfo();
-        view.setPhase(DtoMapper.toDisplayName(status.getPhase()));
+        view.setPhase(computePhaseLabel(status));
         view.setRound(status.getTurn());
 
         // Resume-Hook registrieren (wird nach Keep-View aufgerufen)
@@ -140,7 +140,7 @@ public class CardGamePresenter {
         updateBreakdowns();
 
         GameStatusDTO status = appFacade.getGameStatusInfo();
-        view.setPhase(DtoMapper.toDisplayName(status.getPhase()));
+        view.setPhase(computePhaseLabel(status));
         view.setRound(status.getTurn());
 
         // Energie-Vorschau resetten
@@ -338,13 +338,28 @@ public class CardGamePresenter {
             case REPEAT_EXAMINATION_STARTED -> {
                 appFacade.beginNextTurn();
                 GameStatusDTO status = appFacade.getGameStatusInfo();
-                view.setPhase(DtoMapper.toDisplayName(status.getPhase()));
+                view.setPhase(computePhaseLabel(status));
                 view.setRound(status.getTurn());
                 // Hand & Module aktualisieren
                 handCards.setAll(appFacade.getCurrentHandCards().stream().map(this::mapPlayerCardDTO).toList());
                 selectedCards.clear();
                 view.setEffectSummary("");
                 refreshModules();
+            }
+
+            case LECTURE_BLOCK_CONTINUES -> {
+                appFacade.beginNextTurn();
+
+                // UI aktualisieren (Hand/Boss/Module/Status)
+                handCards.setAll(appFacade.getCurrentHandCards().stream().map(this::mapPlayerCardDTO).toList());
+                selectedCards.clear();
+                view.setEffectSummary("");
+                bossCards.clear();
+                refreshModules();
+
+                GameStatusDTO status = appFacade.getGameStatusInfo();
+                view.setPhase(computePhaseLabel(status));
+                view.setRound(status.getTurn());
             }
 
             case NEXT_SEMESTER_STARTED -> {
@@ -359,12 +374,21 @@ public class CardGamePresenter {
                 });
             }
 
-            case LECTURE_BLOCK_CONTINUES, NONE -> {
+            case NONE -> {
                 GameStatusDTO status = appFacade.getGameStatusInfo();
-                view.setPhase(DtoMapper.toDisplayName(status.getPhase()));
+                view.setPhase(computePhaseLabel(status));
                 view.setRound(status.getTurn());
                 refreshModules();
             }
         }
+    }
+
+    private String computePhaseLabel(GameStatusDTO status) {
+        String base = DtoMapper.toDisplayName(status.getPhase());
+        if (status.getPhase() == RoundPhaseTypeDTO.LECTURE_PERIOD) {
+            int block = Math.max(1, status.getLectureBlock());
+            return base + " " + block;
+        }
+        return base;
     }
 }

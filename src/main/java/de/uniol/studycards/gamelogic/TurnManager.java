@@ -342,7 +342,10 @@ public final class TurnManager {
     }
 
     private boolean isEarlyDone(GameContext ctx) {
-        return switch (ctx.getRoundPhase()) {
+        RoundPhaseType phase = ctx.getRoundPhase();
+        if (phase == null) return false;
+
+        return switch (phase) {
             case EXAMINATION_PERIOD, REPEAT_EXAMINATION ->
                     gameService.areAllRegisteredModulesComplete(
                             gameService.getCurrentPlayerId(), ctx.getPlayer());
