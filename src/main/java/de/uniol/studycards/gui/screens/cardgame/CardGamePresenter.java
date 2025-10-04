@@ -102,23 +102,16 @@ public class CardGamePresenter {
         checkAndMaybeTransition();
     }
 
-
-
     // ---------- Buttons ----------
     public void onEndTurnClicked() {
         var order = buildSelectedIndicesForCurrentHand();
         appFacade.stageUnplayedFromCurrentHand(order);
 
+        // Nur ein afford-Check; kein künstliches Energie-Preview/zweiter Versuch
         if (!appFacade.tryPlaySelectedInOrder(order)) {
-            PlayerDTO p = appFacade.getPlayerDtoOrNull();
-            if (p != null) {
-                view.setEnergyPreview(p.getEnergyCur(), p.getEnergyMax(), p.getEnergyCur() + 1);
-            }
-            if (!appFacade.tryPlaySelectedInOrder(order)) {
-                view.triggerEnergyBlink();
-                view.triggerSelectedCardsBlink();
-                return;
-            }
+            view.triggerEnergyBlink();
+            view.triggerSelectedCardsBlink();
+            return;
         }
 
         PlayerDTO pAfterPlay = appFacade.refreshPlayerSnapshot();
@@ -139,11 +132,13 @@ public class CardGamePresenter {
         appFacade.endTurnWithKeep(List.of());
         List<CardDTO> bossJustPlayed = appFacade.getLastBossCards();
         appFacade.beginNextTurn();
+
         handCards.setAll(appFacade.getCurrentHandCards().stream().map(this::mapPlayerCardDTO).toList());
         selectedCards.clear();
         view.setEffectSummary("");
         bossCards.setAll(bossJustPlayed.stream().map(this::mapBossCardDTO).toList());
         refreshModules();
+        updateBreakdowns();
 
         GameStatusDTO status = appFacade.getGameStatusInfo();
         view.setPhase(DtoMapper.toDisplayName(status.getPhase()));
@@ -164,13 +159,11 @@ public class CardGamePresenter {
         view.showInfo("Optionen folgen.");
     }
 
-
     // Preview-API, die der Controller beim Hover/Klick aufruft
     public void onCardHovered(PlayerCardVM vm) { view.setDetailPreview(vm); }
     public void onCardHovered(BossCardVM vm) { view.setDetailPreview(vm); }
     public void onModuleTileHovered(ModuleProgressVM vm) { view.setDetailPreview(vm); }
     public void onHoverExit() { view.clearDetailPreview(); }
-
 
     // ---------- Actions ----------
     public void onPlayerCardClicked(PlayerCardVM vm) {
@@ -186,7 +179,6 @@ public class CardGamePresenter {
             updateEffectSummary();
         }
     }
-
 
     // ---------- Private Helper ----------
     private PlayerCardVM mapPlayerCardDTO(CardDTO dto) {
@@ -339,6 +331,18 @@ public class CardGamePresenter {
                     sceneManager.showExamSelection();
                     transitionInProgress = false;
                 });
+            }
+
+            case REPEAT_EXAMINATION_STARTED -> {
+                appFacade.beginNextTurn();
+                GameStatusDTO status = appFacade.getGameStatusInfo();
+                view.setPhase(DtoMapper.toDisplayName(status.getPhase()));
+                view.setRound(status.getTurn());
+                // Hand & Module aktualisieren
+                handCards.setAll(appFacade.getCurrentHandCards().stream().map(this::mapPlayerCardDTO).toList());
+                selectedCards.clear();
+                view.setEffectSummary("");
+                refreshModules();
             }
 
             case NEXT_SEMESTER_STARTED -> {

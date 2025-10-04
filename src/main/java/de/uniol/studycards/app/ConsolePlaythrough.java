@@ -283,7 +283,6 @@ public final class ConsolePlaythrough {
                 Integer max = (r.maxRequired != null ? r.maxRequired : min);
                 requiredText = min + ".." + max;
             } else {
-                // Wenn dein Modell hier ein int ist: r.requiredCredits (ohne null-check)
                 int required = r.requiredCredits;
                 requiredText = String.valueOf(required);
             }
@@ -639,9 +638,7 @@ public final class ConsolePlaythrough {
         long seed = System.currentTimeMillis();
         game.initializeNewSession(player, seed);
 
-        // Deine Semester-Module – du wählst; inkl. Areas/„Gesamt KP“
         pickSemesterModulesFlow();
-
 
         ok("Spiel gestartet als '%s' | FoS=%s | Seed=%d".formatted(
                 player.getPlayerName(), chosen.getFieldOfStudyId(), seed));
@@ -683,7 +680,6 @@ public final class ConsolePlaythrough {
     private StateSnap applyPlayerPreviewToBefore(StateSnap before, PreviewSum sum) {
         int eMax = before.energyMax + sum.energyMaxDelta(); // temp Max-Energie-Differenz
         // Energy current: Kosten wurden während playSelectedInOrder schon abgezogen,
-        // aber für die reine Spieler-Zusammenfassung verwenden wir die deterministische Vorschau:
         int eCur = Math.max(0, before.energyCur - sum.energyCost()); // nicht unter 0
         // Stress clampen gegen Max aus 'before' (Stress-Max ändert sich nicht durch Player-Karten)
         int st   = Math.max(0, before.stress + sum.stress());
@@ -716,7 +712,7 @@ public final class ConsolePlaythrough {
             switch (e.getAffectedResourceType()) {
                 case LEARN_PROGRESS -> lp = sign + val;
                 case STRESS        -> st = sign + val;
-                case ENERGY        -> en = sign + val;   // Boss ändert dein Max (temporär)
+                case ENERGY        -> en = sign + val;
                 default -> {}
             }
         }

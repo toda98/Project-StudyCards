@@ -35,7 +35,6 @@ public final class SemesterManager {
             return;
         }
 
-        // Zugriff auf GameContext über GameService
         GameContext ctx = gameService.getCurrentContext();
         if (ctx == null) {
             System.out.println("[Semester] GameContext missing – cannot enroll modules.");
@@ -55,14 +54,9 @@ public final class SemesterManager {
         // Semester-Modulliste im Context speichern
         ctx.setSemesterModuleIds(moduleIds);
 
-        // Semester erhöhen
-        int next = ctx.getSemester() + 1;
-        ctx.setSemester(next);
-        GameLogger.logIncrementSemester(next);
-
         System.out.println("[Semester] Player " + player.getPlayerName()
                 + " enrolled in modules " + moduleIds
-                + " | New semester = " + next);
+                + " | Semester = " + ctx.getSemester());
     }
 
     public void startLectureBlock(GameContext ctx, long seed) {
@@ -258,10 +252,8 @@ public final class SemesterManager {
         // danach: Prüfungsphase (RepeatExam) wird von GameService.getPhaseResult() gesteuert
     }
 
-
     // ---------- Getter & Setter ----------
     public TurnManager getTurnManager() { return turnManager; }
-
 
     // ---------- Private Helpers ----------
     private void applyExamStartBonusesFromLecture(GameContext ctx) {
@@ -298,9 +290,16 @@ public final class SemesterManager {
 
         if (reachedTurnLimit) {
             endLectureBlock(ctx);
+
+            // VL-Progress zwischen VL1 und VL2 zurücksetzen
             int nextBlock = ctx.getLectureBlockIndex() + 1;
             if (nextBlock <= gameService.getGameParameters().getPhaseLectureRounds()) {
-                startLectureBlock(ctx, ctx.getSemesterSeed() + 111L * (nextBlock + 1));
+                resetLectureProgress(ctx);
+                ctx.setLectureBlockIndex(nextBlock);
+
+                long seedNext = ctx.getSemesterSeed() + 111L * (nextBlock + 1);
+                startLectureBlock(ctx, seedNext);
+
                 System.out.println("[Flow] Lecture block " + nextBlock + " started.");
                 return PhaseTransitionType.LECTURE_BLOCK_CONTINUES;
             }
@@ -348,9 +347,7 @@ public final class SemesterManager {
     }
 
     private boolean isPhaseEnded(GameContext ctx, RoundPhaseType phase) {
-        if (phase == null) {
-            return false;
-        }
+        if (phase == null) return false;
 
         int turns = turnManager.getTurnCounter();
         int maxTurns = gameService.getGameParameters().getPhaseTurnsPerRound();
@@ -369,15 +366,21 @@ public final class SemesterManager {
         };
     }
 
-
     // ---------- ConsoleTestMethods ----------
     public void startNewSemester(GameContext ctx, long seed) {
-        if (ctx.getSemester() <= 0) ctx.setSemester(1);
+        // Semester fortschreiben + zentraler Reset
+        incrementSemester(ctx);
+
         ctx.setSemesterSeed(seed);
-        ctx.resetLectureBlockIndex();
+        ctx.semesterReset();
+
+        // Mods, die explizit fürs nächste Semester geplant waren
         ctx.activatePendingNextSemesterEnergyMods();
         ctx.activatePendingNextSemesterStressPerTurn();
+
+        // Halbe Phasen-Stress-Spitze zum Semesterstart verrechnen
         ctx.applyHalfOfPendingPhaseStressAtSemesterStart();
+
         System.out.println("[Semester] Start Semester " + ctx.getSemester() + " | seed = " + seed);
     }
 

@@ -77,6 +77,11 @@ public class GameContext {
         scheduleEnergyMaxDeltaForTurns(delta, 1);
     }
 
+    // ----- NEW: einheitliche Turn-Ende-Methoden (+ Backwards-Compat-Wrappers) -----
+    public void expireEnergyModsAtTurnEnd() { maybeExpireTempEnergyAtEndOfTurn(); }
+    public void tickAndExpireStressModsAtTurnEnd() { tickAndExpireStressModsAtEndOfTurn(); }
+    // --------------------------------------------------------------------------------
+
     public void maybeExpireTempEnergyAtEndOfTurn() {
         if (tempEMods.isEmpty()) return;
 
@@ -290,6 +295,22 @@ public class GameContext {
         System.out.println("Triggered event: " + trig); // TODO
     }
 
+    // ---------- NEW: Phasen-/Semester-Resets ----------
+    /** Wird zu Beginn einer Phase vom TurnManager aufgerufen. */
+    public void phaseReset() {
+        this.currentTurnNo = 0;
+        // absichtlich KEIN Reset von lectureProgress etc. (das passiert gezielt an anderen Stellen)
+    }
+
+    /** Wird vom SemesterManager beim Start eines neuen Semesters verwendet. */
+    public void semesterReset() {
+        resetLectureBlockIndex();
+        setAllSemesterModulesPreparedThisSemester(false);
+        clearLectureMinibossCleared();
+        resetLectureProgress();
+        // Semester-Module-IDs bleiben erhalten; UI/Flow setzt sie neu beim Enroll
+    }
+    // ---------------------------------------------------
 
     // ---------- Getter & Setter ----------
     public Player getPlayer() { return player; }
@@ -348,7 +369,6 @@ public class GameContext {
         this.currentTurnNo = turnNo;
     }
 
-
     // ---------- Private Helper ----------
     private static final class TempEnergyMod {
         final int delta;
@@ -367,7 +387,6 @@ public class GameContext {
             this.remainingTurns = Math.max(0, remainingTurns);
         }
     }
-
 
     // ---------- For ConsoleTestMethods ----------
     public boolean isLectureProgressMode() { return lectureProgressMode; }

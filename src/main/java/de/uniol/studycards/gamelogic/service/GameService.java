@@ -55,7 +55,6 @@ public class GameService {
         initCache();
     }
 
-
     // ---------- Init Player ----------
     public void initializeNewSession(Player player, long seed) {
         Objects.requireNonNull(player, "player");
@@ -245,7 +244,6 @@ public class GameService {
         }
     }
 
-
     // ---------- CardGame ----------
     public void enrollModulesForSemester(String playerId, List<String> moduleIds, Player player) {
         if (semesterManager == null) {
@@ -262,7 +260,6 @@ public class GameService {
 
     public void startLectureBlock(int index) {
         if (ctx == null) throw new IllegalStateException("GameContext fehlt. initNewGame zuerst aufrufen.");
-        ctx.setRoundPhase(RoundPhaseType.LECTURE_PERIOD);
         long seed = ctx.getSemesterSeed() + (index == 1 ? 111L : 222L);
         semesterManager.startLectureBlock(ctx, seed);
     }
@@ -322,8 +319,9 @@ public class GameService {
         lastPlayerBreakdownCache = new LinkedHashMap<>(turnManager.getLastPlayerLearnBreakdown());
         lastBossBreakdownCache   = new LinkedHashMap<>(turnManager.getLastBossLearnBreakdown());
 
-        ctx.maybeExpireTempEnergyAtEndOfTurn();
-        ctx.tickAndExpireStressModsAtEndOfTurn();
+        // Turn-End: temporäre Mods ticken/ablaufen lassen
+        ctx.expireEnergyModsAtTurnEnd();
+        ctx.tickAndExpireStressModsAtTurnEnd();
         return tr;
     }
 
@@ -432,7 +430,6 @@ public class GameService {
         long seed = ctx.getSemesterSeed() * 19L + 11L;
         semesterManager.startRetakeFlow(ctx, failedModuleIds, seed);
     }
-
 
     // ---------- Getter & Setter ----------
     public GameParameters getGameParameters() {
@@ -635,7 +632,6 @@ public class GameService {
         return ctx.getLectureBlockIndex();
     }
 
-
     // ---------- Private Helpers ----------
     private void initCache() {
         try {
@@ -674,10 +670,8 @@ public class GameService {
         return out;
     }
 
-
     // ---------- Records ----------
     public record AggregatedPreview(long learnProgress, int stressDelta, int energyMaxDelta, int energyCost) {}
-
 
     public void moduleRegisterForExam(String playerId, String moduleId, Player player) {
         requireModuleServiceReady();
@@ -730,7 +724,6 @@ public class GameService {
         return true;
     }
 
-
     // ---------- For ConsoleTestMethods ----------
     public ModuleService getModuleService() { return moduleService; }
 
@@ -782,7 +775,6 @@ public class GameService {
         if (ctx == null || turnManager == null) throw new IllegalStateException("Context/TurnManager fehlt.");
         return turnManager.runSingleTurn(ctx);
     }
-
 
     // ---------- For ConsolePlaythrough ----------
     public void incrementSemester() {

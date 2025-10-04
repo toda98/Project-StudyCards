@@ -379,6 +379,7 @@ public class AppFacade {
 
     public void beginExamPhase() {
         gameService.beginExamPhase();
+        gameService.beginTurn();
     }
 
     public void registerExams(List<String> moduleIds) {
