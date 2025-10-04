@@ -512,28 +512,4 @@ public class AppFacade {
         }
         return getLastUnplayedHand();
     }
-
-
-    // Not used, save to delete
-    public void evaluateAllRegisteredExams() {
-        gameService.evaluateAllRegisteredExams();
-    }
-    public boolean areAllSemesterModulesPrepared() {
-        return gameService.areAllSemesterModulesPrepared();
-    }
-    public void startLectureFreeBlock(List<String> failedModules) {
-        gameService.startLectureFreeBlock(failedModules);
-        gameService.beginTurn();
-    }
-    public void beginRepeatExamPhase(List<String> failedModules) {
-        gameService.beginRepeatExamPhase(failedModules);
-        gameService.beginTurn();
-    }
-    public void resetLectureProgress() {
-        gameService.resetLectureProgress();
-    }
-    public void startLectureBlock(int index) {
-        gameService.startLectureBlock(index);
-    }
-
 }

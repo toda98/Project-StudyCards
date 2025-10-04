@@ -47,6 +47,7 @@ public final class TurnManager {
         this.params = gameService.getGameParameters();
     }
 
+
     // ---------- Round Lifecycle ----------
     public void startRound(GameContext ctx, long seed) {
         if (ctx.getRoundPhase() == null) {
@@ -89,6 +90,7 @@ public final class TurnManager {
         lastBossChoiceNotes   = List.of();
         // Decks bleiben bestehen bis zum Phasenwechsel (könnten hier optional genullt werden)
     }
+
 
     // ---------- Turn ----------
     public void beginTurn(GameContext ctx) {
@@ -171,10 +173,10 @@ public final class TurnManager {
         return new TurnResult(phaseEnded);
     }
 
+
     // ---------- Getter (für View/Presenter via GameService/AppFacade) ----------
     public int getTurnCounter() { return turnCounter; }
     public List<PlayerCard> getCurrentHand() { return currentHand; }
-    public List<PlayerCard> getLastPlayed() { return lastPlayed; }
     public List<PlayerCard> getLastUnplayed() { return lastUnplayed; }
     public List<PlayerCard> getCarryOverKept() { return carryOverKept; }
     public List<BossCard> getLastBossPlayed() { return lastBossPlayed; }
@@ -185,7 +187,8 @@ public final class TurnManager {
     public List<String> getLastPlayerChoiceNotes() { return lastPlayerChoiceNotes; }
     public List<String> getLastBossChoiceNotes()   { return lastBossChoiceNotes; }
 
-    // ---------- Internals ----------
+
+    // ---------- Private Helper ----------
     private void onPlayerActionEnd(GameContext ctx) {
         int pool = ctx.drainPendingLearnProgressFromPlayer();
         if (pool == 0) {
@@ -412,6 +415,7 @@ public final class TurnManager {
         }
         lastUnplayed = unplayed;
     }
+
 
     // ---------- For ConsoleTestMethods ----------
     public TurnResult runSingleTurn(GameContext ctx) {

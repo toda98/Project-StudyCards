@@ -71,16 +71,16 @@ public class GameContext {
     }
 
     public void resetLectureProgress() { lectureProgress.clear(); }
+
     public Map<String,Integer> getLectureProgressSnapshot() { return Map.copyOf(lectureProgress); }
 
     public void applyTempEnergyMaxDeltaForOneTurn(int delta) {
         scheduleEnergyMaxDeltaForTurns(delta, 1);
     }
 
-    // ----- NEW: einheitliche Turn-Ende-Methoden (+ Backwards-Compat-Wrappers) -----
     public void expireEnergyModsAtTurnEnd() { maybeExpireTempEnergyAtEndOfTurn(); }
+
     public void tickAndExpireStressModsAtTurnEnd() { tickAndExpireStressModsAtEndOfTurn(); }
-    // --------------------------------------------------------------------------------
 
     public void maybeExpireTempEnergyAtEndOfTurn() {
         if (tempEMods.isEmpty()) return;
@@ -276,13 +276,6 @@ public class GameContext {
         tempEMods.add(new TempEnergyMod(delta, turns + 1)); // turns = verbleibende Züge
     }
 
-    public List<String> snapshotSemesterModuleIds() {
-        return List.copyOf(semesterModuleIds);
-    }
-
-    public void restoreSemesterModuleIds(List<String> snapshot) {
-        setSemesterModuleIds(snapshot);
-    }
 
     // ---------- Platzhalter für besondere Effekte ---------- // TODO
     public boolean hasDefeatedAllMiniBosses() { return false; }
@@ -299,17 +292,9 @@ public class GameContext {
     /** Wird zu Beginn einer Phase vom TurnManager aufgerufen. */
     public void phaseReset() {
         this.currentTurnNo = 0;
-        // absichtlich KEIN Reset von lectureProgress etc. (das passiert gezielt an anderen Stellen)
     }
 
-    /** Wird vom SemesterManager beim Start eines neuen Semesters verwendet. */
-    public void semesterReset() {
-        resetLectureBlockIndex();
-        setAllSemesterModulesPreparedThisSemester(false);
-        clearLectureMinibossCleared();
-        resetLectureProgress();
-        // Semester-Module-IDs bleiben erhalten; UI/Flow setzt sie neu beim Enroll
-    }
+
     // ---------------------------------------------------
 
     // ---------- Getter & Setter ----------
@@ -369,6 +354,7 @@ public class GameContext {
         this.currentTurnNo = turnNo;
     }
 
+
     // ---------- Private Helper ----------
     private static final class TempEnergyMod {
         final int delta;
@@ -388,6 +374,7 @@ public class GameContext {
         }
     }
 
+
     // ---------- For ConsoleTestMethods ----------
-    public boolean isLectureProgressMode() { return lectureProgressMode; }
+
 }

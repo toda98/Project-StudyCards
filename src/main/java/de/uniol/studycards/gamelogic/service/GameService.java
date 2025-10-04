@@ -174,10 +174,6 @@ public class GameService {
         return deltas;
     }
 
-    private void ensureBonusesLoaded() throws SQLException {
-        if (bonusByCharTrait == null) bonusByCharTrait = repo.loadAllCharTraitSkillBonuses();
-    }
-
     public Map<String,Integer> previewSkillDeltas(String playerId) throws SQLException {
         ensureBonusesLoaded();
         Map<String,Integer> deltas = new HashMap<>();
@@ -244,6 +240,7 @@ public class GameService {
         }
     }
 
+
     // ---------- CardGame ----------
     public void enrollModulesForSemester(String playerId, List<String> moduleIds, Player player) {
         if (semesterManager == null) {
@@ -264,16 +261,6 @@ public class GameService {
         semesterManager.startLectureBlock(ctx, seed);
     }
 
-    public void resetLectureProgress() {
-        if (ctx == null) return;
-        semesterManager.resetLectureProgress(ctx);
-    }
-
-    public void endLectureBlock() {
-        if (ctx == null) return;
-        semesterManager.endLectureBlock(ctx);
-    }
-
     public void beginExamPhase() {
         if (ctx == null) throw new IllegalStateException("GameContext fehlt. initNewGame zuerst aufrufen.");
         long seed = ctx.getSemesterSeed() * 37L + 7L;
@@ -283,23 +270,6 @@ public class GameService {
     public void registerExams(List<String> moduleIds) {
         if (ctx == null) return;
         semesterManager.registerExams(ctx, moduleIds);
-    }
-
-    public void evaluateAllRegisteredExams() {
-        if (ctx == null) return;
-        semesterManager.evaluateAllRegisteredExams(ctx);
-    }
-
-    public void startLectureFreeBlock(List<String> targetModuleIds) {
-        if (ctx == null) throw new IllegalStateException("GameContext fehlt. initNewGame zuerst aufrufen.");
-        long seed = ctx.getSemesterSeed() * 13L + 5L;
-        semesterManager.startLectureFreeBlock(ctx, targetModuleIds, seed);
-    }
-
-    public void beginRepeatExamPhase(List<String> moduleIds) {
-        if (ctx == null) throw new IllegalStateException("GameContext fehlt. initNewGame zuerst aufrufen.");
-        long seed = ctx.getSemesterSeed() * 17L + 9L;
-        semesterManager.beginRepeatExamPhase(ctx, moduleIds, seed);
     }
 
     public void beginTurn() {
@@ -323,23 +293,6 @@ public class GameService {
         ctx.expireEnergyModsAtTurnEnd();
         ctx.tickAndExpireStressModsAtTurnEnd();
         return tr;
-    }
-
-    public RoundPhaseType getRoundPhase() {
-        return (ctx != null ? ctx.getRoundPhase() : null);
-    }
-
-    public int getCurrentSemester() {
-        if (ctx == null) return 1;
-        return ctx.getSemester();
-    }
-
-    public int getCurrentTurnNumber() {
-        return (turnManager != null ? turnManager.getTurnCounter() : 0);
-    }
-
-    public Player getCurrentPlayer() {
-        return (ctx != null ? ctx.getPlayer() : null);
     }
 
     public Map<String,Integer> getLectureProgressSnapshot() {
@@ -407,10 +360,8 @@ public class GameService {
         return areAllSemesterModulesPrepared(getCurrentPlayerId(), getCurrentPlayer(), ctx.getSemesterModuleIds(), ctx);
     }
 
-    public boolean hasFailedModules() {
-        return !listFailedModuleIds(getCurrentPlayerId()).isEmpty();
-    }
 
+    // ---------- ExamSelection ----------
     public PhaseTransitionType checkAndAdvancePhase() {
         GameContext ctx = getCurrentContext();
         if (ctx == null || ctx.getRoundPhase() == null) {
@@ -430,6 +381,11 @@ public class GameService {
         long seed = ctx.getSemesterSeed() * 19L + 11L;
         semesterManager.startRetakeFlow(ctx, failedModuleIds, seed);
     }
+
+    public boolean hasFailedModules() {
+        return !listFailedModuleIds(getCurrentPlayerId()).isEmpty();
+    }
+
 
     // ---------- Getter & Setter ----------
     public GameParameters getGameParameters() {
@@ -474,6 +430,20 @@ public class GameService {
     public Map<String,Integer> moduleGetSkillRewardsForModule(String moduleId) {
         requireModuleServiceReady();
         return moduleService.getSkillRewardsForModule(moduleId);
+    }
+
+    public int getCurrentSemester() {
+        if (ctx == null) return 1;
+        return ctx.getSemester();
+    }
+    public RoundPhaseType getRoundPhase() {
+        return (ctx != null ? ctx.getRoundPhase() : null);
+    }
+    public int getCurrentTurnNumber() {
+        return (turnManager != null ? turnManager.getTurnCounter() : 0);
+    }
+    public Player getCurrentPlayer() {
+        return (ctx != null ? ctx.getPlayer() : null);
     }
 
     public int getModuleAttemptsOrZero(String playerId, String moduleId) {
@@ -632,6 +602,13 @@ public class GameService {
         return ctx.getLectureBlockIndex();
     }
 
+    public ModuleService getModuleService() { return moduleService; }
+
+    public GameContext getCurrentContext() {
+        return ctx;
+    }
+
+
     // ---------- Private Helpers ----------
     private void initCache() {
         try {
@@ -669,6 +646,11 @@ public class GameService {
         }
         return out;
     }
+
+    private void ensureBonusesLoaded() throws SQLException {
+        if (bonusByCharTrait == null) bonusByCharTrait = repo.loadAllCharTraitSkillBonuses();
+    }
+
 
     // ---------- Records ----------
     public record AggregatedPreview(long learnProgress, int stressDelta, int energyMaxDelta, int energyCost) {}
@@ -724,9 +706,8 @@ public class GameService {
         return true;
     }
 
-    // ---------- For ConsoleTestMethods ----------
-    public ModuleService getModuleService() { return moduleService; }
 
+    // ---------- For ConsoleTestMethods ----------
     public Map<String,Integer> distributeLectureBufferCappedWithBreakdown(
             GameContext ctx, int pool, List<String> moduleIds, Random rng) {
 
@@ -767,14 +748,6 @@ public class GameService {
         moduleService.applyLearning(playerId, moduleId, player, op, value);
     }
 
-    public GameContext getCurrentContext() {
-        return ctx;
-    }
-
-    public TurnResult runSingleTurn() {
-        if (ctx == null || turnManager == null) throw new IllegalStateException("Context/TurnManager fehlt.");
-        return turnManager.runSingleTurn(ctx);
-    }
 
     // ---------- For ConsolePlaythrough ----------
     public void incrementSemester() {
@@ -784,5 +757,27 @@ public class GameService {
     public void endCurrentPhase() {
         if (ctx == null || turnManager == null) return;
         turnManager.endPhase(ctx);
+    }
+    public void endLectureBlock() {
+        if (ctx == null) return;
+        semesterManager.endLectureBlock(ctx);
+    }
+    public void resetLectureProgress() {
+        if (ctx == null) return;
+        semesterManager.resetLectureProgress(ctx);
+    }
+    public void evaluateAllRegisteredExams() {
+        if (ctx == null) return;
+        semesterManager.evaluateAllRegisteredExams(ctx);
+    }
+    public void startLectureFreeBlock(List<String> targetModuleIds) {
+        if (ctx == null) throw new IllegalStateException("GameContext fehlt. initNewGame zuerst aufrufen.");
+        long seed = ctx.getSemesterSeed() * 13L + 5L;
+        semesterManager.startLectureFreeBlock(ctx, targetModuleIds, seed);
+    }
+    public void beginRepeatExamPhase(List<String> moduleIds) {
+        if (ctx == null) throw new IllegalStateException("GameContext fehlt. initNewGame zuerst aufrufen.");
+        long seed = ctx.getSemesterSeed() * 17L + 9L;
+        semesterManager.beginRepeatExamPhase(ctx, moduleIds, seed);
     }
 }
