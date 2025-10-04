@@ -72,6 +72,8 @@ public final class SemesterManager {
             return;
         }
 
+        gameService.clearLastBreakdowns();
+
         ctx.activatePendingPhaseEnergyMods();
         ctx.activatePendingPhaseStress();
         ctx.activatePendingPhaseStressPerTurn();
@@ -109,6 +111,7 @@ public final class SemesterManager {
         ctx.enableLectureProgressMode(false);
         applyExamStartBonusesFromLecture(ctx);
         ctx.clearLectureMinibossCleared();
+        gameService.clearLastBreakdowns();
         ctx.activatePendingPhaseEnergyMods();
         ctx.activatePendingPhaseStress();
         ctx.activatePendingPhaseStressPerTurn();
@@ -169,6 +172,7 @@ public final class SemesterManager {
         ctx.clearLectureMinibossCleared();
         ctx.resetLectureProgress();
         ctx.setAllSemesterModulesPreparedThisSemester(false);
+        gameService.clearLastBreakdowns();
 
         // Retake-Kickoff: +10 Stress * #failed (einmalig zu Beginn der VL-freien Zeit)
         int stressKickoff = (targetModuleIds == null) ? 0 : (10 * targetModuleIds.size());
@@ -199,6 +203,7 @@ public final class SemesterManager {
 
     public void beginRepeatExamPhase(GameContext ctx, List<String> moduleIds, long seed) {
         ctx.enableLectureProgressMode(false);
+        gameService.clearLastBreakdowns();
 
         // In der Retake-Exam-Phase erneut −1 MaxE je Modul (keine extra Stress-Spitze)
         String pid = gameService.getCurrentPlayerId();
@@ -266,6 +271,8 @@ public final class SemesterManager {
         if (turnManager != null) {
             turnManager.endPhase(ctx);
         }
+
+        gameService.clearLastBreakdowns();
 
         ctx.setRoundPhase(null);
 

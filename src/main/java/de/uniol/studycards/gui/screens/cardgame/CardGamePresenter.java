@@ -118,6 +118,21 @@ public class CardGamePresenter {
             view.setEnergy(pAfterPlay.getEnergyCur(), pAfterPlay.getEnergyMax());
         }
 
+        if (appFacade.tryFinalizeAndSkipKeepIfDone()) {
+            refreshModules();
+            updateBreakdowns();
+
+            GameStatusDTO status = appFacade.getGameStatusInfo();
+            view.setPhase(computePhaseLabel(status));
+            view.setRound(status.getTurn());
+
+            PlayerDTO p = appFacade.getPlayerDtoOrNull();
+            if (p != null) view.setEnergyPreview(p.getEnergyCur(), p.getEnergyMax(), 0);
+
+            checkAndMaybeTransition();
+            return;
+        }
+
         if (appFacade.shouldGoToCardSelection()) {
             appFacade.stageUnplayedFromCurrentHand(order);
             selectedCards.clear();

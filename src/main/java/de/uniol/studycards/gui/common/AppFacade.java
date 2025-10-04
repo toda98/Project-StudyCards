@@ -418,6 +418,11 @@ public class AppFacade {
         return gameService.hasFailedModules();
     }
 
+    public boolean tryFinalizeAndSkipKeepIfDone() {
+        if (gameService.getRoundPhase() == null) return false;
+        return gameService.finalizePlayerActionAndMaybeSkipKeep();
+    }
+
 
     // ---------- Register & Notify ----------
     public void registerCardGameResumeHook(Runnable hook) {

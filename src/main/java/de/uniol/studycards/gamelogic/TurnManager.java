@@ -42,6 +42,8 @@ public final class TurnManager {
     private List<String> lastPlayerChoiceNotes = List.of();
     private List<String> lastBossChoiceNotes = List.of();
 
+    private boolean playerActionFinalizedThisTurn = false;
+
     public TurnManager(GameService gameService) {
         this.gameService = gameService;
         this.params = gameService.getGameParameters();
@@ -53,7 +55,7 @@ public final class TurnManager {
         if (ctx.getRoundPhase() == null) {
             throw new IllegalStateException("RoundPhaseType must be set on GameContext before startRound().");
         }
-        // sauberer Phasenstart
+
         turnCounter = 0;
         ctx.phaseReset();
         currentHand   = List.of();
@@ -65,6 +67,7 @@ public final class TurnManager {
         lastBossLearnBreakdown   = Map.of();
         lastPlayerChoiceNotes = List.of();
         lastBossChoiceNotes   = List.of();
+        playerActionFinalizedThisTurn = false;
 
         // Decks für die aktuelle Phase bauen
         this.playerDeck = gameService.buildPlayerCardDeckForRound(ctx, seed);
@@ -88,7 +91,7 @@ public final class TurnManager {
         lastBossLearnBreakdown   = Map.of();
         lastPlayerChoiceNotes = List.of();
         lastBossChoiceNotes   = List.of();
-        // Decks bleiben bestehen bis zum Phasenwechsel (könnten hier optional genullt werden)
+        playerActionFinalizedThisTurn = false;
     }
 
 
@@ -98,6 +101,8 @@ public final class TurnManager {
         ctx.notifyStartOfTurn(turnCounter);
         ctx.applyTurnStartStressMods();
         refillEnergy(ctx);
+
+        playerActionFinalizedThisTurn = false;
 
         List<PlayerCard> hand = new ArrayList<>(carryOverKept);
         carryOverKept = List.of(); // consumed
@@ -137,14 +142,14 @@ public final class TurnManager {
         validateSelectionOrThrow(keepIndicesFromUnplayed, lastUnplayed.size());
 
         // End-of-player-action: Akkumulator --> Verteilung
-        onPlayerActionEnd(ctx);
+        if (!playerActionFinalizedThisTurn) {
+            onPlayerActionEnd(ctx);
+            playerActionFinalizedThisTurn = true;
+        }
 
         // Frühabbruch bereits hier prüfen (keine Keep-/Bossphase mehr)
         if (isEarlyDone(ctx)) {
-            carryOverKept = List.of();
-            lastPlayed = List.of();
-            lastUnplayed = List.of();
-            currentHand = List.of();
+            commitEarlyTurnEndWithoutKeep(ctx);
             return new TurnResult(true);
         }
 
@@ -170,9 +175,25 @@ public final class TurnManager {
         onBossActionEnd(ctx);
 
         boolean phaseEnded = onTurnEnd(ctx);
+        playerActionFinalizedThisTurn = false;
         return new TurnResult(phaseEnded);
     }
 
+    public boolean finalizePlayerActionAndCheckEarlyDone(GameContext ctx) {
+        if (!playerActionFinalizedThisTurn) {
+            onPlayerActionEnd(ctx);
+            playerActionFinalizedThisTurn = true;
+        }
+        return isEarlyDone(ctx);
+    }
+
+    public void commitEarlyTurnEndWithoutKeep(GameContext ctx) {
+        carryOverKept = List.of();
+        lastPlayed = List.of();
+        lastUnplayed = List.of();
+        currentHand = List.of();
+        playerActionFinalizedThisTurn = false;
+    }
 
     // ---------- Getter (für View/Presenter via GameService/AppFacade) ----------
     public int getTurnCounter() { return turnCounter; }

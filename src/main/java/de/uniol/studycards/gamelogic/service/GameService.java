@@ -343,6 +343,11 @@ public class GameService {
         return lastBossBreakdownCache;
     }
 
+    public void clearLastBreakdowns() {
+        lastPlayerBreakdownCache = Map.of();
+        lastBossBreakdownCache   = Map.of();
+    }
+
     public List<String> getLastPlayerChoiceNotes() {
         return (turnManager != null ? turnManager.getLastPlayerChoiceNotes() : List.of());
     }
@@ -359,6 +364,22 @@ public class GameService {
         if (ctx == null) return false;
         return areAllSemesterModulesPrepared(getCurrentPlayerId(), getCurrentPlayer(), ctx.getSemesterModuleIds(), ctx);
     }
+
+    public boolean finalizePlayerActionAndMaybeSkipKeep() {
+        if (ctx == null || turnManager == null) throw new IllegalStateException("Context/TurnManager fehlt.");
+        boolean done = turnManager.finalizePlayerActionAndCheckEarlyDone(ctx);
+        if (done) {
+            lastPlayerBreakdownCache = new LinkedHashMap<>(turnManager.getLastPlayerLearnBreakdown());
+            lastBossBreakdownCache   = new LinkedHashMap<>(turnManager.getLastBossLearnBreakdown());
+
+            turnManager.commitEarlyTurnEndWithoutKeep(ctx);
+
+            ctx.expireEnergyModsAtTurnEnd();
+            ctx.tickAndExpireStressModsAtTurnEnd();
+        }
+        return done;
+    }
+
 
 
     // ---------- ExamSelection ----------
