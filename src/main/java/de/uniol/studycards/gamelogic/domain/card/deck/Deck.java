@@ -14,30 +14,16 @@ public class Deck<T extends Card> {
     private final int handSize;
     private final Random rng;
 
-    /**
-     * Creates a deck from the given card order.
-     * The list is not shuffled here; callers may pass a pre-shuffled list.
-     *
-     * @param cards    initial card order (top-to-bottom)
-     * @param handSize number of cards drawn by {@link #drawHand()}
-     * @param seed     RNG seed used for {@link #reshuffle(List)}
-     */
     public Deck(List<T> cards, int handSize, long seed) {
         this.cards = new ArrayDeque<>(cards);
         this.handSize = handSize;
         this.rng = new Random(seed);
     }
 
-    /**
-     * Draws the top card or returns {@code null} if the deck is empty.
-     */
     public T drawCard() {
         return cards.pollFirst(); // null wenn leer
     }
 
-    /**
-     * Draws up to {@code n} cards (fewer if the deck runs out).
-     */
     public List<T> drawCards(int n) {
         List<T> drawn = new ArrayList<>();
         for (int i = 0; i < n && !cards.isEmpty(); i++) {
@@ -46,17 +32,10 @@ public class Deck<T extends Card> {
         return drawn;
     }
 
-    /**
-     * Draws a hand with the configured {@code handSize}.
-     */
     public List<T> drawHand() {
         return drawCards(handSize);
     }
 
-    /**
-     * Returns the given cards to the deck, then shuffles all remaining cards using the internal RNG.
-     * The resulting order is deterministic for the same seed and inputs.
-     */
     public void reshuffle(List<T> toShuffleBack) {
         List<T> temp = new ArrayList<>(cards);
         temp.addAll(toShuffleBack);
@@ -64,7 +43,6 @@ public class Deck<T extends Card> {
         cards.clear();
         cards.addAll(temp);
     }
-
 
     public int size() {
         return cards.size();

@@ -13,15 +13,10 @@ import java.util.stream.Collectors;
 public class CardCache<T extends Card> {
     private final List<T> allCards;
 
-    /**
-     * Initializes the cache with a preloaded list of player cards.
-     * The list reference is kept as-is; callers should not mutate it afterward.
-     */
     public CardCache(List<T> allCards) {
         this.allCards = (allCards == null) ? List.of() : List.copyOf(allCards);
     }
 
-    /** All cached cards (unmodifiable). */
     public List<T> getAllCards() {
         return Collections.unmodifiableList(allCards);
     }

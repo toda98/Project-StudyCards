@@ -1,18 +1,18 @@
 package de.uniol.studycards.gui.dto;
 
-import de.uniol.studycards.gamelogic.domain.module.ModuleState;
+import de.uniol.studycards.gui.dto.enums.ModuleStateDTO;
 
 public class ModuleItemDTO {
     private String moduleId;
     private String name;
     private int credits;
     private int attempts;
-    private ModuleState state;
+    private ModuleStateDTO state;
     private String areaId;
     private String areaName;
 
     public ModuleItemDTO(String moduleId, String name, int credits, int attempts,
-                         ModuleState state, String areaId, String areaName) {
+                         ModuleStateDTO state, String areaId, String areaName) {
         this.moduleId = moduleId;
         this.name = name;
         this.credits = credits;
@@ -35,8 +35,8 @@ public class ModuleItemDTO {
     public int getAttempts() { return attempts; }
     public void setAttempts(int attempts) { this.attempts = attempts; }
 
-    public ModuleState getState() { return state; }
-    public void setState(ModuleState state) { this.state = state; }
+    public ModuleStateDTO getState() { return state; }
+    public void setState(ModuleStateDTO state) { this.state = state; }
 
     public String getAreaId() { return areaId; }
     public void setAreaId(String areaId) { this.areaId = areaId; }

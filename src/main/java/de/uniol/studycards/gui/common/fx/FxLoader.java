@@ -1,4 +1,4 @@
-package de.uniol.studycards.gui.common;
+package de.uniol.studycards.gui.common.fx;
 
 import javafx.fxml.FXMLLoader;
 import java.io.IOException;

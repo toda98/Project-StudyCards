@@ -8,10 +8,10 @@ public class CardDTO {
     private final String description;
     private final int energyCost;
     private final String imagePath;
-    private final List<EffectLineDTO> effects;
+    private final List<CardEffectLineDTO> effects;
 
     public CardDTO(String id, String name, String description, int energyCost,
-                   String imagePath, List<EffectLineDTO> effects) {
+                   String imagePath, List<CardEffectLineDTO> effects) {
         this.id = id;
         this.name = name;
         this.description = description;
@@ -25,5 +25,5 @@ public class CardDTO {
     public String getDescription() { return description; }
     public int getEnergyCost() { return energyCost; }
     public String getImagePath() { return imagePath; }
-    public List<EffectLineDTO> getEffects() { return effects; }
+    public List<CardEffectLineDTO> getEffects() { return effects; }
 }

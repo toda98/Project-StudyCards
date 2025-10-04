@@ -36,7 +36,7 @@
                 <!-- Links oben: Ausgewählte Module -->
                 <VBox maxHeight="1.7976931348623157E308" prefHeight="327.0" prefWidth="394.0" spacing="8" HBox.hgrow="ALWAYS">
                     <Label fx:id="lblSelectedHeader" maxWidth="1.7976931348623157E308" style="-fx-font-size: 21px; -fx-font-weight: bold;" text="Ausgewählte Modulliste von –" />
-                    <ScrollPane fx:id="spSelectedModules" fitToWidth="true" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" prefHeight="288.0" prefWidth="375.0">
+                    <ScrollPane fx:id="spSelectedModules" fitToWidth="true" focusTraversable="false" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" prefHeight="288.0" prefWidth="375.0">
                         <content>
                             <FlowPane fx:id="flowSelectedModules" hgap="8" prefWrapLength="900" vgap="8">
                                 <padding>
@@ -51,7 +51,7 @@
                 <VBox prefHeight="291.0" prefWidth="543.0" spacing="8">
                     <Label style="-fx-font-size: 21px; -fx-font-weight: bold;" text="Curriculum – Checkliste" />
                     <Separator />
-                    <TableView fx:id="tblChecklist" maxHeight="1.7976931348623157E308">
+                    <TableView fx:id="tblChecklist" focusTraversable="false" maxHeight="1.7976931348623157E308">
                         <columns>
                             <TableColumn fx:id="colAreaName" prefWidth="410.0" text="Name" />
                             <TableColumn fx:id="colAreaPoints" prefWidth="110.0" text="Kreditpunkte" />

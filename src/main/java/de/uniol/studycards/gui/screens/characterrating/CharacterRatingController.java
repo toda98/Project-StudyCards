@@ -1,7 +1,7 @@
 package de.uniol.studycards.gui.screens.characterrating;
 
 import de.uniol.studycards.gui.dto.CharacteristicDTO;
-import de.uniol.studycards.gui.dto.EffectLineDTO;
+import de.uniol.studycards.gui.dto.CharSkillEffectLineDTO;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -149,23 +149,23 @@ public class CharacterRatingController implements ICharacterRatingView {
     }
 
     @Override
-    public void showSelectedTraitEffects(List<EffectLineDTO> lines) {
+    public void showSelectedTraitEffects(List<CharSkillEffectLineDTO> lines) {
         traitEffectsData.setAll(format(lines));
         listTraitEffects.refresh();
     }
 
     @Override
-    public void showSummaryEffects(List<EffectLineDTO> linesFlat) {
+    public void showSummaryEffects(List<CharSkillEffectLineDTO> linesFlat) {
         summaryEffectsData.setAll(format(linesFlat));
         listSummaryEffects.refresh();
     }
 
     @Override
-    public void showSummarySkillsByType(Map<String, List<EffectLineDTO>> byTypeLabel) {
+    public void showSummarySkillsByType(Map<String, List<CharSkillEffectLineDTO>> byTypeLabel) {
         List<String> rows = new ArrayList<>();
 
-        List<EffectLineDTO> subj = byTypeLabel.getOrDefault("Fachspezifische Skills", List.of());
-        List<EffectLineDTO> inter = byTypeLabel.getOrDefault("Überfachliche Skills", List.of());
+        List<CharSkillEffectLineDTO> subj = byTypeLabel.getOrDefault("Fachspezifische Skills", List.of());
+        List<CharSkillEffectLineDTO> inter = byTypeLabel.getOrDefault("Überfachliche Skills", List.of());
 
         if (!subj.isEmpty()) {
             rows.add("=== Fachspezifische Skills ===");
@@ -216,10 +216,10 @@ public class CharacterRatingController implements ICharacterRatingView {
 
 
     /* ---------- Private Methods ---------- */
-    private static List<String> format(List<EffectLineDTO> lines) {
+    private static List<String> format(List<CharSkillEffectLineDTO> lines) {
         List<String> out = new ArrayList<>();
         if (lines != null) {
-            for (EffectLineDTO l : lines) {
+            for (CharSkillEffectLineDTO l : lines) {
                 String sign = (l.delta >= 0 ? "+" : "");
                 out.add(sign + l.delta + " in " + l.skillName);
             }

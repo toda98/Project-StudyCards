@@ -1,0 +1,302 @@
+package de.uniol.studycards.gui.common;
+
+import de.uniol.studycards.datastorage.storage.CurriculumStorage;
+import de.uniol.studycards.gamelogic.RoundPhaseType;
+import de.uniol.studycards.gamelogic.common.OperatorType;
+import de.uniol.studycards.gamelogic.domain.card.BossCard;
+import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
+import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
+import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
+import de.uniol.studycards.gamelogic.domain.effect.Effect;
+import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
+import de.uniol.studycards.gamelogic.domain.module.ModuleState;
+import de.uniol.studycards.gamelogic.domain.player.Player;
+import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
+import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
+import de.uniol.studycards.gamelogic.domain.skill.Skill;
+import de.uniol.studycards.gamelogic.domain.skill.SkillType;
+import de.uniol.studycards.gamelogic.service.GameService;
+import de.uniol.studycards.gui.dto.*;
+import de.uniol.studycards.gui.dto.enums.*;
+
+import java.util.*;
+
+public final class DtoMapper {
+    private DtoMapper() {}
+
+    // ---------- Player ----------
+    public static void syncDtoFromPlayer(PlayerDTO dto, Player p) {
+        ResourcePlayer e = p.get(ResourceType.ENERGY);
+        ResourcePlayer s = p.get(ResourceType.STRESS);
+        dto.setEnergyCur(e.getCurrent());
+        dto.setEnergyMax(e.getMax());
+        dto.setStressCur(s.getCurrent());
+        dto.setStressMax(s.getMax());
+    }
+
+
+    // ---------- Field of Study ----------
+    public static List<FieldOfStudyDTO.Item> mapFieldOfStudyList(List<FieldOfStudy> fields) {
+        if (fields == null) return List.of();
+        ArrayList<FieldOfStudyDTO.Item> out = new ArrayList<>();
+        for (FieldOfStudy f : fields) {
+            out.add(new FieldOfStudyDTO.Item(f.getFieldOfStudyId(), f.getFieldOfStudyName()));
+        }
+        return out;
+    }
+
+
+    // ---------- Characteristic & Skills ----------
+    public static List<CharacteristicDTO> mapCharacteristics(List<Characteristic> chars, Map<String,Integer> stars) {
+        if (chars == null) return List.of();
+        ArrayList<CharacteristicDTO> out = new ArrayList<>();
+        for (Characteristic c : chars) {
+            int s = stars.getOrDefault(c.getCharacteristicId(), 0);
+            out.add(new CharacteristicDTO(
+                    c.getCharacteristicId(),
+                    c.getCharacteristicName(),
+                    c.getCharacteristicDescription(),
+                    s
+            ));
+        }
+        return out;
+    }
+
+    public static List<CharSkillEffectLineDTO> mapTraitBonuses(
+            String traitId,
+            int stars,
+            List<CharTraitSkillBonus> bonuses,
+            List<Skill> allSkills
+    ) {
+        if (bonuses == null || bonuses.isEmpty()) return List.of();
+
+        Map<String, Skill> byId = new HashMap<>();
+        for (Skill s : allSkills) byId.put(s.getSkillId(), s);
+
+        ArrayList<CharSkillEffectLineDTO> out = new ArrayList<>();
+        for (CharTraitSkillBonus b : bonuses) {
+            int clamped = b.clamp(stars);
+            int delta = clamped * b.perStar();
+            if (b.operator == OperatorType.SUBTRACTION) {
+                delta = -delta;
+            } else if (b.operator != OperatorType.ADDITION) {
+                continue; // nur +/-
+            }
+            Skill sk = byId.get(b.skillId);
+            String name = (sk != null ? sk.getSkillName() : b.skillId);
+            out.add(new CharSkillEffectLineDTO(b.skillId, name, delta));
+        }
+        return out;
+    }
+
+    public static List<SkillDTO> mapSkills(Player p, List<Skill> skills) {
+        if (skills == null) return List.of();
+        ArrayList<SkillDTO> out = new ArrayList<>();
+        for (Skill s : skills) {
+            Skill src = (p.getSkillById(s.getSkillId()) != null) ? p.getSkillById(s.getSkillId()) : s;
+            out.add(new SkillDTO(
+                    src.getSkillId(),
+                    src.getSkillName(),
+                    src.getType(),
+                    src.getSkillCurrentValue(),
+                    src.getSkillMaxValue()
+            ));
+        }
+        return out;
+    }
+
+    public static Map<SkillTypeDTO, List<CharSkillEffectLineDTO>> mapSkillPreviews(
+            Map<SkillType, List<GameService.SkillPreview>> grouped
+    ) {
+        Map<SkillTypeDTO, List<CharSkillEffectLineDTO>> out = new EnumMap<>(SkillTypeDTO.class);
+        for (Map.Entry<SkillType, List<GameService.SkillPreview>> e : grouped.entrySet()) {
+            SkillTypeDTO key = mapSkillType(e.getKey());
+            List<CharSkillEffectLineDTO> lines = new ArrayList<>();
+            for (GameService.SkillPreview sp : e.getValue()) {
+                lines.add(new CharSkillEffectLineDTO(sp.skill.getSkillId(), sp.skill.getSkillName(), sp.delta));
+            }
+            out.put(key, lines);
+        }
+        return out;
+    }
+
+
+    // ---------- Curriculum & Modules ----------
+    public static List<CurriculumAreaDTO> mapCurriculum(
+            List<CurriculumStorage.AreaRequirementRow> reqs,
+            List<CurriculumStorage.TypeAreaModuleRow> rows,
+            Map<String,Integer> earnedByArea,
+            GameService gameService,
+            String playerId
+    ) {
+        if (reqs == null) return List.of();
+
+        Map<String, List<ModuleItemDTO>> byArea = new LinkedHashMap<>();
+
+        for (var r : rows) {
+            if (r.moduleId == null) continue;
+            int credits   = (r.moduleCredits != null) ? r.moduleCredits : 0;
+            var st = gameService.getModuleState(playerId, r.moduleId);
+            int attempts  = gameService.getModuleAttemptsOrZero(playerId, r.moduleId);
+
+            ModuleItemDTO dto = new ModuleItemDTO(
+                    r.moduleId, r.moduleName, credits, attempts, mapModuleState(st), r.areaId, r.areaName
+            );
+            byArea.computeIfAbsent(r.areaId, k -> new ArrayList<>()).add(dto);
+        }
+
+        ArrayList<CurriculumAreaDTO> out = new ArrayList<>();
+        for (var req : reqs) {
+            String areaId   = req.areaId;
+            String areaName = req.areaName;
+            String ctId     = req.curriculumTypeId;
+
+            int required = req.requiredCredits;
+            if (required <= 0) {
+                if (req.maxRequired != null) required = req.maxRequired;
+                else if (req.minRequired != null) required = req.minRequired;
+                else required = 0;
+            }
+
+            int earned = earnedByArea.getOrDefault(areaId, 0);
+            List<ModuleItemDTO> modules = byArea.getOrDefault(areaId, List.of());
+            out.add(new CurriculumAreaDTO(areaId, areaName, ctId, earned, required, modules));
+        }
+        return out;
+    }
+
+    public static List<String> mapModuleSkillRewards(Map<String,Integer> rewards, List<Skill> allSkills) {
+        if (rewards == null || rewards.isEmpty()) return List.of();
+
+        Map<String,String> nameById = new HashMap<>();
+        for (Skill s : allSkills) nameById.put(s.getSkillId(), s.getSkillName());
+
+        List<String> lines = new ArrayList<>();
+        for (Map.Entry<String, Integer> e : rewards.entrySet()) {
+            String skillName = nameById.getOrDefault(e.getKey(), e.getKey());
+            int delta = e.getValue();
+            String sign = delta >= 0 ? "+" : "";
+            lines.add(sign + delta + " in " + skillName);
+        }
+        lines.sort(String::compareTo);
+        return lines;
+    }
+
+    public static ModuleStateDTO mapModuleState(ModuleState st) {
+        if (st == null) return ModuleStateDTO.LOCKED;
+        return switch (st) {
+            case LOCKED -> ModuleStateDTO.LOCKED;
+            case ENROLLED -> ModuleStateDTO.ENROLLED;
+            case IN_PROGRESS -> ModuleStateDTO.IN_PROGRESS;
+            case PASSED -> ModuleStateDTO.PASSED;
+            case FAILED -> ModuleStateDTO.FAILED;
+        };
+    }
+
+
+    // ---------- Cards & Effects ----------
+    public static ResourceTypeDTO mapResourceType(de.uniol.studycards.gamelogic.domain.resource.ResourceType rt) {
+        if (rt == null) return ResourceTypeDTO.UNKNOWN;
+        return switch (rt) {
+            case LEARN_PROGRESS -> ResourceTypeDTO.LEARN_PROGRESS;
+            case STRESS        -> ResourceTypeDTO.STRESS;
+            case ENERGY        -> ResourceTypeDTO.ENERGY;
+            default            -> ResourceTypeDTO.UNKNOWN;
+        };
+    }
+
+    public static OperatorTypeDTO mapOperatorType(de.uniol.studycards.gamelogic.common.OperatorType op) {
+        if (op == null) return OperatorTypeDTO.UNKNOWN;
+        return switch (op) {
+            case ADDITION -> OperatorTypeDTO.ADDITION;
+            case SUBTRACTION -> OperatorTypeDTO.SUBTRACTION;
+            case MULTIPLICATION -> OperatorTypeDTO.MULTIPLICATION;
+            case DIVISION -> OperatorTypeDTO.DIVISION;
+            default -> OperatorTypeDTO.UNKNOWN;
+        };
+    }
+
+    public static CardDTO mapPlayerCard(PlayerCard c) {
+        if (c == null) return null;
+        String id = c.getCardId();
+        String name = safeName(c.getCardName(), id);
+        String desc = safeText(c.getCardDescription());
+        int energy = Math.max(0, c.getEnergyConsumption());
+        String img = "/images/cards/player_placeholder.png";
+        List<CardEffectLineDTO> eff = effectLinesFromEffects(c.getCardEffect());
+        return new CardDTO(id, name, desc, energy, img, eff);
+    }
+
+    public static List<CardDTO> mapPlayerCards(List<PlayerCard> cards) {
+        if (cards == null) return List.of();
+        return cards.stream().map(DtoMapper::mapPlayerCard).toList();
+    }
+
+    public static CardDTO mapBossCard(BossCard c) {
+        if (c == null) return null;
+        String id = c.getCardId();
+        String name = safeName(c.getCardName(), id);
+        String desc = safeText(c.getCardDescription());
+        int energy = 0;
+        String img = "/images/cards/boss_placeholder.png";
+        List<CardEffectLineDTO> eff = effectLinesFromEffects(c.getCardEffect());
+        return new CardDTO(id, name, desc, energy, img, eff);
+    }
+
+    public static List<CardDTO> mapBossCards(List<BossCard> cards) {
+        if (cards == null) return List.of();
+        return cards.stream().map(DtoMapper::mapBossCard).toList();
+    }
+
+    private static List<CardEffectLineDTO> effectLinesFromEffects(Effect[] effects) {
+        if (effects == null || effects.length == 0) return List.of();
+        ArrayList<CardEffectLineDTO> lines = new ArrayList<>();
+        for (var e : effects) {
+            if (e == null) continue;
+
+            OperatorTypeDTO op = mapOperatorType(e.getOperatorType());
+            ResourceTypeDTO rt = mapResourceType(e.getAffectedResourceType());
+            String label = rt.getLabel();
+
+            lines.add(new CardEffectLineDTO(rt, op, e.getEffectValue()));
+        }
+        return lines;
+    }
+
+
+    // ---------- Game ----------
+    public static RoundPhaseTypeDTO mapRoundPhase(RoundPhaseType phase) {
+        if (phase == null) {
+            return RoundPhaseTypeDTO.UNKNOWN;
+        }
+        return switch (phase) {
+            case LECTURE_PERIOD -> RoundPhaseTypeDTO.LECTURE_PERIOD;
+            case EXAMINATION_PERIOD -> RoundPhaseTypeDTO.EXAMINATION_PERIOD;
+            case LECTURE_FREE_PERIOD -> RoundPhaseTypeDTO.LECTURE_FREE_PERIOD;
+            case REPEAT_EXAMINATION -> RoundPhaseTypeDTO.REPEAT_EXAMINATION;
+        };
+    }
+
+    public static String toDisplayName(RoundPhaseTypeDTO phase) {
+        if (phase == null) return "-";
+        return switch (phase) {
+            case LECTURE_PERIOD -> "Vorlesungszeit";
+            case EXAMINATION_PERIOD -> "Prüfungsphase";
+            case LECTURE_FREE_PERIOD -> "Vorlesungsfreie Zeit";
+            case REPEAT_EXAMINATION -> "Wiederholungsprüfungen";
+            case UNKNOWN -> "-";
+        };
+    }
+
+
+    // ---------- Private Helpers ----------
+    private static String safeName(String name, String fallback) {
+        return (name != null && !name.isBlank()) ? name : (fallback != null ? fallback : "Card");
+    }
+    private static String safeText(String s) {
+        return (s != null) ? s : "";
+    }
+    private static SkillTypeDTO mapSkillType(SkillType st) {
+        return SkillTypeDTO.valueOf(st.name());
+    }
+}

@@ -3,6 +3,7 @@ package de.uniol.studycards.gui.screens.progressoverview;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gui.common.AppFacade;
 import de.uniol.studycards.gui.dto.CurriculumAreaDTO;
+import de.uniol.studycards.gui.dto.GameStatusDTO;
 import de.uniol.studycards.gui.dto.ModuleItemDTO;
 import de.uniol.studycards.gui.dto.PlayerDTO;
 import de.uniol.studycards.gui.scene.SceneId;
@@ -24,10 +25,10 @@ public class ProgressOverviewPresenter {
     private List<CurriculumAreaDTO> areas = List.of();
     private Map<String, ModuleItemDTO> moduleById = Map.of();
     private List<String> selectedIds = List.of();
+    private List<ModuleItemDTO> selectedModules = List.of();
 
     // VM-Status
     private String currentSelectedModuleId = null;
-    private int semesterNumber = 1; // TODO: dynamisch pflegen (Platzhalter-Start)
 
     public ProgressOverviewPresenter(AppFacade appFacade, IProgressOverviewView view, SceneManager sceneManager) {
         this.appFacade = Objects.requireNonNull(appFacade);
@@ -36,22 +37,16 @@ public class ProgressOverviewPresenter {
     }
 
     public void onInit() {
-        Player p = appFacade.getRuntimePlayerOrNull();
-        PlayerDTO dto = appFacade.getPlayerDtoOrNull();
-        String playerName = (dto != null ? dto.getName() : (p != null ? p.getPlayerName() : null));
+        String playerName = appFacade.getPlayerDtoOrNull().getName();
 
         // Datenquellen
         areas = appFacade.buildCurriculumAreasWithModules();
-        moduleById = areas.stream()
-                .flatMap(a -> a.getModules().stream())
-                .collect(Collectors.toMap(ModuleItemDTO::getModuleId, x -> x, (a,b) -> a, LinkedHashMap::new));
-        selectedIds = new ArrayList<>(appFacade.getSelectedModuleIds());
+        selectedModules = appFacade.listSelectedModuleItems();
+        selectedIds = selectedModules.stream().map(ModuleItemDTO::getModuleId).toList();
 
         // OBERER LINKER BLOCK (Module)
         List<ModuleTile> tiles = new ArrayList<>();
-        for (String mid : selectedIds) {
-            ModuleItemDTO mi = moduleById.get(mid);
-            if (mi == null) continue;
+        for (ModuleItemDTO mi : selectedModules) {
             tiles.add(new ModuleTile(
                     mi.getModuleId(),
                     mi.getName(),
@@ -74,7 +69,8 @@ public class ProgressOverviewPresenter {
         view.renderChecklist(lines, total);
 
         // OBERER RECHTER BLOCK (Semesterinfo WiSe/SoSe)
-        view.renderSemesterInfo(computeSemesterLabel(semesterNumber));
+        GameStatusDTO status = appFacade.getGameStatusInfo();
+        view.renderSemesterInfo(computeSemesterLabel(status.getSemester()));
 
         // UNTEN LINKS (Details) – leer bis Auswahl
         view.renderModuleDetails(null);
@@ -85,9 +81,7 @@ public class ProgressOverviewPresenter {
 
         // Re-render oben links (genau eins blau)
         List<ModuleTile> tiles = new ArrayList<>();
-        for (String mid : selectedIds) {
-            ModuleItemDTO mi = moduleById.get(mid);
-            if (mi == null) continue;
+        for (ModuleItemDTO mi : selectedModules) {
             tiles.add(new ModuleTile(
                     mi.getModuleId(),
                     mi.getName(),
@@ -96,13 +90,16 @@ public class ProgressOverviewPresenter {
                     Objects.equals(currentSelectedModuleId, mi.getModuleId())
             ));
         }
-        Player p = appFacade.getRuntimePlayerOrNull();
-        String playerName = (appFacade.getPlayerDtoOrNull() != null ? appFacade.getPlayerDtoOrNull().getName() : (p != null ? p.getPlayerName() : null));
+        String playerName = appFacade.getPlayerDtoOrNull().getName();
         view.renderSelectedModules(tiles, playerName);
 
         // Details nachladen
         if (currentSelectedModuleId != null) {
-            ModuleItemDTO mi = moduleById.get(currentSelectedModuleId);
+            ModuleItemDTO mi = selectedModules.stream()
+                    .filter(m -> m.getModuleId().equals(currentSelectedModuleId))
+                    .findFirst()
+                    .orElse(null);
+
             if (mi != null) {
                 int attempts = mi.getAttempts();
                 int maxAttempts = 3; // Platzhalter
@@ -155,6 +152,8 @@ public class ProgressOverviewPresenter {
 
     public void onStartSemester() {
         try {
+            long seed = System.currentTimeMillis();
+            appFacade.startSemesterWithSelectedModules(seed);
             sceneManager.navigateTo(SceneId.CARD_GAME, "Kartenspiel");
         } catch (Exception e) {
             view.showError("Konnte nicht zum Kartenspiel wechseln: " + e.getMessage());
@@ -173,6 +172,8 @@ public class ProgressOverviewPresenter {
             List<String> skillRewards
     ) {}
 
+
+    // ---------- Private Helper-Methods ----------
     private static String computeSemesterLabel(int semesterNr) {
         boolean isWinter = (semesterNr % 2 == 1);
         return (isWinter ? "WiSe" : "SoSe") + " | " + semesterNr + ". Semester";

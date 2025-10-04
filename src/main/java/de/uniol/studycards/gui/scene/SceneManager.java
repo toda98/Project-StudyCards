@@ -3,10 +3,14 @@ package de.uniol.studycards.gui.scene;
 import de.uniol.studycards.gui.common.AppFacade;
 import de.uniol.studycards.gui.screens.cardgame.CardGameController;
 import de.uniol.studycards.gui.screens.cardgame.CardGamePresenter;
+import de.uniol.studycards.gui.screens.cardselection.CardSelectionController;
+import de.uniol.studycards.gui.screens.cardselection.CardSelectionPresenter;
 import de.uniol.studycards.gui.screens.characterrating.CharacterRatingController;
 import de.uniol.studycards.gui.screens.characterrating.CharacterRatingPresenter;
 import de.uniol.studycards.gui.screens.choosefieldofstudy.FieldOfStudyController;
 import de.uniol.studycards.gui.screens.choosefieldofstudy.FieldOfStudyPresenter;
+import de.uniol.studycards.gui.screens.examselection.ExamSelectionController;
+import de.uniol.studycards.gui.screens.examselection.ExamSelectionPresenter;
 import de.uniol.studycards.gui.screens.playernameinput.PlayerNameInputController;
 import de.uniol.studycards.gui.screens.playernameinput.PlayerNameInputPresenter;
 import de.uniol.studycards.gui.screens.progressoverview.ProgressOverviewController;
@@ -29,7 +33,6 @@ public final class SceneManager {
     private final Stage primaryStage;
     private final AppFacade appFacade;
 
-    private final Map<SceneId, Parent> cache = new EnumMap<>(SceneId.class);
     private final Map<SceneId, Supplier<Parent>> builders = new EnumMap<>(SceneId.class);
 
     private final Deque<SceneId> backStack = new ArrayDeque<>();
@@ -46,16 +49,16 @@ public final class SceneManager {
         builders.put(SceneId.STUDY_MODULE_OVERVIEW, this::buildStudyModuleOverview);
         builders.put(SceneId.PROGRESS_OVERVIEW, this::buildProgressOverview);
         builders.put(SceneId.CARD_GAME, this::buildCardGame);
+        builders.put(SceneId.CARD_SELECTION, this::buildCardSelection);
+        builders.put(SceneId.EXAM_SELECTION, this::buildExamSelection);
     }
 
+
+    // ---------- Navigate Methods ----------
     public void navigateTo(SceneId id, String title) throws IOException {
         if (currentSceneId != null) {
             backStack.push(currentSceneId);
         }
-        showInternal(id, title);
-    }
-
-    public void show(SceneId id, String title) throws IOException {
         showInternal(id, title);
     }
 
@@ -71,12 +74,52 @@ public final class SceneManager {
         }
     }
 
+    public void show(SceneId id, String title) throws IOException {
+        showInternal(id, title);
+    }
+
+
+    // ---------- Show Methods ----------
+    public void showStudyModuleOverview() {
+        try {
+            show(SceneId.STUDY_MODULE_OVERVIEW, "Studienmodulübersicht");
+        } catch (IOException e) {
+            throw new IllegalStateException("Fehler beim Anzeigen des Kartenspiels", e);
+        }
+    }
+
+    public void showCardGame() {
+        try {
+            show(SceneId.CARD_GAME, "Kartenspiel");
+        } catch (IOException e) {
+            throw new IllegalStateException("Fehler beim Anzeigen des Kartenspiels", e);
+        }
+    }
+
+    public void showCardSelection() {
+        try {
+            show(SceneId.CARD_SELECTION, "Karten behalten");
+        } catch (IOException e) {
+            throw new IllegalStateException("Fehler beim Anzeigen der Kartenauswahl", e);
+        }
+    }
+
+    public void showExamSelection() {
+        try {
+            show(SceneId.EXAM_SELECTION, "Prüfungswahl");
+        } catch (IOException e) {
+            throw new IllegalStateException("Fehler beim Anzeigen der Prüfungswahl", e);
+        }
+    }
+
+
+    // ---------- Private Helper ----------
     private void showInternal(SceneId id, String title) throws IOException {
         Supplier<Parent> supplier = builders.get(id);
         if (supplier == null) throw new IOException("Keine View registriert für " + id);
 
         try {
-            Parent root = cache.computeIfAbsent(id, sid -> supplier.get());
+            Parent root = supplier.get();
             Scene scene = primaryStage.getScene();
             if (scene == null) {
                 scene = new Scene(root);
@@ -84,6 +127,15 @@ public final class SceneManager {
             } else {
                 scene.setRoot(root);
             }
+
+            scene.getStylesheets().clear();
+            scene.getStylesheets().add(
+                    Objects.requireNonNull(getClass().getResource("/css/global.css")).toExternalForm()
+            );
+            scene.getStylesheets().add(
+                    Objects.requireNonNull(getClass().getResource("/css/views/" + id.getCssFile())).toExternalForm()
+            );
+
             if (title != null) primaryStage.setTitle(title);
             primaryStage.setResizable(false);
             primaryStage.show();
@@ -94,7 +146,8 @@ public final class SceneManager {
         }
     }
 
-    /* ---------- Builder Methods ---------- */
+
+    // ---------- Builder Methods ----------
     private Parent buildPlayerNameInput() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
@@ -219,12 +272,49 @@ public final class SceneManager {
             CardGamePresenter presenter =
                     new CardGamePresenter(appFacade, controller, this);
             controller.setPresenter(presenter);
-
-            // Semester-Module von AppFacade übernehmen (Auswahl aus ProgressOverview)
             presenter.onInit();
+
             return root;
         } catch (IOException e) {
             throw new IllegalStateException("Konnte CardGameView nicht laden.", e);
+        }
+    }
+
+    private Parent buildCardSelection() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/views/CardSelectionView.fxml"
+            ));
+            Parent root = loader.load();
+
+            CardSelectionController controller = loader.getController();
+            CardSelectionPresenter presenter =
+                    new CardSelectionPresenter(appFacade, controller, this);
+            controller.setPresenter(presenter);
+
+            presenter.onInit();
+            return root;
+        } catch (IOException e) {
+            throw new IllegalStateException("Konnte CardSelectionView nicht laden.", e);
+        }
+    }
+
+    private Parent buildExamSelection() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/views/ExamSelectionView.fxml"
+            ));
+            Parent root = loader.load();
+
+            ExamSelectionController controller = loader.getController();
+            ExamSelectionPresenter presenter =
+                    new ExamSelectionPresenter(appFacade, controller, this);
+            controller.setPresenter(presenter);
+            presenter.onInit();
+
+            return root;
+        } catch (IOException e) {
+            throw new IllegalStateException("Konnte ExamSelectionView nicht laden.", e);
         }
     }
 }

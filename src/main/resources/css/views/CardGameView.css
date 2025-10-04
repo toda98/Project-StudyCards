@@ -1,0 +1,41 @@
+/* Styles nur für CardGameView */
+.selected-cards-pane {
+    -fx-background-color: white;
+    -fx-border-color: lightgray;
+    -fx-border-width: 1;
+}
+
+.energy-dot {
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-pref-width: 12;
+    -fx-pref-height: 12;
+}
+
+.energy-available {
+    -fx-background-color: cornflowerblue;
+}
+
+.energy-reserved {
+    -fx-background-color: transparent;
+    -fx-border-color: cornflowerblue;
+    -fx-border-width: 2;
+}
+
+.energy-empty {
+    -fx-background-color: lightgray;
+}
+
+.blink-energy-red {
+    -fx-background-color: transparent;
+    -fx-border-color: #ff3131;
+    -fx-border-width: 2;
+}
+
+.blink-border-red {
+    -fx-effect: dropshadow(gaussian, #ff3131, 10, 0.7, 0, 0);
+}
+
+.blink-text-red {
+    -fx-text-fill: #ff3131;
+}

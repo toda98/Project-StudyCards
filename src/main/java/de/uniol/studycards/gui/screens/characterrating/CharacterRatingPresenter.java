@@ -1,10 +1,10 @@
 package de.uniol.studycards.gui.screens.characterrating;
 
-import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gui.common.AppFacade;
 import de.uniol.studycards.gui.dto.CharacteristicDTO;
-import de.uniol.studycards.gui.dto.EffectLineDTO;
-import de.uniol.studycards.gamelogic.domain.skill.SkillType;
+import de.uniol.studycards.gui.dto.CharSkillEffectLineDTO;
+import de.uniol.studycards.gui.dto.PlayerDTO;
+import de.uniol.studycards.gui.dto.enums.SkillTypeDTO;
 import de.uniol.studycards.gui.scene.SceneId;
 import de.uniol.studycards.gui.scene.SceneManager;
 
@@ -26,13 +26,13 @@ public class CharacterRatingPresenter {
     }
 
     public void onInit() {
-        Player player = app.getRuntimePlayerOrNull();
+        PlayerDTO player = app.getPlayerDtoOrNull();
         if (player == null) {
             view.showError("Kein Spieler vorhanden. Bitte zuerst einen Spielernamen anlegen.");
             sceneManager.back();
             return;
         }
-        String playerId = player.getPlayerId();
+        String playerId = player.getId();
 
         List<CharacteristicDTO> list = app.listCharacteristicsWithStars(playerId);
         view.setCharacteristics(list);
@@ -48,16 +48,16 @@ public class CharacterRatingPresenter {
     }
 
     public void onTraitSelected(String traitId, String name, String description) {
-        Player player = app.getRuntimePlayerOrNull();
+        PlayerDTO player = app.getPlayerDtoOrNull();
         if (player == null) return;
         selectedTraitId = traitId;
-        updateMiddleForTrait(player.getPlayerId(), traitId, name, description);
+        updateMiddleForTrait(player.getId(), traitId, name, description);
     }
 
     public void onStarsChanged(String traitId, int newStars) {
-        Player player = app.getRuntimePlayerOrNull();
+        PlayerDTO player = app.getPlayerDtoOrNull();
         if (player == null) return;
-        String playerId = player.getPlayerId();
+        String playerId = player.getId();
 
         app.setCharacteristicStars(playerId, traitId, newStars);
         view.updateTraitStars(traitId, newStars);
@@ -70,12 +70,12 @@ public class CharacterRatingPresenter {
     }
 
     public void onConfirmButton() {
-        Player player = app.getRuntimePlayerOrNull();
+        PlayerDTO player = app.getPlayerDtoOrNull();
         if (player == null) {
             view.showError("Kein Spieler vorhanden.");
             return;
         }
-        String playerId = player.getPlayerId();
+        String playerId = player.getId();
 
         app.finalizeCharacteristics(playerId);
 
@@ -104,34 +104,34 @@ public class CharacterRatingPresenter {
         if (nameOrNull != null || descOrNull != null) {
             view.showSelectedCharacteristic(nameOrNull, descOrNull);
         }
-        List<EffectLineDTO> effects = app.effectLinesForTrait(traitId, playerId);
+        List<CharSkillEffectLineDTO> effects = app.effectLinesForTrait(traitId, playerId);
         view.showSelectedTraitEffects(effects);
     }
 
     private void refreshSummary(String playerId) {
-        Map<SkillType, List<EffectLineDTO>> grouped = app.previewDeltasGrouped(playerId);
+        Map<SkillTypeDTO, List<CharSkillEffectLineDTO>> grouped = app.previewDeltasGrouped(playerId);
 
-        List<EffectLineDTO> flat = new ArrayList<>();
-        for (Map.Entry<SkillType, List<EffectLineDTO>> e : grouped.entrySet()) flat.addAll(e.getValue());
+        List<CharSkillEffectLineDTO> flat = new ArrayList<>();
+        for (Map.Entry<SkillTypeDTO, List<CharSkillEffectLineDTO>> e : grouped.entrySet()) flat.addAll(e.getValue());
 
         // gleiche Skills zusammenfassen
         Map<String, Integer> sumBySkillId = new LinkedHashMap<>();
         Map<String, String>  nameBySkillId = new HashMap<>();
-        for (EffectLineDTO l : flat) {
+        for (CharSkillEffectLineDTO l : flat) {
             sumBySkillId.merge(l.skillId, l.delta, Integer::sum);
             nameBySkillId.putIfAbsent(l.skillId, l.skillName);
         }
-        List<EffectLineDTO> flatSummed = new ArrayList<>();
+        List<CharSkillEffectLineDTO> flatSummed = new ArrayList<>();
         for (Map.Entry<String, Integer> e : sumBySkillId.entrySet()) {
-            flatSummed.add(new EffectLineDTO(e.getKey(), nameBySkillId.get(e.getKey()), e.getValue()));
+            flatSummed.add(new CharSkillEffectLineDTO(e.getKey(), nameBySkillId.get(e.getKey()), e.getValue()));
         }
         view.showSummaryEffects(flatSummed);
 
-        Map<String, List<EffectLineDTO>> byTypeLabel = new LinkedHashMap<>();
+        Map<String, List<CharSkillEffectLineDTO>> byTypeLabel = new LinkedHashMap<>();
         byTypeLabel.put("Fachspezifische Skills",
-                grouped.getOrDefault(SkillType.SUBJECT_SPECIFIC, List.of()));
+                grouped.getOrDefault(SkillTypeDTO.SUBJECT_SPECIFIC, List.of()));
         byTypeLabel.put("Überfachliche Skills",
-                grouped.getOrDefault(SkillType.INTERDISCIPLINARY, List.of()));
+                grouped.getOrDefault(SkillTypeDTO.INTERDISCIPLINARY, List.of()));
         view.showSummarySkillsByType(byTypeLabel);
     }
 }

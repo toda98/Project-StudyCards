@@ -56,13 +56,6 @@ public class ModuleService {
         initCaches();
     }
 
-    /**
-     * Loads module definitions and skill reward mappings into local caches.
-     * <p>
-     * This is called once from the constructor. SQL errors are wrapped into a
-     * {@link RuntimeException} to keep the service API free from checked exceptions.
-     * </p>
-     */
     private void initCaches() {
         try {
             for (Module m : repo.loadModulesForFieldOfStudy(fieldOfStudyId)) {
@@ -74,10 +67,6 @@ public class ModuleService {
         }
     }
 
-    /**
-     * Returns true if the module has at least one reward skill that the player already has (>0).
-     * If the module has no reward skills, we treat it as matching (no penalty).
-     */
     private boolean hasMatchingSkill(Player player, String moduleId) {
         Map<String, Integer> rewards = skillRewardsByModule.getOrDefault(moduleId, Map.of());
         if (rewards.isEmpty()) {
@@ -94,18 +83,6 @@ public class ModuleService {
         return false;
     }
 
-    /**
-     * Checks whether a player may enroll into a module.
-     *
-     * <p>Enrollment is allowed if:</p>
-     * <ul>
-     *   <li>the module exists,</li>
-     *   <li>the player's earned credits meet the module's minimum (if defined), and</li>
-     *   <li>all prerequisite modules are in state {@link ModuleState#PASSED}.</li>
-     * </ul>
-     *
-     * @return {@code true} if enrollment prerequisites are satisfied
-     */
     public boolean canEnroll(String playerId, String moduleId) {
         Module m = moduleById.get(moduleId);
         if (m == null) return false;
@@ -121,11 +98,6 @@ public class ModuleService {
         return true;
     }
 
-    /**
-     * Enrolls a player into a module, creating the {@link PlayerModule} if necessary.
-     *
-     * @throws IllegalStateException if {@link #canEnroll(String, String)} is false
-     */
     public void enroll(String playerId, String moduleId, Player player) {
         if (!canEnroll(playerId, moduleId)) throw new IllegalStateException("Prerequisites not met");
         pmByPlayer
@@ -137,23 +109,11 @@ public class ModuleService {
                 });
     }
 
-    /**
-     * Applies learning progress using an explicit operator.
-     * DIVISION by zero throws exception; clamping is handled by PlayerModule.
-     */
     public void applyLearning(String playerId, String moduleId, Player player, OperatorType op, int value) {
         PlayerModule pm = getOrCreate(playerId, moduleId, player);
         pm.addLearning(op, value);
     }
 
-    /**
-     * Returns whether the player is registered for the module's exam and the module is not already passed.
-     * <p>
-     * This does <b>not</b> create a {@link PlayerModule}. If none exists (not enrolled), returns {@code false}.
-     * Registration is a free player choice; passing is evaluated later via
-     * {@link #evaluateExamResult(String, String, ExamContext, Player, Map)}.
-     * </p>
-     */
     public boolean isExamRegisteredAndOpen(String playerId, String moduleId) {
         PlayerModule pm = getPlayerModule(playerId, moduleId);
         return pm != null
@@ -161,41 +121,16 @@ public class ModuleService {
                 && pm.isExamRegistered();
     }
 
-
-    /**
-     * Marks the player as registered for the module's exam.
-     * <p>Creates a {@link PlayerModule} on first use.</p>
-     */
     public void registerForExam(String playerId, String moduleId, Player player) {
         PlayerModule pm = getOrCreate(playerId, moduleId, player);
         pm.registerForExam();
     }
 
-    /**
-     * Cancels a previously performed exam registration if the {@link PlayerModule} exists.
-     * <p>No-op if the player was not registered yet.</p>
-     */
     public void unregisterExam(String playerId, String moduleId) {
         PlayerModule pm = getPlayerModule(playerId, moduleId);
         if (pm != null) pm.unregisterExam();
     }
 
-    /**
-     * Final evaluation of the exam outcome for a module.
-     *
-     * <p>
-     * Requires an active registration (see {@link #isExamRegisteredAndOpen}).
-     * The pass/fail decision is deterministic: the player passes if the current learning
-     * meets or exceeds the module's required learning (computed from credit points and
-     * {@link GameParameters}). On pass, the player receives the module's credit points and
-     * configured skill rewards; on fail, only the attempt counter is increased.
-     * </p>
-     *
-     * <p>
-     * The returned {@code deltaStress} / {@code deltaEnergy} are simple outcome deltas for the caller
-     * to apply; no side-effects on player resources happen inside this method.
-     * </p>
-     */
     public ExamResult evaluateExamResult(
             String playerId, String moduleId, ExamContext ctx, Player player,
             Map<String,Integer> traitBaselines) {
@@ -246,11 +181,6 @@ public class ModuleService {
     }
 
 
-    /**
-     * Applies diminishing returns: the closer the current value to max, the smaller the award cap.
-     * For cap=10 this matches: 0..2 -> ≤3, 3..7 -> ≤2, 8 -> ≤1, 9..10 -> 0.
-     * For other caps, thresholds are scaled proportionally (20%, 60%, 80%, 90%).
-     */
     private int applyDiminishingReturns(Player player, String skillId, int baseReward) {
         Skill s = player.getSkillById(skillId);
         int cur, cap;
@@ -286,16 +216,11 @@ public class ModuleService {
         return Math.min(baseReward, awardCap);
     }
 
-    /**
-     * Returns the current module state for a player or {@link ModuleState#LOCKED}
-     * if the player module does not exist yet.
-     */
     public ModuleState getState(String playerId, String moduleId) {
         PlayerModule pm = getPlayerModule(playerId, moduleId);
         return pm == null ? ModuleState.LOCKED : pm.getState();
     }
 
-    /** Returns the total number of credits earned by the player so far (across all modules). */
     public int getEarnedCredits(String playerId) {
         return earnedCreditsByPlayer.getOrDefault(playerId, 0);
     }
@@ -304,17 +229,10 @@ public class ModuleService {
         return fieldOfStudyId;
     }
 
-    /** Looks up the {@link PlayerModule} if present, otherwise returns {@code null}. */
     private PlayerModule getPlayerModule(String playerId, String moduleId) {
         return pmByPlayer.getOrDefault(playerId, Map.of()).get(moduleId);
     }
 
-    /**
-     * Retrieves an existing {@link PlayerModule} or creates one on first access.
-     * <p>Creation wires in the module's metadata and current {@link GameParameters}.</p>
-     *
-     * @throws IllegalArgumentException if the module id is unknown in the cache
-     */
     private PlayerModule getOrCreate(String playerId, String moduleId, Player player) {
         return pmByPlayer
             .computeIfAbsent(playerId, k -> new HashMap<>())
@@ -331,37 +249,21 @@ public class ModuleService {
         return (pm == null) ? 0 : pm.getAttempts();
     }
 
-    /**
-     * Returns the required learning for the module's miniboss (exercise).
-     * Semantics: miniboss_required = round(exam_required * max(0, module_miniboss_prelearning_factor)).
-     */
     private int computeMinibossRequiredLearning(PlayerModule pm) {
         double f = Math.max(0.0, params.getModuleMinibossPrelearningFactor());
         return (int) Math.round(pm.getLearningRequired() * f);
     }
 
-    /** Public helper for combat systems: how much learning is required to beat the miniboss. */
     public int getMinibossRequiredLearning(String playerId, String moduleId, Player player) {
         PlayerModule pm = getOrCreate(playerId, moduleId, player);
         return computeMinibossRequiredLearning(pm);
     }
 
-    /**
-     * Returns how many exam start points the module should receive after a miniboss victory.
-     * Semantics: start_bonus = round(exam_required * MINIBOSS_EXAM_START_BONUS_FACTOR).
-     */
     private int computeExamStartBonusFromMiniboss(PlayerModule pm) {
         double f = Math.max(0.0, params.getModuleMinibossExamStartBonusFactor());
         return (int) Math.round(pm.getLearningRequired() * f);
     }
 
-    /**
-     * Grants exam start progress (pre-learning) on the module after a miniboss victory.
-     *
-     * <p>Idempotent: if the miniboss was already marked as passed, returns {@code 0}.</p>
-     *
-     * @return actually granted start points (may be reduced by clamping)
-     */
     public int grantMinibossExamStartBonus(String playerId, String moduleId, Player player) {
         PlayerModule pm = getOrCreate(playerId, moduleId, player);
         if (pm.isMinibossPassed()) return 0;
@@ -370,12 +272,6 @@ public class ModuleService {
         return bonus;
     }
 
-    /**
-     * Recomputes the required learning (removes/adds missing-skill penalty) if the player's
-     * skill profile has changed since enrollment.
-     * <p>
-     * No-op if the player/module is unknown.
-     */
     public void recomputeRequiredLearningIfSkillProfileChanged(String playerId, String moduleId, Player player) {
         PlayerModule pm = getPlayerModule(playerId, moduleId);
         if (pm == null) return;
@@ -386,10 +282,8 @@ public class ModuleService {
         pm.recomputeRequiredLearning(module, matching, params);
     }
 
-    /** Immutable context payload used by clients to carry exam-related info (RNG, difficulty, etc.). */
     public record ExamContext(int stress, int energy, int skillBonus, int difficulty, double rng) {}
 
-    /** Result of an evaluated exam attempt, including stress/energy deltas to be applied by the caller. */
     public record ExamResult(boolean passed, int deltaStress, int deltaEnergy) {}
 
     public int[] getProgressAndRequired(String playerId, String moduleId, Player player) {
@@ -505,7 +399,6 @@ public class ModuleService {
     }
 
     // ----------  Private Helper ----------
-    /** Selects a random chunk in [1 .. cap], where cap = min(MAX_RANDOM_CHUNK, remaining, pool). */
     private int pickChunk(int pool, int remaining, Random rng) {
         int cap = Math.min(maxRandomChunk, Math.min(remaining, pool));
         return 1 + rng.nextInt(Math.max(1, cap));

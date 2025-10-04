@@ -28,30 +28,22 @@ import java.util.stream.Collectors;
 public final class ConsolePlaythrough {
 
     private final GameService game;
-    private final SemesterManager semesterManager;
-    private final TurnManager turns;
     private final Scanner in;
 
     // Laufzeitzustand
     private Player player;
-    private GameContext ctx;
 
     private static final String HAND_HDR = "Index | LearnProgress | Stress | Energy | EnergyCost | CardName";
     private static final String SUM_SEP = "---------------------------------------------------------------";
 
     public ConsolePlaythrough(GameService gameService) {
         this.game = Objects.requireNonNull(gameService);
-        this.semesterManager = new SemesterManager(gameService);
-        this.turns = semesterManager.getTurnManager();
         this.in = new Scanner(System.in);
     }
 
     public void run() {
         header("StudyCards – Console (Geführter Durchlauf)");
-
-        // 1) Setup
         setupNewGameGuided();
-
         runSemesterLoop();
     }
 
@@ -61,10 +53,15 @@ public final class ConsolePlaythrough {
         playPhaseManuallyUntilEnd("VL-Block 1");
 
         // Reset VL-Progress
-        semesterManager.resetLectureProgress(ctx);
+        game.resetLectureProgress();
 
         // VL-Block 2 (falls nötig)
-        if (!ctx.isAllSemesterModulesPreparedThisSemester()) {
+        if (!game.areAllSemesterModulesPrepared(
+                game.getCurrentPlayerId(),
+                game.getCurrentPlayer(),
+                game.getSemesterModuleIds(),
+                game.getCurrentContext())) {
+
             startLectureBlockFlowAuto(2);
             playPhaseManuallyUntilEnd("VL-Block 2");
         } else {
@@ -74,14 +71,14 @@ public final class ConsolePlaythrough {
         // Prüfungswahl
         List<String> examIds = askExamSelectionFromSemesterModules();
         if (!examIds.isEmpty()) {
-            semesterManager.registerExams(ctx, examIds);
+            game.registerExams(examIds);
 
             // Prüfungsphase starten
             beginExamPhaseFlow();
             playPhaseManuallyUntilEnd("Prüfungsphase");
 
             // Ergebnisse auswerten
-            semesterManager.evaluateAllRegisteredExams(ctx);
+            game.evaluateAllRegisteredExams();
         } else {
             warn("Keine Prüfungen gewählt – Prüfungsphase wird übersprungen.");
         }
@@ -89,30 +86,29 @@ public final class ConsolePlaythrough {
         String pid = game.getCurrentPlayerId();
         List<String> failed = game.listFailedModuleIds(pid);
         if (!failed.isEmpty()) {
-            // VL-freie Zeit auf Failed-Module umlenken (Backup/Restore der Semester-Module)
-            List<String> backup = semesterManager.swapSemesterModules(ctx, failed);
+            // Backup der Semester-Module
+            List<String> backup = game.getSemesterModuleIds();
 
-            long seedLF = ctx.getSemesterSeed() * 13L + 5L;
-            semesterManager.startLectureFreeBlock(ctx, failed, seedLF);
+            game.startLectureFreeBlock(failed);
             ok("Vorlesungsfreie Zeit (Retake-Vorbereitung) gestartet.");
             playPhaseManuallyUntilEnd("Vorlesungsfreie Zeit");
 
-            semesterManager.restoreSemesterModules(ctx, backup);
+            // Backup wiederherstellen
+            game.setSemesterModuleIds(backup);
 
             // Wiederholungsprüfungen nur für Failed-Module
-            long seedRE = ctx.getSemesterSeed() * 17L + 9L;
-            semesterManager.beginRepeatExamPhase(ctx, failed, seedRE);
+            game.beginRepeatExamPhase(failed);
             ok("Wiederholungsprüfungen gestartet.");
             playPhaseManuallyUntilEnd("Wiederholungsprüfungsphase");
 
             // Ergebnisse der Wiederholungsprüfungen
-            semesterManager.evaluateAllRegisteredExams(ctx);
+            game.evaluateAllRegisteredExams();
         } else {
             info("Keine Wiederholungen nötig.");
         }
 
         // Semester++
-        semesterManager.incrementSemester(ctx);
+        game.incrementSemester();
         ok("Semester abgeschlossen. Nächstes Semester startet wieder bei Modulauswahl.");
     }
 
@@ -136,8 +132,7 @@ public final class ConsolePlaythrough {
 
                 // Neues Semester initialisieren
                 long newSeed = System.currentTimeMillis();
-                semesterManager.startNewSemester(ctx, newSeed);
-                ctx.setSemesterSeed(newSeed);
+                game.initializeNewSession(player, newSeed);
             }
         }
 
@@ -156,8 +151,7 @@ public final class ConsolePlaythrough {
     }
 
     private void beginExamPhaseFlow() {
-        long seed = ctx.getSemesterSeed() * 37L + 7L;
-        semesterManager.beginExamPhase(ctx, seed);
+        game.beginExamPhase();
         ok("Prüfungsphase gestartet.");
     }
 
@@ -289,7 +283,6 @@ public final class ConsolePlaythrough {
                 Integer max = (r.maxRequired != null ? r.maxRequired : min);
                 requiredText = min + ".." + max;
             } else {
-                // Wenn dein Modell hier ein int ist: r.requiredCredits (ohne null-check)
                 int required = r.requiredCredits;
                 requiredText = String.valueOf(required);
             }
@@ -332,7 +325,7 @@ public final class ConsolePlaythrough {
         ok("Einschreibung abgeschlossen: " + ids);
 
         // Semester-Module ins Context setzen (für VL-Verteilung)
-        ctx.setSemesterModuleIds(ids);
+        game.setSemesterModuleIds(ids);
     }
 
     private void handTable(List<PlayerCard> cards) {
@@ -424,10 +417,10 @@ public final class ConsolePlaythrough {
     private record PreviewSum(long learn, int stress, int energyMaxDelta, int energyCost) {}
 
     private TurnResult manualTurnFlow() {
-        turns.beginTurn(ctx);
-        sub("Spielzug " + turns.getTurnCounter() + " – " + ctx.getRoundPhase());
+        game.beginTurn();
+        sub("Spielzug " + game.getCurrentTurnNumber() + " – " + game.getRoundPhase());
 
-        List<PlayerCard> hand = turns.getCurrentHand();
+        List<PlayerCard> hand = game.getCurrentHand();
         if (hand.isEmpty()) {
             warn("Leere Hand.");
             return new TurnResult(true); // sicherheitshalber Phase beenden
@@ -475,15 +468,17 @@ public final class ConsolePlaythrough {
 
             // Karten spielen — bei Energiefehler erneut Auswahl fragen (ohne neuen Turn zu starten!)
             try {
-                turns.playSelectedInOrder(ctx, indexOrder);
+                if (!game.tryPlaySelectedInOrder(indexOrder)) {
+                    warn("Zu teuer! Nicht genug Energie.");
+                    continue;
+                }
             } catch (Exception ex) {
                 warn("Fehler beim Ausspielen: " + ex.getMessage());
-                // Zurück zur Auswahlschleife mit derselben Hand
                 continue;
             }
 
             // Keep aus ungespielten auswählen (optional)
-            List<PlayerCard> unplayed = turns.getLastUnplayed();
+            List<PlayerCard> unplayed = game.getLastUnplayedPlayerCards();
             List<Integer> keepIdx = List.of();
             if (!unplayed.isEmpty()) {
                 info("Ungespielte Karten:");
@@ -493,27 +488,27 @@ public final class ConsolePlaythrough {
             }
 
             // Endturn: flusht Player-Pool, Boss spielt, Boss-Pool flusht, Ende prüfen
-            TurnResult tr = turns.endTurnWithKeep(ctx, keepIdx);
+            TurnResult tr = game.endTurnWithKeep(keepIdx);
 
             // Nachher-Snapshot
             StateSnap after = snapshotForSummary();
             StateSnap playerAfterLogical = applyPlayerPreviewToBefore(before, sum);
 
-            boolean lectureLike = (ctx.getRoundPhase() == RoundPhaseType.LECTURE_PERIOD
-                    || ctx.getRoundPhase() == RoundPhaseType.LECTURE_FREE_PERIOD);
+            boolean lectureLike = (game.getRoundPhase() == RoundPhaseType.LECTURE_PERIOD
+                    || game.getRoundPhase() == RoundPhaseType.LECTURE_FREE_PERIOD);
 
             // Spieler-Zusammenfassung
             sub("Spieler-Zusammenfassung (dieser Zug)");
-            printPlayerDelta(before, playerAfterLogical, turns.getLastPlayerLearnBreakdown());
-            List<String> pChoices = turns.getLastPlayerChoiceNotes();
+            printPlayerDelta(before, playerAfterLogical, game.getLastPlayerLearnBreakdown());
+            List<String> pChoices = game.getLastPlayerChoiceNotes();
             if (pChoices != null && !pChoices.isEmpty()) {
                 System.out.println(" Zufallsentscheidungen (Spieler):");
                 for (String pC : pChoices) System.out.println("   • " + pC);
             }
             if (lectureLike) {
-                List<String> ids = ctx.getSemesterModuleIds();
+                List<String> ids = game.getSemesterModuleIds();
                 Map<String,Integer> curBefore = buildLectureCurFromSnap(before, ids);
-                Map<String,Integer> curAfterPlayer = applyDelta(curBefore, turns.getLastPlayerLearnBreakdown());
+                Map<String,Integer> curAfterPlayer = applyDelta(curBefore, game.getLastPlayerLearnBreakdown());
                 Map<String,Integer> req = buildLectureReq(ids);
                 printModuleTable("Module (nach Spieler)", ids, curAfterPlayer, req);
             } else {
@@ -521,24 +516,24 @@ public final class ConsolePlaythrough {
                 Map<String,Integer> curBefore = before.exam;
                 Map<String,Integer> curBeforeNorm = new LinkedHashMap<>();
                 for (String id : ids) curBeforeNorm.put(id, curBefore.getOrDefault(id, 0));
-                Map<String,Integer> curAfterPlayer = applyDelta(curBeforeNorm, turns.getLastPlayerLearnBreakdown());
+                Map<String,Integer> curAfterPlayer = applyDelta(curBeforeNorm, game.getLastPlayerLearnBreakdown());
                 Map<String,Integer> req = buildExamReq(ids);
                 printModuleTable("Module (nach Spieler)", ids, curAfterPlayer, req);
             }
 
             // Boss-Zusammenfassung
             sub("Boss-Zusammenfassung (dieser Zug)");
-            printBossTableAndSum(turns.getLastBossPlayed());
-            List<String> bChoices = turns.getLastBossChoiceNotes();
+            printBossTableAndSum(game.getLastBossPlayed());
+            List<String> bChoices = game.getLastBossChoiceNotes();
             if (bChoices != null && !bChoices.isEmpty()) {
                 System.out.println(" Zufallsentscheidungen (Boss):");
                 for (String bC : bChoices) System.out.println("   • " + bC);
             }
-            printBossDelta(playerAfterLogical, after, turns.getLastBossLearnBreakdown());
+            printBossDelta(playerAfterLogical, after, game.getLastBossLearnBreakdown());
 
             if (lectureLike) {
-                List<String> ids = ctx.getSemesterModuleIds();
-                Map<String,Integer> curAfter = ctx.getLectureProgressSnapshot();
+                List<String> ids = game.getSemesterModuleIds();
+                Map<String,Integer> curAfter = game.getLectureProgressSnapshot();
                 Map<String,Integer> req = buildLectureReq(ids);
                 Map<String,Integer> curFilt = new LinkedHashMap<>();
                 for (String id : ids) curFilt.put(id, curAfter.getOrDefault(id, 0));
@@ -550,7 +545,6 @@ public final class ConsolePlaythrough {
                 printModuleTable("Module (nach Boss)", ids, curAfter, req);
             }
 
-            ctx.maybeExpireTempEnergyAtEndOfTurn();
             printTurnResult("Zug beendet", tr);
             return tr;
         }
@@ -569,8 +563,9 @@ public final class ConsolePlaythrough {
     private StateSnap snapshotForSummary() {
         var e = player.get(ResourceType.ENERGY);
         var s = player.get(ResourceType.STRESS);
-        Map<String,Integer> vl = ctx.isLectureProgressMode()
-                ? ctx.getLectureProgressSnapshot()
+        Map<String,Integer> vl = (game.getRoundPhase() == RoundPhaseType.LECTURE_PERIOD
+                || game.getRoundPhase() == RoundPhaseType.LECTURE_FREE_PERIOD)
+                ? game.getLectureProgressSnapshot()
                 : Map.of();
 
         // Nur registrierte Module (Exam-Phase)
@@ -589,7 +584,8 @@ public final class ConsolePlaythrough {
         System.out.printf(" Stress : %d -> %d%n", before.stress, after.stress);
 
         // Lernen
-        if (ctx.isLectureProgressMode()) {
+        if (game.getRoundPhase() == RoundPhaseType.LECTURE_PERIOD
+                || game.getRoundPhase() == RoundPhaseType.LECTURE_FREE_PERIOD) {
             if (learnBd == null || learnBd.isEmpty()) { System.out.println(" VL-Lernen: —"); return; }
             System.out.println(" VL-Lernen (Breakdown):");
             learnBd.forEach((mid, v) -> System.out.printf("   • %s: %+d%n", mid, v));
@@ -640,35 +636,27 @@ public final class ConsolePlaythrough {
         }
 
         long seed = System.currentTimeMillis();
-        this.ctx = new GameContext(player, seed);
+        game.initializeNewSession(player, seed);
 
-        // Deine Semester-Module – du wählst; inkl. Areas/„Gesamt KP“
         pickSemesterModulesFlow();
-
-        // Semester initialisieren
-        semesterManager.startNewSemester(ctx, seed);
 
         ok("Spiel gestartet als '%s' | FoS=%s | Seed=%d".formatted(
                 player.getPlayerName(), chosen.getFieldOfStudyId(), seed));
     }
 
     private void startLectureBlockFlowAuto(int vlIndex) {
-        ctx.setRoundPhase(RoundPhaseType.LECTURE_PERIOD); // Phase darf nicht null sein
-        long seed = ctx.getSemesterSeed() + (vlIndex == 1 ? 111L : 222L);
-        semesterManager.startLectureBlock(ctx, seed);
+        game.startLectureBlock(vlIndex);
         ok("Vorlesungsblock " + vlIndex + " gestartet.");
     }
 
     private void playPhaseManuallyUntilEnd(String label) {
         while (true) {
-            TurnResult tr = manualTurnFlow(); // zeigt Hand, fragt Reihenfolge (mit Retry), Bossphase läuft am Ende mit
-            if (tr != null && tr.phaseEnded()) {
-                // Phase sauber schließen
-                semesterManager.getTurnManager().endPhase(ctx);
-                // Nur für VL-Phasen nötig (Miniboss-Status aktualisieren etc.)
-                if (ctx.getRoundPhase() == RoundPhaseType.LECTURE_PERIOD
-                        || ctx.getRoundPhase() == RoundPhaseType.LECTURE_FREE_PERIOD) {
-                    semesterManager.endLectureBlock(ctx);
+            TurnResult tr = manualTurnFlow();
+            if (tr.phaseEnded()) {
+                game.endCurrentPhase();
+                if (game.getRoundPhase() == RoundPhaseType.LECTURE_PERIOD
+                        || game.getRoundPhase() == RoundPhaseType.LECTURE_FREE_PERIOD) {
+                    game.endLectureBlock();
                 }
                 break;
             }
@@ -676,7 +664,7 @@ public final class ConsolePlaythrough {
     }
 
     private List<String> askExamSelectionFromSemesterModules() {
-        List<String> sem = ctx.getSemesterModuleIds();
+        List<String> sem = game.getSemesterModuleIds();
         if (sem == null || sem.isEmpty()) return List.of();
 
         sub("Prüfungsanmeldung");
@@ -692,7 +680,6 @@ public final class ConsolePlaythrough {
     private StateSnap applyPlayerPreviewToBefore(StateSnap before, PreviewSum sum) {
         int eMax = before.energyMax + sum.energyMaxDelta(); // temp Max-Energie-Differenz
         // Energy current: Kosten wurden während playSelectedInOrder schon abgezogen,
-        // aber für die reine Spieler-Zusammenfassung verwenden wir die deterministische Vorschau:
         int eCur = Math.max(0, before.energyCur - sum.energyCost()); // nicht unter 0
         // Stress clampen gegen Max aus 'before' (Stress-Max ändert sich nicht durch Player-Karten)
         int st   = Math.max(0, before.stress + sum.stress());
@@ -725,7 +712,7 @@ public final class ConsolePlaythrough {
             switch (e.getAffectedResourceType()) {
                 case LEARN_PROGRESS -> lp = sign + val;
                 case STRESS        -> st = sign + val;
-                case ENERGY        -> en = sign + val;   // Boss ändert dein Max (temporär)
+                case ENERGY        -> en = sign + val;
                 default -> {}
             }
         }

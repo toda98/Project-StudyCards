@@ -1,7 +1,7 @@
 package de.uniol.studycards.gui.screens.characterrating;
 
 import de.uniol.studycards.gui.dto.CharacteristicDTO;
-import de.uniol.studycards.gui.dto.EffectLineDTO;
+import de.uniol.studycards.gui.dto.CharSkillEffectLineDTO;
 
 import java.util.List;
 import java.util.Map;
@@ -14,11 +14,11 @@ public interface ICharacterRatingView {
 
     // mittlere Spalte (für die selektierte Charaktereigenschaften)
     void showSelectedCharacteristic(String name, String description);
-    void showSelectedTraitEffects(List<EffectLineDTO> lines);
+    void showSelectedTraitEffects(List<CharSkillEffectLineDTO> lines);
 
     // rechte Spalte (Zusammenfassung)
-    void showSummaryEffects(List<EffectLineDTO> linesFlat);
-    void showSummarySkillsByType(Map<String, List<EffectLineDTO>> byTypeLabel);
+    void showSummaryEffects(List<CharSkillEffectLineDTO> linesFlat);
+    void showSummarySkillsByType(Map<String, List<CharSkillEffectLineDTO>> byTypeLabel);
 
     // Extra-UI
     void showInfo(String message);

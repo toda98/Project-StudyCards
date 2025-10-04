@@ -4,14 +4,14 @@ import java.util.List;
 
 public class SelectedCardsSummaryDTO {
     private final List<CardDTO> selectedCards;
-    private final List<EffectLineDTO> aggregatedEffects;
+    private final List<CardEffectLineDTO> aggregatedEffects;
 
     public SelectedCardsSummaryDTO(List<CardDTO> selectedCards,
-                                   List<EffectLineDTO> aggregatedEffects) {
+                                   List<CardEffectLineDTO> aggregatedEffects) {
         this.selectedCards = selectedCards;
         this.aggregatedEffects = aggregatedEffects;
     }
 
     public List<CardDTO> getSelectedCards() { return selectedCards; }
-    public List<EffectLineDTO> getAggregatedEffects() { return aggregatedEffects; }
+    public List<CardEffectLineDTO> getAggregatedEffects() { return aggregatedEffects; }
 }

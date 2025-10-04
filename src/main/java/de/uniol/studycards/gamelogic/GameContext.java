@@ -4,6 +4,7 @@ import de.uniol.studycards.gamelogic.common.OperatorType;
 import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
 import de.uniol.studycards.gamelogic.domain.effect.EffectEventTrigger;
 import de.uniol.studycards.gamelogic.domain.player.Player;
+import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 
 import java.util.*;
@@ -26,8 +27,9 @@ public class GameContext {
     private long semesterSeed = 0L;
 
     // Vorlesungszeit: separater Zwischenspeicher je Modul
+    private int lectureBlockIndex = 0;
     private final Map<String,Integer> lectureProgress = new LinkedHashMap<>();
-    private boolean lectureProgressMode = false; // true innerhalb VL-Blöcke, false sonst
+    private boolean lectureProgressMode = false;
     private List<String> semesterModuleIds = List.of();
     private boolean allSemesterModulesPreparedThisSemester = false;
     private final Set<String> lectureMinibossCleared = new LinkedHashSet<>();
@@ -74,6 +76,11 @@ public class GameContext {
     public void applyTempEnergyMaxDeltaForOneTurn(int delta) {
         scheduleEnergyMaxDeltaForTurns(delta, 1);
     }
+
+    // ----- NEW: einheitliche Turn-Ende-Methoden (+ Backwards-Compat-Wrappers) -----
+    public void expireEnergyModsAtTurnEnd() { maybeExpireTempEnergyAtEndOfTurn(); }
+    public void tickAndExpireStressModsAtTurnEnd() { tickAndExpireStressModsAtEndOfTurn(); }
+    // --------------------------------------------------------------------------------
 
     public void maybeExpireTempEnergyAtEndOfTurn() {
         if (tempEMods.isEmpty()) return;
@@ -223,6 +230,12 @@ public class GameContext {
 
         while (debt > 0 && !candidates.isEmpty()) {
             String mid = candidates.get(r.nextInt(candidates.size()));
+
+            if (isLectureMinibossCleared(mid)) {
+                candidates.remove(mid);
+                continue;
+            }
+
             int before = lectureProgress.getOrDefault(mid, 0);
             if (before <= 0) {
                 candidates.remove(mid);
@@ -238,7 +251,6 @@ public class GameContext {
         }
         return bd;
     }
-
 
     public void addChoiceNote(boolean fromBoss, String note) {
         if (note == null || note.isBlank()) return;
@@ -259,9 +271,9 @@ public class GameContext {
 
     public void scheduleEnergyMaxDeltaForTurns(int delta, int turns) {
         if (delta == 0 || turns <= 0) return;
-        var e = player.get(ResourceType.ENERGY);
+        ResourcePlayer e = player.get(ResourceType.ENERGY);
         e.addToMax(delta); // sofort aktivieren
-        tempEMods.add(new TempEnergyMod(delta, turns)); // turns = verbleibende Züge
+        tempEMods.add(new TempEnergyMod(delta, turns + 1)); // turns = verbleibende Züge
     }
 
     public List<String> snapshotSemesterModuleIds() {
@@ -283,6 +295,22 @@ public class GameContext {
         System.out.println("Triggered event: " + trig); // TODO
     }
 
+    // ---------- NEW: Phasen-/Semester-Resets ----------
+    /** Wird zu Beginn einer Phase vom TurnManager aufgerufen. */
+    public void phaseReset() {
+        this.currentTurnNo = 0;
+        // absichtlich KEIN Reset von lectureProgress etc. (das passiert gezielt an anderen Stellen)
+    }
+
+    /** Wird vom SemesterManager beim Start eines neuen Semesters verwendet. */
+    public void semesterReset() {
+        resetLectureBlockIndex();
+        setAllSemesterModulesPreparedThisSemester(false);
+        clearLectureMinibossCleared();
+        resetLectureProgress();
+        // Semester-Module-IDs bleiben erhalten; UI/Flow setzt sie neu beim Enroll
+    }
+    // ---------------------------------------------------
 
     // ---------- Getter & Setter ----------
     public Player getPlayer() { return player; }
@@ -295,13 +323,25 @@ public class GameContext {
     public void setActiveModuleId(String mid) { this.activeModuleId = mid; }
 
     public int getSemester() { return semester; }
-    public void setSemester(int semester) { this.semester = Math.max(1, semester); }
+    public void setSemester(int semester) {
+        this.semester = Math.max(1, semester);
+    }
     public long getSemesterSeed() { return semesterSeed; }
     public void setSemesterSeed(long seed) { this.semesterSeed = seed; }
 
     public List<String> getSemesterModuleIds() { return semesterModuleIds; }
     public void setSemesterModuleIds(List<String> ids) {
         this.semesterModuleIds = (ids == null) ? List.of() : List.copyOf(ids);
+    }
+
+    public int getLectureBlockIndex() {
+        return lectureBlockIndex;
+    }
+    public void setLectureBlockIndex(int lectureBlockIndex) {
+        this.lectureBlockIndex = lectureBlockIndex;
+    }
+    public void resetLectureBlockIndex() {
+        this.lectureBlockIndex = 0;
     }
 
     public boolean isAllSemesterModulesPreparedThisSemester() {
@@ -329,7 +369,6 @@ public class GameContext {
         this.currentTurnNo = turnNo;
     }
 
-
     // ---------- Private Helper ----------
     private static final class TempEnergyMod {
         final int delta;
@@ -348,7 +387,6 @@ public class GameContext {
             this.remainingTurns = Math.max(0, remainingTurns);
         }
     }
-
 
     // ---------- For ConsoleTestMethods ----------
     public boolean isLectureProgressMode() { return lectureProgressMode; }

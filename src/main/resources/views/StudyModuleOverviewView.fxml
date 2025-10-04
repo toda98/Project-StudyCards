@@ -33,10 +33,10 @@
             <HBox spacing="24">
                 <!-- Linker Bereich (2/3): Modulauswahl -->
                 <VBox spacing="8" HBox.hgrow="ALWAYS">
-                    <Label text="Bitte wähle deine Module für das nächste Semester aus:">
+                    <Label focusTraversable="false" text="Bitte wähle deine Module für das nächste Semester aus:">
                         <font><Font name="System Bold" size="21.0" /></font>
                     </Label>
-                    <ScrollPane fitToWidth="true" prefHeight="520">
+                    <ScrollPane fitToWidth="true" focusTraversable="false" prefHeight="520">
                         <content>
                             <VBox fx:id="boxAreas" fillWidth="true" spacing="16" />
                         </content>
@@ -45,26 +45,26 @@
 
                 <!-- Rechter Bereich (1/3): Filter -->
                 <VBox prefWidth="360" spacing="8">
-                    <Label alignment="CENTER" maxWidth="1.7976931348623157E308" text="Filter">
+                    <Label alignment="CENTER" focusTraversable="false" maxWidth="1.7976931348623157E308" text="Filter">
                         <font><Font name="System Bold" size="21.0" /></font>
                     </Label>
-                    <ScrollPane fitToWidth="true" prefHeight="520">
+                    <ScrollPane fitToWidth="true" focusTraversable="false" prefHeight="520">
                         <content>
                             <VBox fx:id="boxFilters" fillWidth="true" spacing="8">
                                 <!-- Einfache Platzhalter-Filter -->
-                                <TitledPane expanded="true" text="Curriculumbereiche">
+                                <TitledPane expanded="true" focusTraversable="false" text="Curriculumbereiche">
                                     <content>
                                         <VBox>
                                             <CheckBox fx:id="chkShowBase" text="Basiscurriculum anzeigen" />
                                             <CheckBox fx:id="chkShowAdvanced" text="Aufbaucurriculum anzeigen" />
                                             <CheckBox fx:id="chkShowSpecialization" text="Akzentsetzungsbereich anzeigen" />
-                                            <CheckBox fx:id="chkShowProf" text="Professionalisierung anzeigen"/>
-                                            <CheckBox fx:id="chkShowPrac" text="Praxismodule anzeigen"/>
-                                            <CheckBox fx:id="chkShowBam" text="Bachelorabschlussmodul anzeigen"/>
+                                            <CheckBox fx:id="chkShowProf" text="Professionalisierung anzeigen" />
+                                            <CheckBox fx:id="chkShowPrac" text="Praxismodule anzeigen" />
+                                            <CheckBox fx:id="chkShowBam" text="Bachelorabschlussmodul anzeigen" />
                                         </VBox>
                                     </content>
                                 </TitledPane>
-                                <TitledPane expanded="true" text="Status">
+                                <TitledPane expanded="true" focusTraversable="false" text="Status">
                                     <content>
                                         <VBox>
                                             <CheckBox fx:id="chkHidePassed" text="Bestandene Module ausblenden" />

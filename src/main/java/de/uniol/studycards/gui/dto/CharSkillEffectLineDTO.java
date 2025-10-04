@@ -1,11 +1,11 @@
 package de.uniol.studycards.gui.dto;
 
-public class EffectLineDTO {
+public class CharSkillEffectLineDTO {
     public final String skillId;
     public final String skillName;
     public final int delta; // kann negativ sein
 
-    public EffectLineDTO(String skillId, String skillName, int delta) {
+    public CharSkillEffectLineDTO(String skillId, String skillName, int delta) {
         this.skillId = skillId; this.skillName = skillName; this.delta = delta;
     }
 

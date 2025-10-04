@@ -43,7 +43,7 @@
                   </font></Label>
                     <Separator />
 
-                    <TableView fx:id="tblSubject" prefHeight="460">
+                    <TableView fx:id="tblSubject" focusTraversable="false" prefHeight="460">
                         <columns>
                             <TableColumn fx:id="colSubjName" prefWidth="360" text="Name" />
                             <TableColumn fx:id="colSubjPoints" prefWidth="160" text="Punkte" />
@@ -59,7 +59,7 @@
                   </font></Label>
                     <Separator />
 
-                    <TableView fx:id="tblInter" prefHeight="460">
+                    <TableView fx:id="tblInter" focusTraversable="false" prefHeight="460">
                         <columns>
                             <TableColumn fx:id="colInterName" prefWidth="360" text="Name" />
                             <TableColumn fx:id="colInterPoints" prefWidth="160" text="Punkte" />

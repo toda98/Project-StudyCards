@@ -23,9 +23,8 @@ public class SkillOverviewPresenter {
     }
 
     public void onInit() {
-        Player p = appFacade.getRuntimePlayerOrNull();
-        if (p == null) {
-            view.showError("Kein Spieler vorhanden. Bitte zunächst einen Spielernamen anlegen.");
+        if (!appFacade.hasPlayerAndField()) {
+            view.showError("Kein Spieler oder Studienfach gesetzt. Bitte vorher konfigurieren.");
             sceneManager.back();
             return;
         }

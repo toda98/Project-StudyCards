@@ -20,7 +20,5 @@ public class PlayerCardTileController {
         lblCost.textProperty().bind(vm.energyCostProperty().asString());
         lblDesc.textProperty().bind(vm.descriptionProperty());
         lblEffects.textProperty().bind(vm.effectsTextProperty());
-        // Bild: wenn imageUrl verwendet wird, hier setzen BackgroundImage oder CSS-Klasse dynamisch
-        // Beispiel (später): img.setStyle("-fx-background-image: url('" + vm.getImageUrl() + "'); ...");
     }
 }
