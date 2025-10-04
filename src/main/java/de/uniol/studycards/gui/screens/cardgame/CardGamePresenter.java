@@ -1,11 +1,9 @@
 package de.uniol.studycards.gui.screens.cardgame;
 
 import de.uniol.studycards.gamelogic.PhaseTransitionType;
-import de.uniol.studycards.gamelogic.TurnResult;
 import de.uniol.studycards.gui.common.AppFacade;
 import de.uniol.studycards.gui.common.DtoMapper;
 import de.uniol.studycards.gui.dto.*;
-import de.uniol.studycards.gui.dto.enums.ModuleStateDTO;
 import de.uniol.studycards.gui.dto.enums.OperatorTypeDTO;
 import de.uniol.studycards.gui.dto.enums.ResourceTypeDTO;
 import de.uniol.studycards.gui.dto.enums.RoundPhaseTypeDTO;
