@@ -55,7 +55,15 @@ public class GameService {
         initCache();
     }
 
+
     // ---------- Init Player ----------
+    public void initializeNewSession(Player player, long seed) {
+        Objects.requireNonNull(player, "player");
+        this.ctx = new GameContext(player, seed);
+        this.semesterManager = new SemesterManager(this);
+        this.turnManager = semesterManager.getTurnManager();
+    }
+
     public Player createDefaultPlayerFromParams() {
         GameParameters p = getGameParameters();
 
@@ -230,25 +238,21 @@ public class GameService {
         return out;
     }
 
-
-    // ---------- CardGame ----------
-    public void initializeNewSession(Player player, long seed) {
-        Objects.requireNonNull(player, "player");
-        this.ctx = new GameContext(player, seed);
-        this.semesterManager = new SemesterManager(this);
-        this.turnManager = semesterManager.getTurnManager();
+    public void requireModuleServiceReady() {
+        if (moduleService == null) {
+            throw new IllegalStateException("ModuleService ist nicht initialisiert. "
+                    + "Bitte zuerst ein Studienfach wählen (methodChooseFieldOfStudy).");
+        }
     }
 
+
+    // ---------- CardGame ----------
     public void enrollModulesForSemester(String playerId, List<String> moduleIds, Player player) {
-        if (moduleIds == null || moduleIds.isEmpty()) return;
-        requireModuleServiceReady();
-        for (String mid : moduleIds) {
-            try {
-                moduleService.enroll(playerId, mid, player);
-            } catch (Exception ex) {
-                System.out.println("[Warn] enroll(" + mid + ") skipped: " + ex.getMessage());
-            }
+        if (semesterManager == null) {
+            System.out.println("[Warn] SemesterManager not initialized – cannot enroll modules.");
+            return;
         }
+        semesterManager.enrollModulesForSemester(playerId, moduleIds, player);
     }
 
     public List<String> getSemesterModuleIds() {
@@ -306,11 +310,6 @@ public class GameService {
         turnManager.endPhase(ctx);
     }
 
-    public void incrementSemester() {
-        if (ctx == null) return;
-        semesterManager.incrementSemester(ctx);
-    }
-
     public void beginTurn() {
         if (ctx == null || turnManager == null) throw new IllegalStateException("Context/TurnManager missing.");
         turnManager.beginTurn(ctx);
@@ -348,22 +347,6 @@ public class GameService {
 
     public Player getCurrentPlayer() {
         return (ctx != null ? ctx.getPlayer() : null);
-    }
-
-    public List<PlayerCard> getCurrentHand() {
-        return (turnManager != null ? turnManager.getCurrentHand() : List.of());
-    }
-    public List<PlayerCard> getLastPlayedPlayerCards() {
-        return (turnManager != null ? turnManager.getLastPlayed() : List.of());
-    }
-    public List<PlayerCard> getLastUnplayedPlayerCards() {
-        return (turnManager != null ? turnManager.getLastUnplayed() : List.of());
-    }
-    public List<PlayerCard> getCarryOverKeptCards() {
-        return (turnManager != null ? turnManager.getCarryOverKept() : List.of());
-    }
-    public List<BossCard> getLastBossPlayed() {
-        return (turnManager != null ? turnManager.getLastBossPlayed() : List.of());
     }
 
     public Map<String,Integer> getLectureProgressSnapshot() {
@@ -426,28 +409,41 @@ public class GameService {
         return List.of(); // TODO for now Placeholder
     }
 
+    public boolean areAllSemesterModulesPrepared() {
+        if (ctx == null) return false;
+        return areAllSemesterModulesPrepared(getCurrentPlayerId(), getCurrentPlayer(), ctx.getSemesterModuleIds(), ctx);
+    }
+
+    public boolean hasFailedModules() {
+        return !listFailedModuleIds(getCurrentPlayerId()).isEmpty();
+    }
+
 
     // ---------- Getter & Setter ----------
+    public GameParameters getGameParameters() {
+        return gameParameters;
+    }
     public String getCurrentPlayerId() {
         return (ctx != null && ctx.getPlayer() != null)
                 ? ctx.getPlayer().getPlayerId()
                 : null;
     }
-    public GameParameters getGameParameters() {
-        return gameParameters;
-    }
 
     public List<PlayerCard> getAllPlayerCards() {
         return playerCardCache == null ? List.of() : playerCardCache.getAllCards();
     }
-    public List<PlayerCard> getPlayerCardsForPhase(CardPhaseType phase) {
-        return playerCardCache == null ? List.of() : playerCardCache.getCardsByPhase(phase);
-    }
     public List<BossCard> getAllBossCards() {
         return bossCardCache == null ? List.of() : bossCardCache.getAllCards();
     }
-    public List<BossCard> getBossCardsForPhase(CardPhaseType phase) {
-        return bossCardCache == null ? List.of() : bossCardCache.getCardsByPhase(phase);
+
+    public List<PlayerCard> getCurrentHand() {
+        return (turnManager != null ? turnManager.getCurrentHand() : List.of());
+    }
+    public List<PlayerCard> getLastUnplayedPlayerCards() {
+        return (turnManager != null ? turnManager.getLastUnplayed() : List.of());
+    }
+    public List<BossCard> getLastBossPlayed() {
+        return (turnManager != null ? turnManager.getLastBossPlayed() : List.of());
     }
 
     public List<FieldOfStudy> getAllFieldOfStudy() {
@@ -483,15 +479,6 @@ public class GameService {
     public Map<String,Integer> getCharacteristicStarsForPlayer(String playerId) {
         return Collections.unmodifiableMap(
                 characteristicStarsCache.getOrDefault(playerId, Map.of()));
-    }
-
-    public Map<SkillType, List<Skill>> getSkillsGroupedByType() throws SQLException {
-        List<Skill> all = getAllSkills();
-        Map<SkillType, List<Skill>> grouped = new EnumMap<>(SkillType.class);
-        for (Skill s : all) {
-            grouped.computeIfAbsent(s.getType(), k -> new ArrayList<>()).add(s);
-        }
-        return grouped;
     }
 
     public List<Skill> getSubjectSpecificSkillsForFieldOfStudy(String fieldId) throws SQLException {
@@ -651,13 +638,6 @@ public class GameService {
         }
     }
 
-    private void requireModuleServiceReady() {
-        if (moduleService == null) {
-            throw new IllegalStateException("ModuleService ist nicht initialisiert. "
-                    + "Bitte zuerst ein Studienfach wählen (methodChooseFieldOfStudy).");
-        }
-    }
-
     private static boolean hasAnyPhase(CardPhaseType[] cps, EnumSet<CardPhaseType> active) {
         if (cps == null) return false;
         for (CardPhaseType cp : cps) if (active.contains(cp)) return true;
@@ -681,11 +661,8 @@ public class GameService {
 
 
     // ---------- Records ----------
-    public static record AggregatedPreview(long learnProgress, int stressDelta, int energyMaxDelta, int energyCost) {}
+    public record AggregatedPreview(long learnProgress, int stressDelta, int energyMaxDelta, int energyCost) {}
 
-
-
-    /** For UI / Console only after field of study is selected */
     public void moduleRegisterForExam(String playerId, String moduleId, Player player) {
         requireModuleServiceReady();
         moduleService.registerForExam(playerId, moduleId, player);
@@ -792,5 +769,8 @@ public class GameService {
 
 
     // ---------- For ConsolePlaythrough ----------
-
+    public void incrementSemester() {
+        if (ctx == null) return;
+        semesterManager.incrementSemester(ctx);
+    }
 }

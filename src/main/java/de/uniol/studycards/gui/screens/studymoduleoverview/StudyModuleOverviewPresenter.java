@@ -118,10 +118,6 @@ public class StudyModuleOverviewPresenter {
         appFacade.setSelectedModuleIds(chosen);
 
         try {
-            // Neues Semester vorbereiten
-            long seed = System.currentTimeMillis();
-            appFacade.startSemesterWithSelectedModules(seed);
-
             sceneManager.navigateTo(SceneId.PROGRESS_OVERVIEW, "Fortschrittsübersicht");
         } catch (Exception e) {
             view.showError("Konnte nicht zur Fortschrittsübersicht wechseln: " + e.getMessage());

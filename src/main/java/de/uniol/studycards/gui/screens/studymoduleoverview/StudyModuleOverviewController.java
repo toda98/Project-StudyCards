@@ -24,8 +24,6 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
     @FXML private CheckBox chkHideFulfilledAreas;
 
     private StudyModuleOverviewPresenter presenter;
-
-    // Auswahl-Set (moduleIds)
     private final Set<String> selected = new LinkedHashSet<>();
 
     @FXML
@@ -55,7 +53,8 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
         );
     }
 
-    /* ---------- Buttons ---------- */
+
+    // ---------- Buttons ----------
     @FXML private void onOptionClicked()  { showInfo("Optionen sind noch nicht implementiert."); }
     @FXML private void onBackClicked()    { if (presenter != null) presenter.onBack(); }
     @FXML private void onHelpClicked()    { if (presenter != null) presenter.onHelp(); }
@@ -63,7 +62,8 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
         if (presenter != null) presenter.onConfirm(new ArrayList<>(selected));
     }
 
-    /* ---------- View-Interface ---------- */
+
+    // ---------- View-Interface ----------
     @Override
     public void renderAreas(List<AreaBlock> blocks) {
         boxAreas.getChildren().clear();

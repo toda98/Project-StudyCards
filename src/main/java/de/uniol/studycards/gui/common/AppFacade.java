@@ -30,11 +30,21 @@ public class AppFacade {
     }
 
     // ---------- Player Creation ----------
+    public void initializeNewSession(long seed) {
+        if (runtimePlayer == null)
+            throw new IllegalStateException("Player fehlt – Session kann nicht gestartet werden.");
+
+        gameService.initializeNewSession(runtimePlayer, seed);
+    }
+
     public void createPlayerFromDto(PlayerDTO dto) {
         runtimePlayer = gameService.createAndInitPlayer(dto.getName());
         dto.setId(runtimePlayer.getPlayerId());
         DtoMapper.syncDtoFromPlayer(dto, runtimePlayer);
         this.playerDto = dto;
+
+        long seed = System.currentTimeMillis();
+        initializeNewSession(seed);
     }
 
 
@@ -135,12 +145,6 @@ public class AppFacade {
         if (runtimePlayer == null) throw new IllegalStateException("Player fehlt");
         if (selectedModuleIds == null || selectedModuleIds.isEmpty())
             throw new IllegalStateException("Keine Module ausgewählt");
-
-        // Session initialisieren
-        gameService.initializeNewSession(runtimePlayer, seed);
-
-        // Semester-Module in den Context legen
-        gameService.setSemesterModuleIds(new ArrayList<>(selectedModuleIds));
 
         // Module offiziell einschreiben (ModuleService)
         String pid = runtimePlayer.getPlayerId();
@@ -390,6 +394,24 @@ public class AppFacade {
 
     public void evaluateAllRegisteredExams() {
         gameService.evaluateAllRegisteredExams();
+    }
+
+    public boolean areAllSemesterModulesPrepared() {
+        return gameService.areAllSemesterModulesPrepared();
+    }
+
+    public void startLectureFreeBlock(List<String> failedModules) {
+        gameService.startLectureFreeBlock(failedModules);
+        gameService.beginTurn();
+    }
+
+    public void beginRepeatExamPhase(List<String> failedModules) {
+        gameService.beginRepeatExamPhase(failedModules);
+        gameService.beginTurn();
+    }
+
+    public boolean hasFailedModules() {
+        return gameService.hasFailedModules();
     }
 
 

@@ -33,7 +33,6 @@ public final class SceneManager {
     private final Stage primaryStage;
     private final AppFacade appFacade;
 
-    private final Map<SceneId, Parent> cache = new EnumMap<>(SceneId.class);
     private final Map<SceneId, Supplier<Parent>> builders = new EnumMap<>(SceneId.class);
 
     private final Deque<SceneId> backStack = new ArrayDeque<>();
@@ -120,7 +119,7 @@ public final class SceneManager {
         if (supplier == null) throw new IOException("Keine View registriert für " + id);
 
         try {
-            Parent root = cache.computeIfAbsent(id, sid -> supplier.get());
+            Parent root = supplier.get();
             Scene scene = primaryStage.getScene();
             if (scene == null) {
                 scene = new Scene(root);

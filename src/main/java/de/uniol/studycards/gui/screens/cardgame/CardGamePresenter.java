@@ -3,6 +3,7 @@ package de.uniol.studycards.gui.screens.cardgame;
 import de.uniol.studycards.gui.common.AppFacade;
 import de.uniol.studycards.gui.common.DtoMapper;
 import de.uniol.studycards.gui.dto.*;
+import de.uniol.studycards.gui.dto.enums.ModuleStateDTO;
 import de.uniol.studycards.gui.dto.enums.OperatorTypeDTO;
 import de.uniol.studycards.gui.dto.enums.ResourceTypeDTO;
 import de.uniol.studycards.gui.dto.enums.RoundPhaseTypeDTO;
@@ -344,6 +345,31 @@ public class CardGamePresenter {
             // Vorzeitig: wenn alle Module vorbereitet sind
             if (allPrepared) {
                 sceneManager.showExamSelection();
+            }
+        }
+
+        if (phase == RoundPhaseTypeDTO.EXAMINATION_PERIOD) {
+            boolean done = appFacade.getExamModuleProgress().stream()
+                    .allMatch(m -> m.getCurrentProgress() >= m.getRequiredProgress());
+
+            if (done || turn >= 15) {
+                appFacade.evaluateAllRegisteredExams();
+
+                // Prüfen ob mindestens ein Modul auf FAILED steht
+                boolean hasFailed = appFacade.getSelectedModuleIds().stream()
+                        .anyMatch(mid -> appFacade.getModuleState(mid) == ModuleStateDTO.FAILED);
+
+                if (hasFailed) {
+                    // Retake-Flow --> alle durchgefallenen Module in die LectureFreePhase übernehmen
+                    List<String> failed = appFacade.getSelectedModuleIds().stream()
+                            .filter(mid -> appFacade.getModuleState(mid) == ModuleStateDTO.FAILED)
+                            .toList();
+
+                    appFacade.startLectureFreeBlock(failed);
+                    // Danach kann man in RepeatExamPhase übergehen
+                } else {
+                    sceneManager.showStudyModuleOverview();
+                }
             }
         }
 

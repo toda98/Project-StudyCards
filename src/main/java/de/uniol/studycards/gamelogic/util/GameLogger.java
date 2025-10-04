@@ -10,6 +10,7 @@ import de.uniol.studycards.gamelogic.domain.skill.SkillType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 
@@ -52,5 +53,17 @@ public class GameLogger {
     public static void logDeckBuild(String kind, EnumSet<CardPhaseType> phases) {
         log.info("Building {} deck for phases = {}",
                 kind, phases);
+    }
+
+    public static void logIncrementSemester(int semester) {
+        StackTraceElement[] trace = Thread.currentThread().getStackTrace();
+        String callerInfo = Arrays.stream(trace)
+                .skip(2) // skip getStackTrace + logIncrementSemester
+                .limit(5) // nur die nächsten 5 Frames anzeigen
+                .map(StackTraceElement::toString)
+                .reduce((a, b) -> a + " <- " + b)
+                .orElse("no caller");
+
+        log.info("[Semester] Advanced to semester {} | caller={}", semester, callerInfo);
     }
 }

@@ -43,10 +43,7 @@ public final class ConsolePlaythrough {
 
     public void run() {
         header("StudyCards – Console (Geführter Durchlauf)");
-
-        // 1) Setup
         setupNewGameGuided();
-
         runSemesterLoop();
     }
 

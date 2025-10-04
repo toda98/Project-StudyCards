@@ -49,7 +49,7 @@ public class ExamSelectionPresenter {
 
     // ---------- Actions ----------
     public void onSkipClicked() {
-        // TODO: Zurück zur StudyModuleOverviewView
+        sceneManager.showStudyModuleOverview();
     }
 
     public void onConfirmClicked() {
@@ -61,6 +61,7 @@ public class ExamSelectionPresenter {
 
         if (selectedIds.isEmpty()) {
             view.showInfo("Keine Prüfungen gewählt – Prüfungsphase wird übersprungen.");
+            sceneManager.showStudyModuleOverview();
             return;
         }
 

@@ -1,10 +1,11 @@
 package de.uniol.studycards.gamelogic;
 
-import de.uniol.studycards.gamelogic.common.OperatorType;
+import de.uniol.studycards.gamelogic.domain.module.ModuleState;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import de.uniol.studycards.gamelogic.service.GameService;
 import de.uniol.studycards.gamelogic.service.ModuleService;
+import de.uniol.studycards.gamelogic.util.GameLogger;
 
 import java.util.List;
 import java.util.Random;
@@ -30,14 +31,40 @@ public final class SemesterManager {
 
     public TurnManager getTurnManager() { return turnManager; }
 
-    public void startNewSemester(GameContext ctx, long seed) {
-        if (ctx.getSemester() <= 0) ctx.setSemester(1);
-        ctx.setSemesterSeed(seed);
-        ctx.resetLectureBlockIndex();
-        ctx.activatePendingNextSemesterEnergyMods();
-        ctx.activatePendingNextSemesterStressPerTurn();
-        ctx.applyHalfOfPendingPhaseStressAtSemesterStart();
-        System.out.println("[Semester] Start Semester " + ctx.getSemester() + " | seed = " + seed);
+    public void enrollModulesForSemester(String playerId, List<String> moduleIds, Player player) {
+        if (moduleIds == null || moduleIds.isEmpty() || playerId == null || player == null) {
+            System.out.println("[Semester] No modules to enroll or invalid input – skipping enrollment.");
+            return;
+        }
+
+        // Zugriff auf GameContext über GameService
+        GameContext ctx = gameService.getCurrentContext();
+        if (ctx == null) {
+            System.out.println("[Semester] GameContext missing – cannot enroll modules.");
+            return;
+        }
+
+        // Module einschreiben
+        gameService.requireModuleServiceReady();
+        for (String mid : moduleIds) {
+            try {
+                gameService.getModuleService().enroll(playerId, mid, player);
+            } catch (Exception ex) {
+                System.out.println("[Warn] enroll(" + mid + ") skipped: " + ex.getMessage());
+            }
+        }
+
+        // Semester-Modulliste im Context speichern
+        ctx.setSemesterModuleIds(moduleIds);
+
+        // Semester erhöhen
+        int next = ctx.getSemester() + 1;
+        ctx.setSemester(next);
+        GameLogger.logIncrementSemester(next);
+
+        System.out.println("[Semester] Player " + player.getPlayerName()
+                + " enrolled in modules " + moduleIds
+                + " | New semester = " + next);
     }
 
     public void startLectureBlock(GameContext ctx, long seed) {
@@ -172,7 +199,6 @@ public final class SemesterManager {
         turnManager.startRound(ctx, seed);
     }
 
-
     public void beginRepeatExamPhase(GameContext ctx, List<String> moduleIds, long seed) {
         ctx.enableLectureProgressMode(false);
 
@@ -200,22 +226,6 @@ public final class SemesterManager {
         turnManager.startRound(ctx, seed);
     }
 
-    public void incrementSemester(GameContext ctx) {
-        int next = ctx.getSemester() + 1;
-        ctx.setSemester(next);
-        System.out.println("[Semester] Advanced to semester " + next);
-    }
-
-    public List<String> swapSemesterModules(GameContext ctx, List<String> newIds) {
-        List<String> backup = ctx.getSemesterModuleIds();
-        ctx.setSemesterModuleIds(newIds);
-        return backup;
-    }
-
-    public void restoreSemesterModules(GameContext ctx, List<String> backup) {
-        ctx.setSemesterModuleIds(backup);
-    }
-
 
     // ---------- Private Helpers ----------
     private void applyExamStartBonusesFromLecture(GameContext ctx) {
@@ -238,5 +248,23 @@ public final class SemesterManager {
         if (attempts >= 3) return 8; // 3.+ Versuch
         if (attempts == 2) return 5; // 2. Versuch
         return 0;                    // 1. Versuch
+    }
+
+
+    // ---------- ConsoleTestMethods ----------
+    public void startNewSemester(GameContext ctx, long seed) {
+        if (ctx.getSemester() <= 0) ctx.setSemester(1);
+        ctx.setSemesterSeed(seed);
+        ctx.resetLectureBlockIndex();
+        ctx.activatePendingNextSemesterEnergyMods();
+        ctx.activatePendingNextSemesterStressPerTurn();
+        ctx.applyHalfOfPendingPhaseStressAtSemesterStart();
+        System.out.println("[Semester] Start Semester " + ctx.getSemester() + " | seed = " + seed);
+    }
+
+    public void incrementSemester(GameContext ctx) {
+        int next = ctx.getSemester() + 1;
+        ctx.setSemester(next);
+        GameLogger.logIncrementSemester(next);
     }
 }

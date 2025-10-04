@@ -344,12 +344,6 @@ public final class TurnManager {
         lastBossChoiceNotes = ctx.drainBossChoiceNotes();
     }
 
-    private void onTurnStart(GameContext ctx) {
-        turnCounter++;
-        ctx.notifyStartOfTurn(turnCounter);
-        refillEnergy(ctx);
-    }
-
     private boolean isEarlyDone(GameContext ctx) {
         return switch (ctx.getRoundPhase()) {
             case EXAMINATION_PERIOD, REPEAT_EXAMINATION ->
