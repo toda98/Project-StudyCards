@@ -260,7 +260,7 @@ public class ConsoleTestMethods {
         CURRENT_PLAYER.setPlayerId(playerId);               // <<< WICHTIG
         CURRENT_PLAYER.setPlayerName("ConsoleTester");      // optional
 
-        boolean ok = gameService.chooseFieldOfStudyById(CURRENT_PLAYER, pick);
+        boolean ok = gameService.chooseFieldOfStudyById(pick);
         if (!ok) { System.out.println("Ungültige ID."); CURRENT_PLAYER = null; return; }
 
         SELECTED_FIELD_ID = CURRENT_PLAYER.getFieldOfStudy().getFieldOfStudyId();
@@ -305,7 +305,7 @@ public class ConsoleTestMethods {
     public static void methodApplyTraitStarsToPlayer(GameService gameService, String playerId) throws SQLException {
         if (CURRENT_PLAYER == null) { System.out.println("Bitte erst Studiengang wählen."); return; }
 
-        Map<String,Integer> deltas = gameService.finalizeCharacteristicsAndApply(playerId, CURRENT_PLAYER);
+        Map<String,Integer> deltas = gameService.finalizeCharacteristicsAndApply(playerId);
 
         System.out.println("\nAngewandte Änderungen:");
         boolean anyApplied = false;
@@ -1113,10 +1113,10 @@ public class ConsoleTestMethods {
         Player player = gameService.createAndInitPlayer("ConsoleDemo_Player");
         String playerId = player.getPlayerId();
         // Versuch: CS_BSC wählen; Fallback auf erstes verfügbares Feld
-        boolean fosOk = gameService.chooseFieldOfStudyById(player, "CS_BSC");
+        boolean fosOk = gameService.chooseFieldOfStudyById("CS_BSC");
         if (!fosOk) {
             List<FieldOfStudy> all = gameService.getAllFieldOfStudy();
-            if (!all.isEmpty()) fosOk = gameService.chooseFieldOfStudyById(player, all.get(0).getFieldOfStudyId());
+            if (!all.isEmpty()) fosOk = gameService.chooseFieldOfStudyById(all.get(0).getFieldOfStudyId());
         }
         GameContext ctx = new GameContext(player, System.currentTimeMillis());
         try { gameService.moduleRegisterForExam(playerId, "inf030", player); } catch (Exception ignored) {}
@@ -1161,10 +1161,10 @@ public class ConsoleTestMethods {
         // Demo-Player & Studienfach/Modul setzen (stand-alone)
         Player player = gameService.createAndInitPlayer("ConsoleDemo_Boss");
         String playerId = player.getPlayerId();
-        boolean fosOk = gameService.chooseFieldOfStudyById(player, "CS_BSC");
+        boolean fosOk = gameService.chooseFieldOfStudyById("CS_BSC");
         if (!fosOk) {
             List<FieldOfStudy> all = gameService.getAllFieldOfStudy();
-            if (!all.isEmpty()) fosOk = gameService.chooseFieldOfStudyById(player, all.get(0).getFieldOfStudyId());
+            if (!all.isEmpty()) fosOk = gameService.chooseFieldOfStudyById(all.get(0).getFieldOfStudyId());
         }
         GameContext ctx = new GameContext(player, System.currentTimeMillis());
         try { gameService.moduleRegisterForExam(playerId, "inf030", player); } catch (Exception ignored) {}

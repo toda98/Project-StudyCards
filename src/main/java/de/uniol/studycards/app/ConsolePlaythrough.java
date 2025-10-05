@@ -629,7 +629,7 @@ public final class ConsolePlaythrough {
         }
         int idx = askIndex(1, fosList.size(), "Studienfach wählen");
         FieldOfStudy chosen = fosList.get(idx - 1);
-        if (!game.chooseFieldOfStudyById(player, chosen.getFieldOfStudyId())) {
+        if (!game.chooseFieldOfStudyById(chosen.getFieldOfStudyId())) {
             throw new IllegalStateException("Studienfach konnte nicht gesetzt werden.");
         }
 

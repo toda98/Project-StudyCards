@@ -1,17 +1,14 @@
 package de.uniol.studycards.gui.common;
 
-import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.service.GameService;
 import de.uniol.studycards.gui.dto.*;
 import de.uniol.studycards.gui.dto.enums.*;
 
-import java.sql.SQLException;
 import java.util.*;
 import java.util.stream.Collectors;
 
 public class AppFacade {
     private final GameService gameService;
-    private Player runtimePlayer;
 
     private PlayerDTO playerDto;
     private List<String> selectedModuleIds = new ArrayList<>();
@@ -30,30 +27,21 @@ public class AppFacade {
 
 
     // ---------- Player Creation ----------
-    public void initializeNewSession(long seed) {
-        if (runtimePlayer == null)
-            throw new IllegalStateException("Player fehlt – Session kann nicht gestartet werden.");
-
-        gameService.initializeNewSession(runtimePlayer, seed);
-    }
-
     public void createPlayerFromDto(PlayerDTO dto) {
-        runtimePlayer = gameService.createAndInitPlayer(dto.getName());
-        dto.setId(runtimePlayer.getPlayerId());
-        DtoMapper.syncDtoFromPlayer(dto, runtimePlayer);
-        this.playerDto = dto;
-
+        if (dto == null) throw new IllegalArgumentException("PlayerDTO darf nicht null sein.");
         long seed = System.currentTimeMillis();
-        initializeNewSession(seed);
+        String playerId = gameService.createAndStartNewSession(dto.getName(), seed);
+        dto.setId(playerId);
+        this.playerDto = dto;
+        refreshPlayerSnapshot();
     }
 
 
     // ---------- Field of Study ----------
     public boolean chooseFieldOfStudyById(PlayerDTO playerDto, String fieldId) {
-        if (runtimePlayer == null) throw new IllegalStateException("Player fehlt");
-        boolean ok = gameService.chooseFieldOfStudyById(runtimePlayer, fieldId);
-        if (ok) {
-            playerDto.setFieldOfStudyId(fieldId);   // UI-DTO spiegeln
+        boolean ok = gameService.chooseFieldOfStudyById(fieldId);
+        if (ok && playerDto != null) {
+            playerDto.setFieldOfStudyId(fieldId);
         }
         return ok;
     }
@@ -95,10 +83,9 @@ public class AppFacade {
     }
 
     public Map<String,Integer> finalizeCharacteristics(String playerId) {
-        if (runtimePlayer == null) throw new IllegalStateException("Player fehlt");
         try {
-            return gameService.finalizeCharacteristicsAndApply(playerId, runtimePlayer);
-        } catch (SQLException e) {
+            return gameService.finalizeCharacteristicsAndApply(playerId);
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }
@@ -139,23 +126,21 @@ public class AppFacade {
 
     // ---------- ProgressOverView ----------
     public void startSemesterWithSelectedModules(long seed) {
-        if (runtimePlayer == null) throw new IllegalStateException("Player fehlt");
         if (selectedModuleIds == null || selectedModuleIds.isEmpty())
             throw new IllegalStateException("Keine Module ausgewählt");
 
         cachedUnplayedForSelection = new ArrayList<>();
         cachedLastBossCards = new ArrayList<>();
 
-        // Module offiziell einschreiben (ModuleService)
-        String pid = runtimePlayer.getPlayerId();
-        gameService.enrollModulesForSemester(pid, selectedModuleIds, runtimePlayer);
+        // Einschreiben ohne Domänen-Player in der GUI
+        gameService.enrollModulesForSemester(selectedModuleIds);
 
         // Vorlesungsblock starten und erste Runde beginnen
         gameService.startLectureBlock(1);
         gameService.beginTurn();
 
         // UI-DTO refresh
-        if (playerDto != null) DtoMapper.syncDtoFromPlayer(playerDto, runtimePlayer);
+        refreshPlayerSnapshot();
     }
 
     public List<ModuleItemDTO> listSelectedModuleItems() {
@@ -187,8 +172,16 @@ public class AppFacade {
     }
 
     public PlayerDTO refreshPlayerSnapshot() {
-        if (playerDto != null && runtimePlayer != null) {
-            DtoMapper.syncDtoFromPlayer(playerDto, runtimePlayer);
+        if (playerDto != null) {
+            playerDto.setEnergyCur(gameService.getEnergyCur());
+            playerDto.setEnergyMax(gameService.getEnergyMax());
+            playerDto.setStressCur(gameService.getStressCur());
+            playerDto.setStressMax(gameService.getStressMax());
+            // Feld ggf. aus GameService spiegeln (falls zwischenzeitlich gesetzt)
+            String fosId = gameService.getCurrentFieldOfStudyId();
+            if (fosId != null && (playerDto.getFieldOfStudyId() == null || !fosId.equals(playerDto.getFieldOfStudyId()))) {
+                playerDto.setFieldOfStudyId(fosId);
+            }
         }
         return playerDto;
     }
@@ -325,16 +318,12 @@ public class AppFacade {
 
     public void endTurnWithKeep(List<Integer> keepIndicesFromUnplayed) {
         gameService.endTurnWithKeep(keepIndicesFromUnplayed);
-        if (playerDto != null && runtimePlayer != null) {
-            DtoMapper.syncDtoFromPlayer(playerDto, runtimePlayer);
-        }
+        refreshPlayerSnapshot();
     }
 
     public void beginNextTurn() {
         gameService.beginTurn();
-        if (playerDto != null && runtimePlayer != null) {
-            DtoMapper.syncDtoFromPlayer(playerDto, runtimePlayer);
-        }
+        refreshPlayerSnapshot();
     }
 
     public List<CardDTO> getLastUnplayedHand() {
@@ -448,22 +437,14 @@ public class AppFacade {
         } catch (Exception ignored) {}
     }
     private List<SkillDTO> listSkillsFiltered(boolean excludeSubjectSpecific) {
-        if (runtimePlayer == null) return List.of();
         try {
-            // alle Skills für den Player holen und in DTOs umwandeln
-            List<SkillDTO> all = DtoMapper.mapSkills(runtimePlayer,
-                    gameService.getSkillsForPlayer(runtimePlayer));
-
+            List<SkillDTO> all = DtoMapper.mapSkills(gameService.getSkillsForCurrentPlayer());
             if (!excludeSubjectSpecific) {
-                // nur fachspezifische zurückgeben
-                return DtoMapper.mapSkills(runtimePlayer,
-                        gameService.getSubjectSpecificSkillsForPlayer(runtimePlayer));
+                return DtoMapper.mapSkills(gameService.getSubjectSpecificSkillsForCurrentPlayer());
             }
-
-            // fachspezifische IDs bestimmen
-            List<SkillDTO> subject = DtoMapper.mapSkills(runtimePlayer,
-                    gameService.getSubjectSpecificSkillsForPlayer(runtimePlayer));
-            List<String> subjectIds = subject.stream().map(SkillDTO::getId).toList();
+            // IDs der fachspezifischen bestimmen
+            List<String> subjectIds = DtoMapper.mapSkills(gameService.getSubjectSpecificSkillsForCurrentPlayer())
+                    .stream().map(SkillDTO::getId).toList();
 
             // alles außer fachspezifische zurückgeben
             return all.stream()
@@ -476,21 +457,16 @@ public class AppFacade {
 
 
     // ---------- Getter & Setter ----------
-    public boolean hasPlayer() {
-        return this.runtimePlayer != null;
-    }
     public boolean hasPlayerAndField() {
-        return this.runtimePlayer != null
-                && this.runtimePlayer.getFieldOfStudy() != null
-                && this.runtimePlayer.getFieldOfStudy().getFieldOfStudyId() != null
-                && !this.runtimePlayer.getFieldOfStudy().getFieldOfStudyId().isBlank();
+        String fosId = gameService.getCurrentFieldOfStudyId();
+        return gameService.getCurrentPlayerId() != null
+                && fosId != null && !fosId.isBlank();
     }
     public String getCurrentPlayerIdOrNull() {
-        return (this.runtimePlayer != null ? this.runtimePlayer.getPlayerId() : null);
+        return gameService.getCurrentPlayerId();
     }
     public String getCurrentFieldOfStudyIdOrNull() {
-        if (this.runtimePlayer == null || this.runtimePlayer.getFieldOfStudy() == null) return null;
-        return this.runtimePlayer.getFieldOfStudy().getFieldOfStudyId();
+        return gameService.getCurrentFieldOfStudyId();
     }
     public PlayerDTO getPlayerDtoOrNull() { return playerDto; }
     public void setCharacteristicStars(String playerId, String traitId, int stars) {
@@ -501,11 +477,6 @@ public class AppFacade {
     }
     public List<String> getSelectedModuleIds() {
         return Collections.unmodifiableList(selectedModuleIds);
-    }
-    public ModuleStateDTO getModuleState(String moduleId) {
-        String playerId = getCurrentPlayerIdOrNull();
-        if (playerId == null) return ModuleStateDTO.LOCKED;
-        return DtoMapper.mapModuleState(gameService.getModuleState(playerId, moduleId));
     }
     public List<CardDTO> getUnplayedHandCachedFirst() {
         if (cachedUnplayedForSelection != null && !cachedUnplayedForSelection.isEmpty()) {

@@ -13,7 +13,7 @@ public class SkillOverviewPresenter {
     private final ISkillOverviewView view;
     private final SceneManager sceneManager;
 
-    public SkillOverviewPresenter( AppFacade appFacade,
+    public SkillOverviewPresenter(AppFacade appFacade,
                                   ISkillOverviewView view,
                                   SceneManager sceneManager) {
         this.appFacade = Objects.requireNonNull(appFacade);

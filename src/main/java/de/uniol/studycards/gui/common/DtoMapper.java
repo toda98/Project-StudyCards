@@ -25,16 +25,6 @@ import java.util.*;
 public final class DtoMapper {
     private DtoMapper() {}
 
-    // ---------- Player ----------
-    public static void syncDtoFromPlayer(PlayerDTO dto, Player p) {
-        ResourcePlayer e = p.get(ResourceType.ENERGY);
-        ResourcePlayer s = p.get(ResourceType.STRESS);
-        dto.setEnergyCur(e.getCurrent());
-        dto.setEnergyMax(e.getMax());
-        dto.setStressCur(s.getCurrent());
-        dto.setStressMax(s.getMax());
-    }
-
 
     // ---------- Field of Study ----------
     public static List<FieldOfStudyDTO.Item> mapFieldOfStudyList(List<FieldOfStudy> fields) {
@@ -90,17 +80,17 @@ public final class DtoMapper {
         return out;
     }
 
-    public static List<SkillDTO> mapSkills(Player p, List<Skill> skills) {
+    public static List<SkillDTO> mapSkills(List<Skill> skills) {
         if (skills == null) return List.of();
         ArrayList<SkillDTO> out = new ArrayList<>();
         for (Skill s : skills) {
-            Skill src = (p.getSkillById(s.getSkillId()) != null) ? p.getSkillById(s.getSkillId()) : s;
+            if (s == null) continue;
             out.add(new SkillDTO(
-                    src.getSkillId(),
-                    src.getSkillName(),
-                    src.getType(),
-                    src.getSkillCurrentValue(),
-                    src.getSkillMaxValue()
+                    s.getSkillId(),
+                    s.getSkillName(),
+                    s.getType(),
+                    s.getSkillCurrentValue(),
+                    s.getSkillMaxValue()
             ));
         }
         return out;
