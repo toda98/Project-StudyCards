@@ -1,8 +1,6 @@
 package de.uniol.studycards.gui.common;
 
 import de.uniol.studycards.datastorage.storage.CurriculumStorage;
-import de.uniol.studycards.gamelogic.PhaseTransitionType;
-import de.uniol.studycards.gamelogic.RoundPhaseType;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.service.GameService;
 import de.uniol.studycards.gui.dto.*;
@@ -30,6 +28,7 @@ public class AppFacade {
     public AppFacade(GameService gameService) {
         this.gameService = gameService;
     }
+
 
     // ---------- Player Creation ----------
     public void initializeNewSession(long seed) {
@@ -76,8 +75,7 @@ public class AppFacade {
 
     public Map<SkillTypeDTO, List<CharSkillEffectLineDTO>> previewDeltasGrouped(String playerId) {
         try {
-            var grouped = gameService.previewSkillDeltasGrouped(playerId);
-            return DtoMapper.mapSkillPreviews(grouped);
+            return DtoMapper.mapSkillPreviews(gameService.previewSkillDeltasGrouped(playerId));
         } catch (Exception ignored) {
             return Map.of();
         }
@@ -123,9 +121,9 @@ public class AppFacade {
         String playerId = getCurrentPlayerIdOrNull();
 
         try {
-            var reqs = gameService.getCreditRequirementsByArea(fieldId);
-            var rows = gameService.getTypeAreaModulesOrdered(fieldId);
-            var earnedByArea = gameService.getEarnedCreditsByArea(playerId, fieldId);
+            List<CurriculumStorage.AreaRequirementRow> reqs = gameService.getCreditRequirementsByArea(fieldId);
+            List<CurriculumStorage.TypeAreaModuleRow> rows = gameService.getTypeAreaModulesOrdered(fieldId);
+            Map<String, Integer> earnedByArea = gameService.getEarnedCreditsByArea(playerId, fieldId);
             return DtoMapper.mapCurriculum(reqs, rows, earnedByArea, gameService, playerId);
         } catch (Exception e) {
             return List.of();
@@ -134,7 +132,7 @@ public class AppFacade {
 
     public List<String> listModuleSkillRewardsAsText(String moduleId) {
         try {
-            var rewards = gameService.moduleGetSkillRewardsForModule(moduleId);
+            Map<String, Integer> rewards = gameService.moduleGetSkillRewardsForModule(moduleId);
             return DtoMapper.mapModuleSkillRewards(rewards, gameService.getAllSkills());
         } catch (Exception e) {
             return List.of();
@@ -147,6 +145,9 @@ public class AppFacade {
         if (runtimePlayer == null) throw new IllegalStateException("Player fehlt");
         if (selectedModuleIds == null || selectedModuleIds.isEmpty())
             throw new IllegalStateException("Keine Module ausgewählt");
+
+        cachedUnplayedForSelection = new ArrayList<>();
+        cachedLastBossCards = new ArrayList<>();
 
         // Module offiziell einschreiben (ModuleService)
         String pid = runtimePlayer.getPlayerId();
@@ -340,11 +341,7 @@ public class AppFacade {
     }
 
     public List<CardDTO> getLastUnplayedHand() {
-        var list = gameService.getLastUnplayedPlayerCards();
-        if (list == null || list.isEmpty()) return List.of();
-        ArrayList<CardDTO> out = new ArrayList<>();
-        for (var c : list) out.add(DtoMapper.mapPlayerCard(c));
-        return out;
+        return new ArrayList<>(DtoMapper.mapPlayerCards(gameService.getLastUnplayedPlayerCards()));
     }
 
     public boolean shouldGoToCardSelection() {
@@ -352,6 +349,12 @@ public class AppFacade {
     }
 
     public void processCardSelection(List<Integer> keepIndices) {
+        if (gameService.getRoundPhase() == null) {
+            cachedUnplayedForSelection = new ArrayList<>();
+            cachedLastBossCards = new ArrayList<>();
+            return;
+        }
+
         endTurnWithKeep(keepIndices);
         cachedLastBossCards = new ArrayList<>(getLastBossCards());
         beginNextTurn();
@@ -359,7 +362,7 @@ public class AppFacade {
 
     public void stageUnplayedFromCurrentHand(List<Integer> selectedIndices) {
         // Domain-Hand direkt aus der GameLogic (stabil vor Mutationen)
-        var hand = gameService.getCurrentHand(); // List<PlayerCard>
+        List<CardDTO> hand = getCurrentHandCards();
         if (hand == null || hand.isEmpty()) {
             cachedUnplayedForSelection = new ArrayList<>();
             return;
@@ -370,7 +373,7 @@ public class AppFacade {
         List<CardDTO> unplayed = new ArrayList<>();
         for (int i = 0; i < hand.size(); i++) {
             if (!sel.contains(i)) {
-                unplayed.add(DtoMapper.mapPlayerCard(hand.get(i)));
+                unplayed.add(hand.get(i));
             }
         }
         // IMMER modifizierbar halten
@@ -386,20 +389,32 @@ public class AppFacade {
         gameService.registerExams(moduleIds);
     }
 
-    public PhaseTransitionType checkAndMaybeAdvancePhase() {
-        PhaseTransitionType t = gameService.checkAndAdvancePhase();
-        System.out.println("[AppFacade] PhaseTransitionType = " + t + " | Aktuelle Phase = " + gameService.getRoundPhase());
+    public PhaseTransitionTypeDTO checkAndMaybeAdvancePhase() {
+        PhaseTransitionTypeDTO t = DtoMapper.mapPhaseTransitionType(gameService.checkAndAdvancePhase());
+        RoundPhaseTypeDTO phaseDto = DtoMapper.mapRoundPhase(gameService.getRoundPhase());
+        System.out.println("[AppFacade] PhaseTransitionTypeDTO = " + t + " | Aktuelle Phase = " + phaseDto);
         return t;
     }
 
     public void skipRetakeAndAdvanceSemester() {
         gameService.skipRetakeAndAdvanceSemester();
-        gameService.beginTurn(); // neue VL-Phase starten
+
+        cachedUnplayedForSelection = new ArrayList<>();
+        cachedLastBossCards = new ArrayList<>();
     }
 
     public void startRetakeFlowWithFailedModules(List<String> failedModules) {
         gameService.startRetakeFlowWithFailedModules(failedModules);
         gameService.beginTurn(); // VL-freie Phase sofort starten
+    }
+
+    public boolean hasFailedModules() {
+        return gameService.hasFailedModules();
+    }
+
+    public boolean tryFinalizeAndSkipKeepIfDone() {
+        if (gameService.getRoundPhase() == null) return false;
+        return gameService.finalizePlayerActionAndMaybeSkipKeep();
     }
 
 
@@ -433,7 +448,7 @@ public class AppFacade {
         try {
             List<CurriculumStorage.TypeAreaModuleRow> rows =
                     gameService.getTypeAreaModulesOrdered(fieldOfStudyId);
-            for (var r : rows) {
+            for (CurriculumStorage.TypeAreaModuleRow r : rows) {
                 if (r.moduleId != null && r.moduleName != null) {
                     moduleNameCache.putIfAbsent(r.moduleId, r.moduleName);
                 }
@@ -508,31 +523,4 @@ public class AppFacade {
         }
         return getLastUnplayedHand();
     }
-
-
-    // Not used, save to delete
-    public void evaluateAllRegisteredExams() {
-        gameService.evaluateAllRegisteredExams();
-    }
-    public boolean areAllSemesterModulesPrepared() {
-        return gameService.areAllSemesterModulesPrepared();
-    }
-    public void startLectureFreeBlock(List<String> failedModules) {
-        gameService.startLectureFreeBlock(failedModules);
-        gameService.beginTurn();
-    }
-    public void beginRepeatExamPhase(List<String> failedModules) {
-        gameService.beginRepeatExamPhase(failedModules);
-        gameService.beginTurn();
-    }
-    public boolean hasFailedModules() {
-        return gameService.hasFailedModules();
-    }
-    public void resetLectureProgress() {
-        gameService.resetLectureProgress();
-    }
-    public void startLectureBlock(int index) {
-        gameService.startLectureBlock(index);
-    }
-
 }

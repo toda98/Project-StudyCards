@@ -1,6 +1,7 @@
 package de.uniol.studycards.gui.common;
 
 import de.uniol.studycards.datastorage.storage.CurriculumStorage;
+import de.uniol.studycards.gamelogic.PhaseTransitionType;
 import de.uniol.studycards.gamelogic.RoundPhaseType;
 import de.uniol.studycards.gamelogic.common.OperatorType;
 import de.uniol.studycards.gamelogic.domain.card.BossCard;
@@ -133,10 +134,10 @@ public final class DtoMapper {
 
         Map<String, List<ModuleItemDTO>> byArea = new LinkedHashMap<>();
 
-        for (var r : rows) {
+        for (CurriculumStorage.TypeAreaModuleRow r : rows) {
             if (r.moduleId == null) continue;
             int credits   = (r.moduleCredits != null) ? r.moduleCredits : 0;
-            var st = gameService.getModuleState(playerId, r.moduleId);
+            ModuleState st = gameService.getModuleState(playerId, r.moduleId);
             int attempts  = gameService.getModuleAttemptsOrZero(playerId, r.moduleId);
 
             ModuleItemDTO dto = new ModuleItemDTO(
@@ -146,7 +147,7 @@ public final class DtoMapper {
         }
 
         ArrayList<CurriculumAreaDTO> out = new ArrayList<>();
-        for (var req : reqs) {
+        for (CurriculumStorage.AreaRequirementRow req : reqs) {
             String areaId   = req.areaId;
             String areaName = req.areaName;
             String ctId     = req.curriculumTypeId;
@@ -195,7 +196,7 @@ public final class DtoMapper {
 
 
     // ---------- Cards & Effects ----------
-    public static ResourceTypeDTO mapResourceType(de.uniol.studycards.gamelogic.domain.resource.ResourceType rt) {
+    public static ResourceTypeDTO mapResourceType(ResourceType rt) {
         if (rt == null) return ResourceTypeDTO.UNKNOWN;
         return switch (rt) {
             case LEARN_PROGRESS -> ResourceTypeDTO.LEARN_PROGRESS;
@@ -205,7 +206,7 @@ public final class DtoMapper {
         };
     }
 
-    public static OperatorTypeDTO mapOperatorType(de.uniol.studycards.gamelogic.common.OperatorType op) {
+    public static OperatorTypeDTO mapOperatorType(OperatorType op) {
         if (op == null) return OperatorTypeDTO.UNKNOWN;
         return switch (op) {
             case ADDITION -> OperatorTypeDTO.ADDITION;
@@ -251,7 +252,7 @@ public final class DtoMapper {
     private static List<CardEffectLineDTO> effectLinesFromEffects(Effect[] effects) {
         if (effects == null || effects.length == 0) return List.of();
         ArrayList<CardEffectLineDTO> lines = new ArrayList<>();
-        for (var e : effects) {
+        for (Effect e : effects) {
             if (e == null) continue;
 
             OperatorTypeDTO op = mapOperatorType(e.getOperatorType());
@@ -285,6 +286,19 @@ public final class DtoMapper {
             case LECTURE_FREE_PERIOD -> "Vorlesungsfreie Zeit";
             case REPEAT_EXAMINATION -> "Wiederholungsprüfungen";
             case UNKNOWN -> "-";
+        };
+    }
+
+    public static PhaseTransitionTypeDTO mapPhaseTransitionType(PhaseTransitionType t) {
+        if (t == null) return PhaseTransitionTypeDTO.NONE;
+        return switch (t) {
+            case NONE -> PhaseTransitionTypeDTO.NONE;
+            case LECTURE_BLOCK_CONTINUES -> PhaseTransitionTypeDTO.LECTURE_BLOCK_CONTINUES;
+            case EXAM_SELECTION_REQUIRED -> PhaseTransitionTypeDTO.EXAM_SELECTION_REQUIRED;
+            case RETAKE_FLOW_STARTED -> PhaseTransitionTypeDTO.RETAKE_FLOW_STARTED;
+            case RETAKE_SELECTION_REQUIRED -> PhaseTransitionTypeDTO.RETAKE_SELECTION_REQUIRED;
+            case REPEAT_EXAMINATION_STARTED -> PhaseTransitionTypeDTO.REPEAT_EXAMINATION_STARTED;
+            case NEXT_SEMESTER_STARTED -> PhaseTransitionTypeDTO.NEXT_SEMESTER_STARTED;
         };
     }
 

@@ -70,22 +70,31 @@ public class GameContext {
         lectureProgress.merge(moduleId, Math.max(0, delta), Integer::sum);
     }
 
+    public int takeLectureProgress(String moduleId, int amount) {
+        if (!lectureProgressMode || moduleId == null || amount <= 0) return 0;
+        int before = lectureProgress.getOrDefault(moduleId, 0);
+        int effective = Math.min(amount, before);
+        if (effective <= 0) return 0;
+        lectureProgress.put(moduleId, before - effective);
+        return effective;
+    }
+
     public void resetLectureProgress() { lectureProgress.clear(); }
+
     public Map<String,Integer> getLectureProgressSnapshot() { return Map.copyOf(lectureProgress); }
 
     public void applyTempEnergyMaxDeltaForOneTurn(int delta) {
         scheduleEnergyMaxDeltaForTurns(delta, 1);
     }
 
-    // ----- NEW: einheitliche Turn-Ende-Methoden (+ Backwards-Compat-Wrappers) -----
     public void expireEnergyModsAtTurnEnd() { maybeExpireTempEnergyAtEndOfTurn(); }
+
     public void tickAndExpireStressModsAtTurnEnd() { tickAndExpireStressModsAtEndOfTurn(); }
-    // --------------------------------------------------------------------------------
 
     public void maybeExpireTempEnergyAtEndOfTurn() {
         if (tempEMods.isEmpty()) return;
 
-        var e = player.get(ResourceType.ENERGY);
+        ResourcePlayer e = player.get(ResourceType.ENERGY);
         Iterator<TempEnergyMod> it = tempEMods.iterator();
         while (it.hasNext()) {
             TempEnergyMod m = it.next();
@@ -220,38 +229,6 @@ public class GameContext {
         return total;
     }
 
-    public Map<String,Integer> subtractLecturePoolRandomWithBreakdown(int pool, List<String> moduleIds, Random random) {
-        Map<String,Integer> bd = new LinkedHashMap<>();
-        if (!lectureProgressMode || pool <= 0 || moduleIds == null || moduleIds.isEmpty()) return bd;
-
-        int debt = pool;
-        List<String> candidates = new ArrayList<>(moduleIds);
-        Random r = (random != null ? random : new Random());
-
-        while (debt > 0 && !candidates.isEmpty()) {
-            String mid = candidates.get(r.nextInt(candidates.size()));
-
-            if (isLectureMinibossCleared(mid)) {
-                candidates.remove(mid);
-                continue;
-            }
-
-            int before = lectureProgress.getOrDefault(mid, 0);
-            if (before <= 0) {
-                candidates.remove(mid);
-                continue;
-            }
-            int chunk = Math.min(4, Math.min(debt, before)); // gleiche Chunk-Logik wie positiv
-            int after = before - chunk;
-            lectureProgress.put(mid, after);
-            debt -= chunk;
-
-            bd.merge(mid, -chunk, Integer::sum); // negative Einträge im Breakdown
-            if (after <= 0) candidates.remove(mid);
-        }
-        return bd;
-    }
-
     public void addChoiceNote(boolean fromBoss, String note) {
         if (note == null || note.isBlank()) return;
         (fromBoss ? lastBossChoiceNotes : lastPlayerChoiceNotes).add(note);
@@ -276,13 +253,6 @@ public class GameContext {
         tempEMods.add(new TempEnergyMod(delta, turns + 1)); // turns = verbleibende Züge
     }
 
-    public List<String> snapshotSemesterModuleIds() {
-        return List.copyOf(semesterModuleIds);
-    }
-
-    public void restoreSemesterModuleIds(List<String> snapshot) {
-        setSemesterModuleIds(snapshot);
-    }
 
     // ---------- Platzhalter für besondere Effekte ---------- // TODO
     public boolean hasDefeatedAllMiniBosses() { return false; }
@@ -295,22 +265,13 @@ public class GameContext {
         System.out.println("Triggered event: " + trig); // TODO
     }
 
-    // ---------- NEW: Phasen-/Semester-Resets ----------
-    /** Wird zu Beginn einer Phase vom TurnManager aufgerufen. */
+
+    // ---------- Phasen-/Semester-Resets ----------
     public void phaseReset() {
         this.currentTurnNo = 0;
-        // absichtlich KEIN Reset von lectureProgress etc. (das passiert gezielt an anderen Stellen)
     }
 
-    /** Wird vom SemesterManager beim Start eines neuen Semesters verwendet. */
-    public void semesterReset() {
-        resetLectureBlockIndex();
-        setAllSemesterModulesPreparedThisSemester(false);
-        clearLectureMinibossCleared();
-        resetLectureProgress();
-        // Semester-Module-IDs bleiben erhalten; UI/Flow setzt sie neu beim Enroll
-    }
-    // ---------------------------------------------------
+
 
     // ---------- Getter & Setter ----------
     public Player getPlayer() { return player; }
@@ -369,6 +330,7 @@ public class GameContext {
         this.currentTurnNo = turnNo;
     }
 
+
     // ---------- Private Helper ----------
     private static final class TempEnergyMod {
         final int delta;
@@ -388,6 +350,7 @@ public class GameContext {
         }
     }
 
+
     // ---------- For ConsoleTestMethods ----------
-    public boolean isLectureProgressMode() { return lectureProgressMode; }
+
 }

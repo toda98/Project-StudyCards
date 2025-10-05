@@ -1,6 +1,5 @@
 package de.uniol.studycards.gamelogic;
 
-import de.uniol.studycards.gamelogic.domain.module.ModuleState;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import de.uniol.studycards.gamelogic.service.GameService;
@@ -54,6 +53,8 @@ public final class SemesterManager {
         // Semester-Modulliste im Context speichern
         ctx.setSemesterModuleIds(moduleIds);
 
+        ctx.setAllSemesterModulesPreparedThisSemester(false);
+
         System.out.println("[Semester] Player " + player.getPlayerName()
                 + " enrolled in modules " + moduleIds
                 + " | Semester = " + ctx.getSemester());
@@ -71,10 +72,13 @@ public final class SemesterManager {
             return;
         }
 
+        gameService.clearLastBreakdowns();
+
         ctx.activatePendingPhaseEnergyMods();
         ctx.activatePendingPhaseStress();
         ctx.activatePendingPhaseStressPerTurn();
         ctx.enableLectureProgressMode(true);
+        mirrorPreparedMinibossIntoLectureSnapshot(ctx);
         ctx.setRoundPhase(RoundPhaseType.LECTURE_PERIOD);
         turnManager.startRound(ctx, seed);
     }
@@ -108,6 +112,7 @@ public final class SemesterManager {
         ctx.enableLectureProgressMode(false);
         applyExamStartBonusesFromLecture(ctx);
         ctx.clearLectureMinibossCleared();
+        gameService.clearLastBreakdowns();
         ctx.activatePendingPhaseEnergyMods();
         ctx.activatePendingPhaseStress();
         ctx.activatePendingPhaseStressPerTurn();
@@ -164,6 +169,12 @@ public final class SemesterManager {
     }
 
     public void startLectureFreeBlock(GameContext ctx, List<String> targetModuleIds, long seed) {
+        ctx.enableLectureProgressMode(false);
+        ctx.clearLectureMinibossCleared();
+        ctx.resetLectureProgress();
+        ctx.setAllSemesterModulesPreparedThisSemester(false);
+        gameService.clearLastBreakdowns();
+
         // Retake-Kickoff: +10 Stress * #failed (einmalig zu Beginn der VL-freien Zeit)
         int stressKickoff = (targetModuleIds == null) ? 0 : (10 * targetModuleIds.size());
         if (stressKickoff != 0) ctx.enqueueStressForNextPhase(stressKickoff);
@@ -185,14 +196,15 @@ public final class SemesterManager {
         ctx.activatePendingPhaseStress();
         ctx.activatePendingPhaseStressPerTurn();
 
-        ctx.enableLectureProgressMode(true);        // lecture-like
-        ctx.setSemesterModuleIds(targetModuleIds);  // Retake-Ziele
+        ctx.enableLectureProgressMode(true); // lecture-like
+        ctx.setSemesterModuleIds(targetModuleIds); // Retake-Ziele
         ctx.setRoundPhase(RoundPhaseType.LECTURE_FREE_PERIOD);
         turnManager.startRound(ctx, seed);
     }
 
     public void beginRepeatExamPhase(GameContext ctx, List<String> moduleIds, long seed) {
         ctx.enableLectureProgressMode(false);
+        gameService.clearLastBreakdowns();
 
         // In der Retake-Exam-Phase erneut −1 MaxE je Modul (keine extra Stress-Spitze)
         String pid = gameService.getCurrentPlayerId();
@@ -237,6 +249,9 @@ public final class SemesterManager {
     public void skipRetakeAndAdvanceSemester(GameContext ctx, long newSeed) {
         System.out.println("[Semester] Player skipped retake -> advancing to next semester.");
         endAllActivePhase(ctx);
+        if (turnManager != null) {
+            turnManager.endPhase(ctx);
+        }
         startNewSemester(ctx, newSeed);
     }
 
@@ -249,11 +264,48 @@ public final class SemesterManager {
 
         System.out.println("[Semester] Starting retake flow for failed modules: " + failedModules);
         startLectureFreeBlock(ctx, failedModules, seed);
-        // danach: Prüfungsphase (RepeatExam) wird von GameService.getPhaseResult() gesteuert
     }
+
+    public void startNewSemester(GameContext ctx, long seed) {
+        incrementSemester(ctx);
+
+        if (turnManager != null) {
+            turnManager.endPhase(ctx);
+        }
+
+        gameService.clearLastBreakdowns();
+
+        ctx.setRoundPhase(null);
+
+        if (ctx.getSemester() <= 0) ctx.setSemester(1);
+        ctx.setSemesterSeed(seed);
+
+        // Clean state für das neue Semester
+        ctx.resetLectureBlockIndex();
+        ctx.setAllSemesterModulesPreparedThisSemester(false);
+        ctx.activatePendingNextSemesterEnergyMods();
+        ctx.activatePendingNextSemesterStressPerTurn();
+        ctx.applyHalfOfPendingPhaseStressAtSemesterStart();
+
+        // VL-spezifische Marker leeren (wie bei "Ende aller aktiven Phasen")
+        ctx.enableLectureProgressMode(false);
+        ctx.clearLectureMinibossCleared();
+        ctx.resetLectureProgress();
+        ctx.setSemesterModuleIds(List.of());
+
+        System.out.println("[Semester] Start Semester " + ctx.getSemester() + " | seed = " + seed);
+    }
+
+    public void incrementSemester(GameContext ctx) {
+        int next = ctx.getSemester() + 1;
+        ctx.setSemester(next);
+        GameLogger.logIncrementSemester(next);
+    }
+
 
     // ---------- Getter & Setter ----------
     public TurnManager getTurnManager() { return turnManager; }
+
 
     // ---------- Private Helpers ----------
     private void applyExamStartBonusesFromLecture(GameContext ctx) {
@@ -302,6 +354,10 @@ public final class SemesterManager {
 
                 System.out.println("[Flow] Lecture block " + nextBlock + " started.");
                 return PhaseTransitionType.LECTURE_BLOCK_CONTINUES;
+            } else {
+                // Kein weiterer VL-Block vorhanden --> zur Prüfungswahl
+                System.out.println("[Flow] Lecture blocks finished -> exam selection required.");
+                return PhaseTransitionType.EXAM_SELECTION_REQUIRED;
             }
         }
         return PhaseTransitionType.NONE;
@@ -335,6 +391,7 @@ public final class SemesterManager {
     }
 
     private PhaseTransitionType handleRepeatExamEnd(GameContext ctx) {
+        evaluateAllRegisteredExams(ctx);
         startNewSemester(ctx, System.currentTimeMillis());
         return PhaseTransitionType.NEXT_SEMESTER_STARTED;
     }
@@ -366,27 +423,23 @@ public final class SemesterManager {
         };
     }
 
-    // ---------- ConsoleTestMethods ----------
-    public void startNewSemester(GameContext ctx, long seed) {
-        // Semester fortschreiben + zentraler Reset
-        incrementSemester(ctx);
+    private void mirrorPreparedMinibossIntoLectureSnapshot(GameContext ctx) {
+        List<String> sem = ctx.getSemesterModuleIds();
+        if (sem == null || sem.isEmpty()) return;
 
-        ctx.setSemesterSeed(seed);
-        ctx.semesterReset();
+        Player player = ctx.getPlayer();
+        String pid    = gameService.getCurrentPlayerId();
 
-        // Mods, die explizit fürs nächste Semester geplant waren
-        ctx.activatePendingNextSemesterEnergyMods();
-        ctx.activatePendingNextSemesterStressPerTurn();
+        for (String mid : sem) {
+            if (!ctx.isLectureMinibossCleared(mid)) continue;
 
-        // Halbe Phasen-Stress-Spitze zum Semesterstart verrechnen
-        ctx.applyHalfOfPendingPhaseStressAtSemesterStart();
-
-        System.out.println("[Semester] Start Semester " + ctx.getSemester() + " | seed = " + seed);
-    }
-
-    public void incrementSemester(GameContext ctx) {
-        int next = ctx.getSemester() + 1;
-        ctx.setSemester(next);
-        GameLogger.logIncrementSemester(next);
+            int required = gameService.moduleGetMinibossRequiredLearning(pid, mid, player);
+            int have     = ctx.getLectureProgressSnapshot().getOrDefault(mid, 0);
+            int delta    = Math.max(0, required - have);
+            if (delta > 0) {
+                // addLectureProgress setzt absolut auf „voll“, weil nach Reset have==0 ist
+                ctx.addLectureProgress(mid, delta);
+            }
+        }
     }
 }

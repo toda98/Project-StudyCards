@@ -1,17 +1,12 @@
 package de.uniol.studycards.gui.screens.examselection;
 
 import de.uniol.studycards.gui.common.AppFacade;
-import de.uniol.studycards.gui.dto.GameStatusDTO;
 import de.uniol.studycards.gui.dto.ModuleItemDTO;
-import de.uniol.studycards.gui.dto.enums.RoundPhaseTypeDTO;
 import de.uniol.studycards.gui.scene.SceneManager;
 import de.uniol.studycards.gui.screencomponents.moduleexam.ModuleExamVM;
-import de.uniol.studycards.gui.screens.cardgame.ICardGameView;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 public class ExamSelectionPresenter {
     private final AppFacade appFacade;
@@ -54,7 +49,6 @@ public class ExamSelectionPresenter {
         appFacade.skipRetakeAndAdvanceSemester();
         sceneManager.showStudyModuleOverview();
     }
-
     public void onConfirmClicked() {
         List<ModuleExamVM> current = view.getCurrentModules();
         List<String> selectedIds = current.stream()
@@ -67,11 +61,9 @@ public class ExamSelectionPresenter {
             return;
         }
 
-        GameStatusDTO status = appFacade.getGameStatusInfo();
-        RoundPhaseTypeDTO currentPhase = status.getPhase();
+        boolean isRetakeSelection = appFacade.hasFailedModules();
 
-        if (currentPhase == RoundPhaseTypeDTO.REPEAT_EXAMINATION
-                || currentPhase == RoundPhaseTypeDTO.LECTURE_FREE_PERIOD) {
+        if (isRetakeSelection) {
             System.out.println("[FlowUI] -> Start RetakeFlow mit Modulen: " + selectedIds);
             appFacade.startRetakeFlowWithFailedModules(selectedIds);
         } else {
@@ -83,8 +75,6 @@ public class ExamSelectionPresenter {
         sceneManager.showCardGame();
         appFacade.notifyCardGameResumeRequested();
     }
-
-
     public void onOptionsClicked() { view.showInfo("Optionen (später)"); }
     public void onHelpClicked()    { view.showInfo("Hilfe (später)"); }
 }

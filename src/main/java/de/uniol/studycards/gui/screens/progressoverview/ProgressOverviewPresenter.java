@@ -1,11 +1,9 @@
 package de.uniol.studycards.gui.screens.progressoverview;
 
-import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gui.common.AppFacade;
 import de.uniol.studycards.gui.dto.CurriculumAreaDTO;
 import de.uniol.studycards.gui.dto.GameStatusDTO;
 import de.uniol.studycards.gui.dto.ModuleItemDTO;
-import de.uniol.studycards.gui.dto.PlayerDTO;
 import de.uniol.studycards.gui.scene.SceneId;
 import de.uniol.studycards.gui.scene.SceneManager;
 

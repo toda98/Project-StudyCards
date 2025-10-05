@@ -1,6 +1,7 @@
 package de.uniol.studycards.gamelogic.service;
 
 import de.uniol.studycards.datastorage.DataRepository;
+import de.uniol.studycards.gamelogic.GameContext;
 import de.uniol.studycards.gamelogic.common.GameParameters;
 import de.uniol.studycards.gamelogic.common.OperatorType;
 import de.uniol.studycards.gamelogic.domain.module.Module;
@@ -47,7 +48,11 @@ public class ModuleService {
     private final Map<String, Integer> earnedCreditsByPlayer = new HashMap<>();
     private Map<String, Skill> skillById = null;
 
+    // maximale Größe der Chunks für die Verteilung von Lernfortschritt
     private static final int maxRandomChunk = 4; // TODO: In GameParameters auslagern
+
+    // Wenn true, werden in VL vorbereitete Module (Miniboss cleared) übersprungen
+    private boolean lockPreparedModulesInLecture = true; // TODO: In GameParameters auslagern
 
     public ModuleService(DataRepository repo, String fieldOfStudyId, GameParameters params) {
         this.repo = repo;
@@ -389,13 +394,40 @@ public class ModuleService {
         return Map.copyOf(m);
     }
 
-    public int distributeLearningPoolRandom(String playerId,
-                                            Player player,
-                                            int pool,
-                                            List<String> moduleIds,
-                                            Random rng) {
-        Map<String,Integer> bd = distributeLearningPoolRandomCore(playerId, player, pool, moduleIds, rng);
-        return bd.values().stream().mapToInt(Math::abs).sum();
+    public Map<String,Integer> distributeLearnPool(GameContext ctx,
+                                                   String playerId,
+                                                   Player player,
+                                                   int pool,
+                                                   List<String> targets,
+                                                   Random rng,
+                                                   boolean lectureLike) {
+
+        Map<String,Integer> bd = new LinkedHashMap<>();
+        if (ctx == null || playerId == null || player == null || pool == 0) return bd;
+
+        // Targets leer? -> nichts zu tun (Konsistenz zu bisherigem Verhalten)
+        if (targets == null || targets.isEmpty()) return bd;
+
+        final Random r = (rng != null ? rng : new Random());
+
+        if (lectureLike) {
+            if (pool > 0) {
+                return distributeLecturePoolPositive(ctx, playerId, player, pool, targets, r);
+            } else {
+                return distributeLecturePoolNegative(ctx, Math.abs(pool), targets, r);
+            }
+        } else {
+            // Exam-like (EXAMINATION_PERIOD / REPEAT_EXAMINATION)
+            return distributeExamPool(ctx, playerId, player, pool, targets, r);
+        }
+    }
+
+    public boolean isLockPreparedModulesInLecture() {
+        return lockPreparedModulesInLecture;
+    }
+
+    public void setLockPreparedModulesInLecture(boolean lockPreparedModulesInLecture) {
+        this.lockPreparedModulesInLecture = lockPreparedModulesInLecture;
     }
 
     // ----------  Private Helper ----------
@@ -404,6 +436,157 @@ public class ModuleService {
         return 1 + rng.nextInt(Math.max(1, cap));
     }
 
+    private Map<String,Integer> distributeLecturePoolPositive(GameContext ctx,
+                                                              String playerId,
+                                                              Player player,
+                                                              int pool,
+                                                              List<String> targets,
+                                                              Random r) {
+        Map<String,Integer> bd = new LinkedHashMap<>();
+        if (pool <= 0) return bd;
+
+        List<String> candidates = new ArrayList<>(targets);
+        while (pool > 0 && !candidates.isEmpty()) {
+            String mid = candidates.get(r.nextInt(candidates.size()));
+
+            // Bereits Miniboss erledigt? -> nicht weiter verteilen
+            if (lockPreparedModulesInLecture && ctx.isLectureMinibossCleared(mid)) {
+                candidates.remove(mid);
+                continue;
+            }
+
+            // Bereits gepufferter VL-Fortschritt und Rest bis zur Schwelle
+            int buffered = ctx.getLectureProgressSnapshot().getOrDefault(mid, 0);
+            int required = getMinibossRequiredLearning(playerId, mid, player);
+            int remaining = Math.max(0, required - buffered);
+            if (remaining <= 0) {
+                candidates.remove(mid);
+                continue;
+            }
+
+            int chunk = pickChunk(pool, remaining, r);
+            // capped & overflow: nur den Anteil anwenden, der noch fehlt
+            int applied = Math.min(chunk, remaining);
+
+            if (applied > 0) {
+                ctx.addLectureProgress(mid, applied);
+                bd.merge(mid, applied, Integer::sum);
+                pool -= applied;
+            }
+
+            if (applied >= remaining) { candidates.remove(mid); }
+        }
+        return bd;
+    }
+
+    private Map<String,Integer> distributeLecturePoolNegative(GameContext ctx,
+                                                              int debt,
+                                                              List<String> targets,
+                                                              Random r) {
+        Map<String,Integer> bd = new LinkedHashMap<>();
+        if (debt <= 0) return bd;
+
+        List<String> candidates = new ArrayList<>(targets);
+        while (debt > 0 && !candidates.isEmpty()) {
+            String mid = candidates.get(r.nextInt(candidates.size()));
+
+            // Miniboss-cleared Module im VL-Puffer nicht mehr anfassen (wie bisher)
+            if (lockPreparedModulesInLecture && ctx.isLectureMinibossCleared(mid)) {
+                candidates.remove(mid);
+                continue;
+            }
+
+            int before = ctx.getLectureProgressSnapshot().getOrDefault(mid, 0);
+            if (before <= 0) {
+                candidates.remove(mid);
+                continue;
+            }
+
+            int chunk = pickChunk(debt, before, r);
+            int effective = ctx.takeLectureProgress(mid, chunk); // neue API
+            if (effective <= 0) {
+                candidates.remove(mid);
+                continue;
+            }
+
+            bd.merge(mid, -effective, Integer::sum);
+            debt -= effective;
+
+            int after = before - effective;
+            if (after <= 0) { candidates.remove(mid); }
+        }
+        return bd;
+    }
+
+    private Map<String,Integer> distributeExamPool(GameContext ctx,
+                                                   String playerId,
+                                                   Player player,
+                                                   int pool,
+                                                   List<String> targets,
+                                                   Random r) {
+        Map<String,Integer> breakdown = new LinkedHashMap<>();
+        if (targets == null || targets.isEmpty() || pool == 0) return breakdown;
+
+        if (pool > 0) {
+            // POSITIVE Verteilung (capped bis "required")
+            List<String> candidates = new ArrayList<>(targets);
+            while (pool > 0 && !candidates.isEmpty()) {
+                String mid = candidates.get(r.nextInt(candidates.size()));
+                if (isComplete(playerId, mid, player)) {
+                    candidates.remove(mid);
+                    continue;
+                }
+
+                int remaining = remainingToPass(playerId, mid, player);
+                if (remaining <= 0) {
+                    candidates.remove(mid);
+                    continue;
+                }
+
+                int chunk = pickChunk(pool, remaining, r);
+                int applied = applyCappedAddition(playerId, mid, player, chunk);
+                if (applied <= 0) { candidates.remove(mid); continue; }
+
+                breakdown.merge(mid, applied, Integer::sum);
+                pool -= applied;
+
+                if (isComplete(playerId, mid, player)) {
+                    candidates.remove(mid);
+                }
+            }
+        } else {
+            // NEGATIVE Verteilung (capped bis "required")
+            int debt = Math.abs(pool);
+            List<String> candidates = new ArrayList<>(targets);
+            while (debt > 0 && !candidates.isEmpty()) {
+                String mid = candidates.get(r.nextInt(candidates.size()));
+
+                if (isComplete(playerId, mid, player)) {
+                    candidates.remove(mid);
+                    continue;
+                }
+
+                int before = getProgressAndRequired(playerId, mid, player)[0];
+                if (before <= 0) {
+                    candidates.remove(mid);
+                    continue;
+                }
+
+                int chunk = pickChunk(debt, before, r);
+                applyLearning(playerId, mid, player, OperatorType.SUBTRACTION, chunk);
+                int after = getProgressAndRequired(playerId, mid, player)[0];
+                int effective = Math.max(0, before - after);
+                if (effective == 0) { candidates.remove(mid); continue; }
+
+                breakdown.merge(mid, -effective, Integer::sum);
+                debt -= effective;
+            }
+        }
+        return breakdown;
+    }
+
+
+    // ---------- For ConsoleTestMethods ----------
     private Map<String,Integer> distributeLearningPoolRandomCore(String playerId,
                                                                  Player player,
                                                                  int pool,
@@ -454,7 +637,6 @@ public class ModuleService {
         return breakdown;
     }
 
-    // ---------- For ConsoleTestMethods ----------
     public Map<String,Integer> distributeLearningPoolRandomWithBreakdown(String playerId,
                                                                          Player player,
                                                                          int pool,
