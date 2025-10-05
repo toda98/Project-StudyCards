@@ -7,6 +7,8 @@ import de.uniol.studycards.gamelogic.domain.card.BossCard;
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
 import de.uniol.studycards.gamelogic.common.OperatorType;
+import de.uniol.studycards.gamelogic.domain.curriculum.CurriculumArea;
+import de.uniol.studycards.gamelogic.domain.curriculum.CurriculumModuleEntry;
 import de.uniol.studycards.gamelogic.domain.effect.Effect;
 import de.uniol.studycards.gamelogic.domain.skill.Skill;
 import de.uniol.studycards.gamelogic.domain.skill.SkillType;
@@ -469,8 +471,8 @@ public class ConsoleTestMethods {
         }
 
         try {
-            List<CurriculumStorage.TypeAreaModuleRow> rows = gameService.getTypeAreaModulesOrdered(SELECTED_FIELD_ID);
-            if (rows.isEmpty()) {
+            List<CurriculumArea> areas = gameService.getCurriculumAreas(SELECTED_FIELD_ID);
+            if (areas.isEmpty()) {
                 System.out.println("Keine Module/Areas gefunden.");
                 System.out.println("\n========================================================================================================\n");
                 return;
@@ -492,18 +494,21 @@ public class ConsoleTestMethods {
             }
 
             LinkedHashMap<String, TypeGroup> types = new LinkedHashMap<>();
-            for (CurriculumStorage.TypeAreaModuleRow r : rows) {
-                TypeGroup tg = types.computeIfAbsent(r.curriculumTypeId, k -> {
+            for (CurriculumArea  a : areas) {
+                String typeId = a.getCurriculumTypeId();
+                TypeGroup tg = types.computeIfAbsent(typeId, k -> {
                     TypeGroup t = new TypeGroup();
-                    t.id = r.curriculumTypeId;
-                    t.name = r.curriculumTypeName;
+                    t.id = typeId;
+                    t.name = typeId;
                     return t;
                 });
-                AreaGroup ag = tg.areas.computeIfAbsent(r.areaId, k -> new AreaGroup(
-                        r.areaId, r.areaName, r.areaRequiredCredits, r.areaMinRequired, r.areaMaxRequired
+                AreaGroup ag = tg.areas.computeIfAbsent(a.getId(), k -> new AreaGroup(
+                        a.getId(), a.getName(), a.getRequiredCredits(), a.getMinRequired(), a.getMaxRequired()
                 ));
-                if (r.moduleId != null) {
-                    ag.mods.add(new Mod(r.moduleId, r.moduleName != null ? r.moduleName : "-", r.moduleCredits != null ? r.moduleCredits : 0));
+                for (CurriculumModuleEntry me : a.getModules()) {
+                    String mname = (me.getModuleName() != null ? me.getModuleName() : "-");
+                    int cp = (me.getCredits() != null ? me.getCredits() : 0);
+                    ag.mods.add(new Mod(me.getModuleId(), mname, cp));
                 }
             }
 
@@ -586,8 +591,8 @@ public class ConsoleTestMethods {
         }
 
         try {
-            List<CurriculumStorage.AreaRequirementRow> reqs = gameService.getCreditRequirementsByArea(SELECTED_FIELD_ID);
-            if (reqs.isEmpty()) {
+            List<CurriculumArea> areas = gameService.getCurriculumAreas(SELECTED_FIELD_ID);
+            if (areas.isEmpty()) {
                 System.out.println("Keine Anforderungen gefunden.");
                 System.out.println("\n========================================================================================================\n");
                 return;
@@ -599,14 +604,14 @@ public class ConsoleTestMethods {
             boolean[] align  = { false,             false,     false,       true,       true,  true  };
 
             List<String[]> rows = new ArrayList<>();
-            for (CurriculumStorage.AreaRequirementRow r : reqs) {
+            for (CurriculumArea a : areas) {
                 rows.add(new String[] {
-                        r.curriculumTypeId,
-                        r.areaId,
-                        r.areaName,
-                        String.valueOf(r.requiredCredits),
-                        r.minRequired != null ? r.minRequired.toString() : null,
-                        r.maxRequired != null ? r.maxRequired.toString() : null
+                        a.getCurriculumTypeId(),
+                        a.getId(),
+                        a.getName(),
+                        String.valueOf(a.getRequiredCredits()),
+                        a.getMinRequired() != null ? a.getMinRequired().toString() : null,
+                        a.getMaxRequired() != null ? a.getMaxRequired().toString() : null
                 });
             }
 

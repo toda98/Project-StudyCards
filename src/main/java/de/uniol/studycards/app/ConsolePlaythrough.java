@@ -8,6 +8,8 @@ import de.uniol.studycards.gamelogic.common.EffectText;
 import de.uniol.studycards.gamelogic.common.OperatorType;
 import de.uniol.studycards.gamelogic.domain.card.BossCard;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
+import de.uniol.studycards.gamelogic.domain.curriculum.CurriculumArea;
+import de.uniol.studycards.gamelogic.domain.curriculum.CurriculumModuleEntry;
 import de.uniol.studycards.gamelogic.domain.effect.Effect;
 import de.uniol.studycards.gamelogic.domain.effect.EffectChoiceGroup;
 import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
@@ -269,49 +271,44 @@ public final class ConsolePlaythrough {
         // Bereichsübersicht: KP earned / required
         String fieldId = player.getFieldOfStudy().getFieldOfStudyId();
         Map<String,Integer> earnedByArea = safe(() -> game.getEarnedCreditsByArea(game.getCurrentPlayerId(), fieldId), Map.of());
-        List<CurriculumStorage.AreaRequirementRow> reqs = safe(() -> game.getCreditRequirementsByArea(fieldId), List.of());
+        List<CurriculumArea> areas = safe(() -> game.getCurriculumAreas(fieldId), List.of());
 
         System.out.println("Areas (earned / required):");
         int totalEarned = 0;
-        for (CurriculumStorage.AreaRequirementRow r : reqs) {
-            int have = earnedByArea.getOrDefault(r.areaId, 0);
+        for (CurriculumArea a : areas) {
+            int have = earnedByArea.getOrDefault(a.getId(),0);
             totalEarned += have;
 
             // Manche Curricula haben min/max statt eines festen Wertes
             String requiredText;
-            if (r.minRequired != null || r.maxRequired != null) {
-                Integer min = (r.minRequired != null ? r.minRequired : 0);
-                Integer max = (r.maxRequired != null ? r.maxRequired : min);
+            if (a.getMinRequired() != null || a.getMaxRequired() != null) {
+                Integer min = (a.getMinRequired() != null ? a.getMinRequired() : 0);
+                Integer max = (a.getMaxRequired() != null ? a.getMaxRequired() : min);
                 requiredText = min + ".." + max;
             } else {
-                int required = r.requiredCredits;
+                int required = a.getRequiredCredits();
                 requiredText = String.valueOf(required);
             }
 
-            System.out.printf("  • %s: %d / %s KP%n", r.areaName, have, requiredText);
+            System.out.printf("  • %s: %d / %s KP%n", a.getName(), have, requiredText);
         }
         System.out.printf("  » Gesamt KP: %d / 180%n%n", totalEarned);
 
         System.out.println();
 
         // Modulliste pro Area (geordnet)
-        List<CurriculumStorage.TypeAreaModuleRow> rows = safe(() -> game.getTypeAreaModulesOrdered(fieldId), List.of());
-        String curArea = null;
-        for (CurriculumStorage.TypeAreaModuleRow row : rows) {
-            if (row.areaId != null && !Objects.equals(curArea, row.areaId)) {
-                curArea = row.areaId;
-                System.out.println("\n== " + row.areaName + " ==");
+        for (CurriculumArea a : areas) {
+            System.out.println("\n== " + a.getName() + " ==");
+            for (CurriculumModuleEntry me : a.getModules()) {
+                String mid = me.getModuleId();
+                String name = (me.getModuleName() != null ? me.getModuleName() : mid);
+                int kp = (me.getCredits() != null ? me.getCredits() : 0);
+                ModuleState st = game.getModuleState(game.getCurrentPlayerId(), mid);
+                int attempts = game.getModuleAttemptsOrZero(game.getCurrentPlayerId(), mid);
+
+                System.out.printf("%s | %s | %d KP | %s | Attempts %d%n",
+                        mid, name, kp, st, attempts);
             }
-            if (row.moduleId == null) continue;
-
-            String mid = row.moduleId;
-            String name = row.moduleName != null ? row.moduleName : mid;
-            int kp = (row.moduleCredits != null ? row.moduleCredits : 0);
-            ModuleState st = game.getModuleState(game.getCurrentPlayerId(), mid);
-            int attempts = game.getModuleAttemptsOrZero(game.getCurrentPlayerId(), mid);
-
-            System.out.printf("%s | %s | %d KP | %s | Attempts %d%n",
-                    mid, name, kp, st, attempts);
         }
 
         System.out.println();

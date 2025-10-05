@@ -7,6 +7,7 @@ import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
 import de.uniol.studycards.gamelogic.common.OperatorType;
+import de.uniol.studycards.gamelogic.domain.curriculum.CurriculumArea;
 import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
 import de.uniol.studycards.gamelogic.domain.skill.Skill;
 import de.uniol.studycards.gamelogic.domain.module.Module;
@@ -237,32 +238,9 @@ public class DataRepository {
         }
     }
 
-    /**
-     * Loads the required credit points per curriculum area for a given field of study.
-     *
-     * @param fieldId identifier of the field of study
-     * @return list of credit requirements grouped by curriculum area
-     * @throws SQLException on database access errors
-     */
-    public List<CurriculumStorage.AreaRequirementRow> loadCreditRequirementsByArea(String fieldId) throws SQLException {
+    public List<CurriculumArea> loadCurriculumAreas(String fieldId) throws SQLException {
         try (Connection c = db.getConnection()) {
-            List<CurriculumStorage.AreaRequirementRow> list = curriculumStorage.loadCreditRequirementsByArea(c, fieldId);
-            c.commit();
-            return list;
-        }
-    }
-
-    /**
-     * Loads all modules for a given field of study, grouped and ordered
-     * by curriculum type and area.
-     *
-     * @param fieldId identifier of the field of study
-     * @return ordered list of modules by curriculum type and area
-     * @throws SQLException on database access errors
-     */
-    public List<CurriculumStorage.TypeAreaModuleRow> loadTypeAreaModulesOrdered(String fieldId) throws java.sql.SQLException {
-        try (Connection c = db.getConnection()) {
-            List<CurriculumStorage.TypeAreaModuleRow> list = curriculumStorage.loadTypeAreaModulesOrdered(c, fieldId);
+            var list = curriculumStorage.loadAreasWithModules(c, fieldId);
             c.commit();
             return list;
         }

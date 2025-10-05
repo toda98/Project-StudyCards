@@ -8,7 +8,6 @@ import de.uniol.studycards.gui.scene.SceneId;
 import de.uniol.studycards.gui.scene.SceneManager;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static de.uniol.studycards.gui.screens.progressoverview.ProgressOverviewController.AreaLine;
 import static de.uniol.studycards.gui.screens.progressoverview.ProgressOverviewController.ModuleTile;

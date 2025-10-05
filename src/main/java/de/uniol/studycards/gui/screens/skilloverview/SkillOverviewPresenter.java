@@ -1,7 +1,6 @@
 package de.uniol.studycards.gui.screens.skilloverview;
 
 import de.uniol.studycards.gui.common.AppFacade;
-import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gui.dto.SkillDTO;
 import de.uniol.studycards.gui.scene.SceneId;
 import de.uniol.studycards.gui.scene.SceneManager;

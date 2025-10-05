@@ -1,6 +1,5 @@
 package de.uniol.studycards.gui.common;
 
-import de.uniol.studycards.datastorage.storage.CurriculumStorage;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.service.GameService;
 import de.uniol.studycards.gui.dto.*;
@@ -121,10 +120,8 @@ public class AppFacade {
         String playerId = getCurrentPlayerIdOrNull();
 
         try {
-            List<CurriculumStorage.AreaRequirementRow> reqs = gameService.getCreditRequirementsByArea(fieldId);
-            List<CurriculumStorage.TypeAreaModuleRow> rows = gameService.getTypeAreaModulesOrdered(fieldId);
             Map<String, Integer> earnedByArea = gameService.getEarnedCreditsByArea(playerId, fieldId);
-            return DtoMapper.mapCurriculum(reqs, rows, earnedByArea, gameService, playerId);
+            return DtoMapper.mapCurriculum(fieldId, earnedByArea, gameService, playerId);
         } catch (Exception e) {
             return List.of();
         }
@@ -446,13 +443,8 @@ public class AppFacade {
         if (!moduleNameCache.isEmpty()) return;
 
         try {
-            List<CurriculumStorage.TypeAreaModuleRow> rows =
-                    gameService.getTypeAreaModulesOrdered(fieldOfStudyId);
-            for (CurriculumStorage.TypeAreaModuleRow r : rows) {
-                if (r.moduleId != null && r.moduleName != null) {
-                    moduleNameCache.putIfAbsent(r.moduleId, r.moduleName);
-                }
-            }
+            Map<String,String> names = gameService.getModuleNameMapForField(fieldOfStudyId);
+            moduleNameCache.putAll(names);
         } catch (Exception ignored) {}
     }
     private List<SkillDTO> listSkillsFiltered(boolean excludeSubjectSpecific) {

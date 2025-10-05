@@ -1,9 +1,10 @@
 package de.uniol.studycards.gamelogic.service;
 
 import de.uniol.studycards.datastorage.DataRepository;
-import de.uniol.studycards.datastorage.storage.CurriculumStorage;
 import de.uniol.studycards.gamelogic.*;
 import de.uniol.studycards.gamelogic.cache.CardCache;
+import de.uniol.studycards.gamelogic.domain.curriculum.CurriculumArea;
+import de.uniol.studycards.gamelogic.domain.curriculum.CurriculumModuleEntry;
 import de.uniol.studycards.gamelogic.util.Clamp;
 import de.uniol.studycards.gamelogic.util.GameLogger;
 import de.uniol.studycards.gamelogic.common.GameParameters;
@@ -510,49 +511,43 @@ public class GameService {
         return List.copyOf(list);
     }
 
-    public List<CurriculumStorage.AreaRequirementRow> getCreditRequirementsByArea(String fieldId) throws SQLException {
-        return repo.loadCreditRequirementsByArea(fieldId);
-    }
-
-    public List<CurriculumStorage.TypeAreaModuleRow> getTypeAreaModulesOrdered(String fieldId) throws SQLException {
-        return repo.loadTypeAreaModulesOrdered(fieldId);
+    public List<CurriculumArea> getCurriculumAreas(String fieldId) throws SQLException {
+        if (fieldId == null || fieldId.isBlank()) return List.of();
+        return repo.loadCurriculumAreas(fieldId);
     }
 
     public Map<String,Integer> getEarnedCreditsByArea(String playerId, String fieldId) throws SQLException {
         Map<String,Integer> earned = new LinkedHashMap<>();
         if (fieldId == null || moduleService == null) return earned;
 
-        // Module --> (areaId, credits)
-        List<CurriculumStorage.TypeAreaModuleRow> rows = getTypeAreaModulesOrdered(fieldId);
-
-        Map<String, String> modToArea = new HashMap<>();
-        Map<String, Integer> modToCredits = new HashMap<>();
-
-        for (CurriculumStorage.TypeAreaModuleRow r : rows) {
-            if (r.areaId != null) {
-                earned.putIfAbsent(r.areaId, 0);
+        List<CurriculumArea> areas = getCurriculumAreas(fieldId);
+        for (CurriculumArea area : areas) {
+            int sum = 0;
+            for (CurriculumModuleEntry me : area.getModules()) {
+                String mid = me.getModuleId();
+                if (mid == null) continue;
+                ModuleState st = moduleService.getState(playerId, mid);
+                if (st == ModuleState.PASSED) {
+                    int add = (me.getCredits() != null) ? me.getCredits() : 0;
+                    sum += add;
+                }
             }
-
-            if (r.moduleId == null) continue;
-
-            modToArea.put(r.moduleId, r.areaId);
-            int credits = (r.moduleCredits != null) ? r.moduleCredits : 0;
-            modToCredits.put(r.moduleId, credits);
+            earned.put(area.getId(), sum);
         }
+        return earned;
+    }
 
-        // Für alle Module prüfen, ob PASSED, dann credits addieren
-        for (Map.Entry<String,String> e : modToArea.entrySet()) {
-            String mid    = e.getKey();
-            String areaId = e.getValue();
-            ModuleState st = moduleService.getState(playerId, mid);
-            if (st == ModuleState.PASSED) {
-                int add = modToCredits.getOrDefault(mid, 0);
-                if (areaId != null) {
-                    earned.merge(areaId, add, Integer::sum);
+    public Map<String,String> getModuleNameMapForField(String fieldId) throws SQLException {
+        List<CurriculumArea> areas = getCurriculumAreas(fieldId);
+        Map<String,String> out = new LinkedHashMap<>();
+        for (CurriculumArea a : areas) {
+            for (CurriculumModuleEntry m : a.getModules()) {
+                if (m.getModuleId() != null && m.getModuleName() != null) {
+                    out.putIfAbsent(m.getModuleId(), m.getModuleName());
                 }
             }
         }
-        return earned;
+        return out;
     }
 
     public AggregatedPreview previewSelectedOrder(List<Integer> handIndices) {
