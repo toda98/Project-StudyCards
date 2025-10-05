@@ -240,7 +240,7 @@ public class DataRepository {
 
     public List<CurriculumArea> loadCurriculumAreas(String fieldId) throws SQLException {
         try (Connection c = db.getConnection()) {
-            var list = curriculumStorage.loadAreasWithModules(c, fieldId);
+            List<CurriculumArea> list = curriculumStorage.loadAreasWithModules(c, fieldId);
             c.commit();
             return list;
         }

@@ -8,6 +8,7 @@ import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
 import de.uniol.studycards.gamelogic.domain.curriculum.CurriculumArea;
+import de.uniol.studycards.gamelogic.domain.curriculum.CurriculumModuleEntry;
 import de.uniol.studycards.gamelogic.domain.effect.Effect;
 import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
 import de.uniol.studycards.gamelogic.domain.module.ModuleState;
@@ -138,7 +139,7 @@ public final class DtoMapper {
                 int earned = earnedByArea.getOrDefault(areaId, 0);
 
                 List<ModuleItemDTO> modules = new ArrayList<>();
-                for (var me : area.getModules()) {
+                for (CurriculumModuleEntry me : area.getModules()) {
                     String mid = me.getModuleId();
                     String mname = (me.getModuleName() != null) ? me.getModuleName() : mid;
                     Integer credits = me.getCredits();
