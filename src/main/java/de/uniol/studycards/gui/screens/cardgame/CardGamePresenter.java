@@ -106,7 +106,6 @@ public class CardGamePresenter {
         var order = buildSelectedIndicesForCurrentHand();
         appFacade.stageUnplayedFromCurrentHand(order);
 
-        // Nur ein afford-Check; kein künstliches Energie-Preview/zweiter Versuch
         if (!appFacade.tryPlaySelectedInOrder(order)) {
             view.triggerEnergyBlink();
             view.triggerSelectedCardsBlink();
