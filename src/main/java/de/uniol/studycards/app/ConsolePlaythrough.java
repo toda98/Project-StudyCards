@@ -12,6 +12,7 @@ import de.uniol.studycards.gamelogic.domain.effect.Effect;
 import de.uniol.studycards.gamelogic.domain.effect.EffectChoiceGroup;
 import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
 import de.uniol.studycards.gamelogic.domain.module.ModuleState;
+import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.service.GameService;
@@ -142,7 +143,7 @@ public final class ConsolePlaythrough {
     private boolean isBamPassed() {
         try {
             String pid = game.getCurrentPlayerId();
-            var state = game.getModuleState(pid, "bam");
+            ModuleState state = game.getModuleState(pid, "bam");
             return state == ModuleState.PASSED;
         } catch (Exception ex) {
             warn("BAM-Check fehlgeschlagen: " + ex.getMessage());
@@ -272,7 +273,7 @@ public final class ConsolePlaythrough {
 
         System.out.println("Areas (earned / required):");
         int totalEarned = 0;
-        for (var r : reqs) {
+        for (CurriculumStorage.AreaRequirementRow r : reqs) {
             int have = earnedByArea.getOrDefault(r.areaId, 0);
             totalEarned += have;
 
@@ -296,7 +297,7 @@ public final class ConsolePlaythrough {
         // Modulliste pro Area (geordnet)
         List<CurriculumStorage.TypeAreaModuleRow> rows = safe(() -> game.getTypeAreaModulesOrdered(fieldId), List.of());
         String curArea = null;
-        for (var row : rows) {
+        for (CurriculumStorage.TypeAreaModuleRow row : rows) {
             if (row.areaId != null && !Objects.equals(curArea, row.areaId)) {
                 curArea = row.areaId;
                 System.out.println("\n== " + row.areaName + " ==");
@@ -340,7 +341,7 @@ public final class ConsolePlaythrough {
         String lp = "", st = "", en = "";
         int cost = Math.max(0, c.getEnergyConsumption());
 
-        var effs = (c.getCardEffect() != null) ? Arrays.asList(c.getCardEffect()) : List.<Effect>of();
+        List<Effect> effs = (c.getCardEffect() != null) ? Arrays.asList(c.getCardEffect()) : List.<Effect>of();
         for (Effect e : effs) {
             if (e == null) continue;
             String sign = opToString(e.getOperatorType());
@@ -386,7 +387,7 @@ public final class ConsolePlaythrough {
             PlayerCard c = hand.get(idx);
             energyCost += Math.max(0, c.getEnergyConsumption());
 
-            var effs = (c.getCardEffect() != null) ? Arrays.asList(c.getCardEffect()) : List.<Effect>of();
+            List<Effect> effs = (c.getCardEffect() != null) ? Arrays.asList(c.getCardEffect()) : List.<Effect>of();
             for (Effect e : effs) {
                 if (e == null) continue;
                 int v = e.getEffectValue();
@@ -426,8 +427,8 @@ public final class ConsolePlaythrough {
             return new TurnResult(true); // sicherheitshalber Phase beenden
         }
 
-        var e = player.get(ResourceType.ENERGY);
-        var s = player.get(ResourceType.STRESS);
+        ResourcePlayer e = player.get(ResourceType.ENERGY);
+        ResourcePlayer s = player.get(ResourceType.STRESS);
 
         while (true) {
             // Status + Hand anzeigen
@@ -561,8 +562,8 @@ public final class ConsolePlaythrough {
     }
 
     private StateSnap snapshotForSummary() {
-        var e = player.get(ResourceType.ENERGY);
-        var s = player.get(ResourceType.STRESS);
+        ResourcePlayer e = player.get(ResourceType.ENERGY);
+        ResourcePlayer s = player.get(ResourceType.STRESS);
         Map<String,Integer> vl = (game.getRoundPhase() == RoundPhaseType.LECTURE_PERIOD
                 || game.getRoundPhase() == RoundPhaseType.LECTURE_FREE_PERIOD)
                 ? game.getLectureProgressSnapshot()
@@ -704,7 +705,7 @@ public final class ConsolePlaythrough {
 
     private String rowForBossCard(int index, BossCard c) {
         String lp = "", st = "", en = "";
-        var effs = (c.getCardEffect() != null) ? Arrays.asList(c.getCardEffect()) : List.<Effect>of();
+        List<Effect> effs = (c.getCardEffect() != null) ? Arrays.asList(c.getCardEffect()) : List.of();
         for (Effect e : effs) {
             if (e == null) continue;
             String sign = opToString(e.getOperatorType());
@@ -727,7 +728,7 @@ public final class ConsolePlaythrough {
         int stress = 0;
         int energyMaxDelta = 0;
         for (BossCard c : cards) {
-            var effs = (c.getCardEffect() != null) ? Arrays.asList(c.getCardEffect()) : List.<Effect>of();
+            List<Effect> effs = (c.getCardEffect() != null) ? Arrays.asList(c.getCardEffect()) : List.of();
             for (Effect e : effs) {
                 if (e == null) continue;
                 int v = e.getEffectValue();
@@ -759,7 +760,7 @@ public final class ConsolePlaythrough {
         Map<String,Integer> out = new LinkedHashMap<>();
         if (base != null) out.putAll(base);
         if (delta != null) {
-            for (var e : delta.entrySet()) {
+            for (Map.Entry<String, Integer> e : delta.entrySet()) {
                 out.merge(e.getKey(), e.getValue(), Integer::sum);
             }
         }

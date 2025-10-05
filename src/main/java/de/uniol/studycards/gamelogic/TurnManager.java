@@ -227,7 +227,7 @@ public final class TurnManager {
         if (lectureLike) {
             String pid = gameService.getCurrentPlayerId();
             Player p = gameService.getCurrentPlayer();
-            for (var e : bd.entrySet()) {
+            for (Map.Entry<String, Integer> e : bd.entrySet()) {
                 String mid = e.getKey();
                 int need = gameService.moduleGetMinibossRequiredLearning(pid, mid, p);
                 int have = ctx.getLectureProgressSnapshot().getOrDefault(mid, 0);

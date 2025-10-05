@@ -3,7 +3,6 @@ package de.uniol.studycards.gui.screens.cardselection;
 import de.uniol.studycards.gui.common.AppFacade;
 import de.uniol.studycards.gui.dto.CardDTO;
 import de.uniol.studycards.gui.dto.CardEffectLineDTO;
-import de.uniol.studycards.gui.dto.enums.OperatorTypeDTO;
 import de.uniol.studycards.gui.scene.SceneManager;
 import de.uniol.studycards.gui.screencomponents.playercard.PlayerCardVM;
 import javafx.application.Platform;

@@ -1,10 +1,10 @@
 package de.uniol.studycards.gui.screens.cardgame;
 
-import de.uniol.studycards.gamelogic.PhaseTransitionType;
 import de.uniol.studycards.gui.common.AppFacade;
 import de.uniol.studycards.gui.common.DtoMapper;
 import de.uniol.studycards.gui.dto.*;
 import de.uniol.studycards.gui.dto.enums.OperatorTypeDTO;
+import de.uniol.studycards.gui.dto.enums.PhaseTransitionTypeDTO;
 import de.uniol.studycards.gui.dto.enums.ResourceTypeDTO;
 import de.uniol.studycards.gui.dto.enums.RoundPhaseTypeDTO;
 import de.uniol.studycards.gui.scene.SceneManager;
@@ -60,7 +60,7 @@ public class CardGamePresenter {
         handCards.setAll(appFacade.getCurrentHandCards().stream().map(this::mapPlayerCardDTO).toList());
 
         // Bosskarten bevorzugt aus Cache (Rückkehr aus Keep-View), sonst normal
-        var boss = appFacade.getLastBossCardsCachedFirst();
+        List<CardDTO> boss = appFacade.getLastBossCardsCachedFirst();
         if (!boss.isEmpty()) {
             bossCards.setAll(boss.stream().map(this::mapBossCardDTO).toList());
         } else {
@@ -78,7 +78,7 @@ public class CardGamePresenter {
             selectedCards.clear();
             view.setEffectSummary("");
 
-            var boss2 = appFacade.getLastBossCardsCachedFirst();
+            List<CardDTO> boss2 = appFacade.getLastBossCardsCachedFirst();
             bossCards.setAll(boss2.stream().map(this::mapBossCardDTO).toList());
 
             refreshModules();
@@ -103,7 +103,7 @@ public class CardGamePresenter {
 
     // ---------- Buttons ----------
     public void onEndTurnClicked() {
-        var order = buildSelectedIndicesForCurrentHand();
+        List<Integer> order = buildSelectedIndicesForCurrentHand();
         appFacade.stageUnplayedFromCurrentHand(order);
 
         if (!appFacade.tryPlaySelectedInOrder(order)) {
@@ -288,7 +288,7 @@ public class CardGamePresenter {
         if (breakdown == null || breakdown.isEmpty()) return "";
 
         StringBuilder sb = new StringBuilder(title).append(":\n");
-        for (var e : breakdown) {
+        for (LearnBreakdownDTO e : breakdown) {
             OperatorTypeDTO op = e.getDelta() >= 0 ? OperatorTypeDTO.ADDITION : OperatorTypeDTO.SUBTRACTION;
             String opSymbol = switch (op) {
                 case ADDITION -> "+";
@@ -327,7 +327,7 @@ public class CardGamePresenter {
     private void checkAndMaybeTransition() {
         if (transitionInProgress) return;
 
-        PhaseTransitionType transition = appFacade.checkAndMaybeAdvancePhase();
+        PhaseTransitionTypeDTO transition = appFacade.checkAndMaybeAdvancePhase();
         System.out.println("[DEBUG] PhaseTransitionType result = " + transition);
 
         switch (transition) {

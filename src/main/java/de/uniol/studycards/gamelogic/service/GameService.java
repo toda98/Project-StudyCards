@@ -323,7 +323,7 @@ public class GameService {
         Map<String,int[]> both = getExamProgressAndRequiredByModule();
         if (both.isEmpty()) return Map.of();
         Map<String,Integer> cur = new LinkedHashMap<>();
-        for (var e : both.entrySet()) cur.put(e.getKey(), e.getValue()[0]);
+        for (Map.Entry<String, int[]> e : both.entrySet()) cur.put(e.getKey(), e.getValue()[0]);
         return cur;
     }
 
@@ -331,7 +331,7 @@ public class GameService {
         Map<String,int[]> both = getExamProgressAndRequiredByModule();
         if (both.isEmpty()) return Map.of();
         Map<String,Integer> req = new LinkedHashMap<>();
-        for (var e : both.entrySet()) req.put(e.getKey(), e.getValue()[1]);
+        for (Map.Entry<String, int[]> e : both.entrySet()) req.put(e.getKey(), e.getValue()[1]);
         return req;
     }
 
@@ -575,7 +575,7 @@ public class GameService {
             Effect[] effs = c.getCardEffect();
             if (effs == null) continue;
 
-            for (var e : effs) {
+            for (Effect e : effs) {
                 if (e == null) continue;
                 int v = e.getEffectValue();
                 OperatorType op = (e.getOperatorType() != null) ? e.getOperatorType() : OperatorType.ADDITION;

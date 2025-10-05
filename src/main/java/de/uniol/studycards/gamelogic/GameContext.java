@@ -94,7 +94,7 @@ public class GameContext {
     public void maybeExpireTempEnergyAtEndOfTurn() {
         if (tempEMods.isEmpty()) return;
 
-        var e = player.get(ResourceType.ENERGY);
+        ResourcePlayer e = player.get(ResourceType.ENERGY);
         Iterator<TempEnergyMod> it = tempEMods.iterator();
         while (it.hasNext()) {
             TempEnergyMod m = it.next();

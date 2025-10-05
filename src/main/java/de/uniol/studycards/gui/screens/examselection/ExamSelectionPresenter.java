@@ -1,17 +1,12 @@
 package de.uniol.studycards.gui.screens.examselection;
 
 import de.uniol.studycards.gui.common.AppFacade;
-import de.uniol.studycards.gui.dto.GameStatusDTO;
 import de.uniol.studycards.gui.dto.ModuleItemDTO;
-import de.uniol.studycards.gui.dto.enums.RoundPhaseTypeDTO;
 import de.uniol.studycards.gui.scene.SceneManager;
 import de.uniol.studycards.gui.screencomponents.moduleexam.ModuleExamVM;
-import de.uniol.studycards.gui.screens.cardgame.ICardGameView;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 public class ExamSelectionPresenter {
     private final AppFacade appFacade;

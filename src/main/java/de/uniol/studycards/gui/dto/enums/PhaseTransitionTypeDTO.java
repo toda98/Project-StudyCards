@@ -1,0 +1,11 @@
+package de.uniol.studycards.gui.dto.enums;
+
+public enum PhaseTransitionTypeDTO {
+    NONE,
+    LECTURE_BLOCK_CONTINUES,
+    EXAM_SELECTION_REQUIRED,
+    RETAKE_FLOW_STARTED,
+    RETAKE_SELECTION_REQUIRED,
+    REPEAT_EXAMINATION_STARTED,
+    NEXT_SEMESTER_STARTED
+}
