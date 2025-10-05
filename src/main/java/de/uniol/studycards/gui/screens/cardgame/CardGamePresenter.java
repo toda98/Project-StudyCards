@@ -269,8 +269,8 @@ public class CardGamePresenter {
     }
 
     private void updateBreakdowns() {
-        var playerBd = appFacade.getLastPlayerLearnBreakdown();
-        var bossBd   = appFacade.getLastBossLearnBreakdown();
+        List<LearnBreakdownDTO> playerBd = appFacade.getLastPlayerLearnBreakdown();
+        List<LearnBreakdownDTO> bossBd   = appFacade.getLastBossLearnBreakdown();
 
         String playerText = formatBreakdown("Player", playerBd);
         String bossText   = formatBreakdown("Boss", bossBd);

@@ -732,35 +732,10 @@ public class GameService {
     public Map<String,Integer> distributeLectureBufferCappedWithBreakdown(
             GameContext ctx, int pool, List<String> moduleIds, Random rng) {
 
-        Map<String,Integer> bd = new LinkedHashMap<>();
-        if (ctx == null || pool <= 0 || moduleIds == null || moduleIds.isEmpty()) return bd;
-
-        final String pid = getCurrentPlayerId();
-        final Random r = (rng != null ? rng : new Random());
-
-        // capped & overflow distribution gegen Miniboss-Threshold in den VL-Puffer (GameContext)
-        List<String> candidates = new ArrayList<>(moduleIds);
-        while (pool > 0 && !candidates.isEmpty()) {
-            int idx = r.nextInt(candidates.size());
-            String mid = candidates.get(idx);
-
-            int buffered = ctx.getLectureProgressSnapshot().getOrDefault(mid, 0);
-            int required = moduleGetMinibossRequiredLearning(pid, mid, ctx.getPlayer());
-            int remaining = Math.max(0, required - buffered);
-            if (remaining <= 0) { candidates.remove(idx); continue; }
-
-            // Hinweis: maxRandomChunk aktuell 4 (kann später in GameParameters wandern)
-            int chunk = 1 + r.nextInt(Math.min(4, Math.max(1, pool)));
-            int applied = Math.min(chunk, remaining);
-
-            if (applied > 0) {
-                ctx.addLectureProgress(mid, applied);
-                bd.merge(mid, applied, Integer::sum);
-                pool -= applied;
-            }
-            if (applied >= remaining) { candidates.remove(idx); }
-        }
-        return bd;
+        if (ctx == null || pool <= 0 || moduleIds == null || moduleIds.isEmpty()) return Map.of();
+        String pid = getCurrentPlayerId();
+        Player p   = getCurrentPlayer();
+        return moduleService.distributeLearnPool(ctx, pid, p, pool, moduleIds, rng, true);
     }
 
     public void moduleApplyLearning(String playerId, String moduleId, Player player,

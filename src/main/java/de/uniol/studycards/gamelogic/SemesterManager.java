@@ -78,6 +78,7 @@ public final class SemesterManager {
         ctx.activatePendingPhaseStress();
         ctx.activatePendingPhaseStressPerTurn();
         ctx.enableLectureProgressMode(true);
+        mirrorPreparedMinibossIntoLectureSnapshot(ctx);
         ctx.setRoundPhase(RoundPhaseType.LECTURE_PERIOD);
         turnManager.startRound(ctx, seed);
     }
@@ -420,5 +421,25 @@ public final class SemesterManager {
                 yield stressBreak || allComplete || turns >= maxTurns;
             }
         };
+    }
+
+    private void mirrorPreparedMinibossIntoLectureSnapshot(GameContext ctx) {
+        List<String> sem = ctx.getSemesterModuleIds();
+        if (sem == null || sem.isEmpty()) return;
+
+        Player player = ctx.getPlayer();
+        String pid    = gameService.getCurrentPlayerId();
+
+        for (String mid : sem) {
+            if (!ctx.isLectureMinibossCleared(mid)) continue;
+
+            int required = gameService.moduleGetMinibossRequiredLearning(pid, mid, player);
+            int have     = ctx.getLectureProgressSnapshot().getOrDefault(mid, 0);
+            int delta    = Math.max(0, required - have);
+            if (delta > 0) {
+                // addLectureProgress setzt absolut auf „voll“, weil nach Reset have==0 ist
+                ctx.addLectureProgress(mid, delta);
+            }
+        }
     }
 }
