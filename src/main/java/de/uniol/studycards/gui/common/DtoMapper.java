@@ -1,6 +1,5 @@
 package de.uniol.studycards.gui.common;
 
-import de.uniol.studycards.datastorage.storage.CurriculumStorage;
 import de.uniol.studycards.gamelogic.PhaseTransitionType;
 import de.uniol.studycards.gamelogic.RoundPhaseType;
 import de.uniol.studycards.gamelogic.common.OperatorType;
@@ -8,6 +7,7 @@ import de.uniol.studycards.gamelogic.domain.card.BossCard;
 import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 import de.uniol.studycards.gamelogic.domain.characteristic.CharTraitSkillBonus;
 import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
+import de.uniol.studycards.gamelogic.domain.curriculum.CurriculumArea;
 import de.uniol.studycards.gamelogic.domain.effect.Effect;
 import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
 import de.uniol.studycards.gamelogic.domain.module.ModuleState;
@@ -24,16 +24,6 @@ import java.util.*;
 
 public final class DtoMapper {
     private DtoMapper() {}
-
-    // ---------- Player ----------
-    public static void syncDtoFromPlayer(PlayerDTO dto, Player p) {
-        ResourcePlayer e = p.get(ResourceType.ENERGY);
-        ResourcePlayer s = p.get(ResourceType.STRESS);
-        dto.setEnergyCur(e.getCurrent());
-        dto.setEnergyMax(e.getMax());
-        dto.setStressCur(s.getCurrent());
-        dto.setStressMax(s.getMax());
-    }
 
 
     // ---------- Field of Study ----------
@@ -90,17 +80,17 @@ public final class DtoMapper {
         return out;
     }
 
-    public static List<SkillDTO> mapSkills(Player p, List<Skill> skills) {
+    public static List<SkillDTO> mapSkills(List<Skill> skills) {
         if (skills == null) return List.of();
         ArrayList<SkillDTO> out = new ArrayList<>();
         for (Skill s : skills) {
-            Skill src = (p.getSkillById(s.getSkillId()) != null) ? p.getSkillById(s.getSkillId()) : s;
+            if (s == null) continue;
             out.add(new SkillDTO(
-                    src.getSkillId(),
-                    src.getSkillName(),
-                    src.getType(),
-                    src.getSkillCurrentValue(),
-                    src.getSkillMaxValue()
+                    s.getSkillId(),
+                    s.getSkillName(),
+                    s.getType(),
+                    s.getSkillCurrentValue(),
+                    s.getSkillMaxValue()
             ));
         }
         return out;
@@ -124,46 +114,50 @@ public final class DtoMapper {
 
     // ---------- Curriculum & Modules ----------
     public static List<CurriculumAreaDTO> mapCurriculum(
-            List<CurriculumStorage.AreaRequirementRow> reqs,
-            List<CurriculumStorage.TypeAreaModuleRow> rows,
+            String fieldId,
             Map<String,Integer> earnedByArea,
             GameService gameService,
             String playerId
     ) {
-        if (reqs == null) return List.of();
+        try {
+            List<CurriculumArea> areas = gameService.getCurriculumAreas(fieldId);
+            ArrayList<CurriculumAreaDTO> out = new ArrayList<>();
 
-        Map<String, List<ModuleItemDTO>> byArea = new LinkedHashMap<>();
+            for (CurriculumArea area : areas) {
+                String areaId   = area.getId();
+                String areaName = area.getName();
+                String ctId     = area.getCurriculumTypeId();
 
-        for (CurriculumStorage.TypeAreaModuleRow r : rows) {
-            if (r.moduleId == null) continue;
-            int credits   = (r.moduleCredits != null) ? r.moduleCredits : 0;
-            ModuleState st = gameService.getModuleState(playerId, r.moduleId);
-            int attempts  = gameService.getModuleAttemptsOrZero(playerId, r.moduleId);
+                int required = area.getRequiredCredits();
+                if (required <= 0) {
+                    if (area.getMaxRequired() != null) required = area.getMaxRequired();
+                    else if (area.getMinRequired() != null) required = area.getMinRequired();
+                    else required = 0;
+                }
 
-            ModuleItemDTO dto = new ModuleItemDTO(
-                    r.moduleId, r.moduleName, credits, attempts, mapModuleState(st), r.areaId, r.areaName
-            );
-            byArea.computeIfAbsent(r.areaId, k -> new ArrayList<>()).add(dto);
-        }
+                int earned = earnedByArea.getOrDefault(areaId, 0);
 
-        ArrayList<CurriculumAreaDTO> out = new ArrayList<>();
-        for (CurriculumStorage.AreaRequirementRow req : reqs) {
-            String areaId   = req.areaId;
-            String areaName = req.areaName;
-            String ctId     = req.curriculumTypeId;
+                List<ModuleItemDTO> modules = new ArrayList<>();
+                for (var me : area.getModules()) {
+                    String mid = me.getModuleId();
+                    String mname = (me.getModuleName() != null) ? me.getModuleName() : mid;
+                    Integer credits = me.getCredits();
 
-            int required = req.requiredCredits;
-            if (required <= 0) {
-                if (req.maxRequired != null) required = req.maxRequired;
-                else if (req.minRequired != null) required = req.minRequired;
-                else required = 0;
+                    ModuleState st = gameService.getModuleState(playerId, mid);
+                    int attempts = gameService.getModuleAttemptsOrZero(playerId, mid);
+
+                    modules.add(new ModuleItemDTO(
+                            mid, mname, (credits != null ? credits : 0), attempts,
+                            mapModuleState(st), areaId, areaName
+                    ));
+                }
+
+                out.add(new CurriculumAreaDTO(areaId, areaName, ctId, earned, required, modules));
             }
-
-            int earned = earnedByArea.getOrDefault(areaId, 0);
-            List<ModuleItemDTO> modules = byArea.getOrDefault(areaId, List.of());
-            out.add(new CurriculumAreaDTO(areaId, areaName, ctId, earned, required, modules));
+            return out;
+        } catch (Exception e) {
+            return List.of();
         }
-        return out;
     }
 
     public static List<String> mapModuleSkillRewards(Map<String,Integer> rewards, List<Skill> allSkills) {

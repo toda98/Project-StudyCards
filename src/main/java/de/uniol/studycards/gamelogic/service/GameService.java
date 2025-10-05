@@ -1,9 +1,10 @@
 package de.uniol.studycards.gamelogic.service;
 
 import de.uniol.studycards.datastorage.DataRepository;
-import de.uniol.studycards.datastorage.storage.CurriculumStorage;
 import de.uniol.studycards.gamelogic.*;
 import de.uniol.studycards.gamelogic.cache.CardCache;
+import de.uniol.studycards.gamelogic.domain.curriculum.CurriculumArea;
+import de.uniol.studycards.gamelogic.domain.curriculum.CurriculumModuleEntry;
 import de.uniol.studycards.gamelogic.util.Clamp;
 import de.uniol.studycards.gamelogic.util.GameLogger;
 import de.uniol.studycards.gamelogic.common.GameParameters;
@@ -61,6 +62,12 @@ public class GameService {
         this.ctx = new GameContext(player, seed);
         this.semesterManager = new SemesterManager(this);
         this.turnManager = semesterManager.getTurnManager();
+    }
+
+    public String createAndStartNewSession(String name, long seed) {
+        Player p = createAndInitPlayer(name);
+        initializeNewSession(p, seed);
+        return p.getPlayerId();
     }
 
     public Player createDefaultPlayerFromParams() {
@@ -135,28 +142,46 @@ public class GameService {
         cardService.playImmediateCardLike(card, ctx, playerId, moduleService, LearnSource.BOSS);
     }
 
-    public boolean chooseFieldOfStudyById(Player player, String fieldId) {
-        if (player == null || fieldId == null) return false;
-        if (fieldOfStudyList == null) return false;
+    public boolean chooseFieldOfStudyById(String fieldId) {
+        if (fieldId == null || fieldId.isBlank()) return false;
+
+        Player player = getCurrentPlayer();
+        if (player == null) {
+            throw new IllegalStateException("Kein aktueller Player vorhanden. Bitte zuerst eine Session starten.");
+        }
+        if (fieldOfStudyList == null || fieldOfStudyList.isEmpty()) return false;
 
         FieldOfStudy selected = fieldOfStudyList.stream()
-                .filter(fos -> fos.getFieldOfStudyId().equals(fieldId))
+                .filter(fos -> fieldId.equals(fos.getFieldOfStudyId()))
                 .findFirst()
                 .orElse(null);
-        if (selected != null) {
-            player.setFieldOfStudy(selected);
-            if (this.moduleService == null
-                    || !Objects.equals(this.moduleService.getFieldOfStudyId(), fieldId)) {
-                this.moduleService = new ModuleService(repo, fieldId, getGameParameters());
-            }
-            initializePlayerSkillsForField(player);
-            GameLogger.logFieldOfStudySelection(player, selected);
-            return true;
+
+        if (selected == null) return false;
+
+        // Player updaten
+        player.setFieldOfStudy(selected);
+
+        // ModuleService für das gewählte Studienfach initialisieren/wechseln
+        if (this.moduleService == null || !Objects.equals(this.moduleService.getFieldOfStudyId(), fieldId)) {
+            this.moduleService = new ModuleService(repo, fieldId, getGameParameters());
         }
-        return false;
+
+        // Skills passend zum Studienfach initialisieren
+        initializePlayerSkillsForField(player);
+
+        // Logging
+        GameLogger.logFieldOfStudySelection(player, selected);
+        return true;
     }
 
-    public Map<String,Integer> finalizeCharacteristicsAndApply(String playerId, Player player) throws SQLException {
+    public Map<String,Integer> finalizeCharacteristicsAndApply(String playerId) throws SQLException {
+        if (playerId == null || playerId.isBlank()) return Map.of();
+
+        Player player = getCurrentPlayer();
+        if (player == null) {
+            throw new IllegalStateException("Kein aktueller Player vorhanden. Bitte zuerst eine Session starten.");
+        }
+
         Map<String,Integer> deltas = previewSkillDeltas(playerId);
         if (deltas.isEmpty()) return deltas;
 
@@ -242,12 +267,47 @@ public class GameService {
 
 
     // ---------- CardGame ----------
+    public int getEnergyCur() {
+        Player p = getCurrentPlayer();
+        if (p == null) return 0;
+        ResourcePlayer e = p.get(ResourceType.ENERGY);
+        return (e != null ? e.getCurrent() : 0);
+    }
+    public int getEnergyMax() {
+        Player p = getCurrentPlayer();
+        if (p == null) return 0;
+        ResourcePlayer e = p.get(ResourceType.ENERGY);
+        return (e != null ? e.getMax() : 0);
+    }
+    public int getStressCur() {
+        Player p = getCurrentPlayer();
+        if (p == null) return 0;
+        ResourcePlayer s = p.get(ResourceType.STRESS);
+        return (s != null ? s.getCurrent() : 0);
+    }
+    public int getStressMax() {
+        Player p = getCurrentPlayer();
+        if (p == null) return 0;
+        ResourcePlayer s = p.get(ResourceType.STRESS);
+        return (s != null ? s.getMax() : 0);
+    }
+
     public void enrollModulesForSemester(String playerId, List<String> moduleIds, Player player) {
         if (semesterManager == null) {
             System.out.println("[Warn] SemesterManager not initialized – cannot enroll modules.");
             return;
         }
         semesterManager.enrollModulesForSemester(playerId, moduleIds, player);
+    }
+
+    public void enrollModulesForSemester(List<String> moduleIds) {
+        if (semesterManager == null) {
+            System.out.println("[Warn] SemesterManager not initialized – cannot enroll modules.");
+            return;
+        }
+        String pid = getCurrentPlayerId();
+        Player p   = getCurrentPlayer();
+        semesterManager.enrollModulesForSemester(pid, moduleIds, p);
     }
 
     public List<String> getSemesterModuleIds() {
@@ -418,6 +478,30 @@ public class GameService {
                 : null;
     }
 
+    public String getCurrentFieldOfStudyId() {
+        Player p = getCurrentPlayer();
+        if (p == null || p.getFieldOfStudy() == null) return null;
+        return p.getFieldOfStudy().getFieldOfStudyId();
+    }
+
+    public List<Skill> getSkillsForCurrentPlayer() {
+        Player p = getCurrentPlayer();
+        if (p == null || p.getSkillSet() == null) return List.of();
+        return Arrays.asList(p.getSkillSet());
+    }
+    public List<Skill> getSubjectSpecificSkillsForCurrentPlayer() {
+        Player p = getCurrentPlayer();
+        if (p == null || p.getSkillSet() == null) return List.of();
+        List<Skill> all = Arrays.asList(p.getSkillSet());
+        List<Skill> subject = new ArrayList<>();
+        for (Skill s : all) {
+            if (s != null && s.getType() == SkillType.SUBJECT_SPECIFIC) {
+                subject.add(s);
+            }
+        }
+        return subject;
+    }
+
     public List<PlayerCard> getAllPlayerCards() {
         return playerCardCache == null ? List.of() : playerCardCache.getAllCards();
     }
@@ -510,49 +594,43 @@ public class GameService {
         return List.copyOf(list);
     }
 
-    public List<CurriculumStorage.AreaRequirementRow> getCreditRequirementsByArea(String fieldId) throws SQLException {
-        return repo.loadCreditRequirementsByArea(fieldId);
-    }
-
-    public List<CurriculumStorage.TypeAreaModuleRow> getTypeAreaModulesOrdered(String fieldId) throws SQLException {
-        return repo.loadTypeAreaModulesOrdered(fieldId);
+    public List<CurriculumArea> getCurriculumAreas(String fieldId) throws SQLException {
+        if (fieldId == null || fieldId.isBlank()) return List.of();
+        return repo.loadCurriculumAreas(fieldId);
     }
 
     public Map<String,Integer> getEarnedCreditsByArea(String playerId, String fieldId) throws SQLException {
         Map<String,Integer> earned = new LinkedHashMap<>();
         if (fieldId == null || moduleService == null) return earned;
 
-        // Module --> (areaId, credits)
-        List<CurriculumStorage.TypeAreaModuleRow> rows = getTypeAreaModulesOrdered(fieldId);
-
-        Map<String, String> modToArea = new HashMap<>();
-        Map<String, Integer> modToCredits = new HashMap<>();
-
-        for (CurriculumStorage.TypeAreaModuleRow r : rows) {
-            if (r.areaId != null) {
-                earned.putIfAbsent(r.areaId, 0);
+        List<CurriculumArea> areas = getCurriculumAreas(fieldId);
+        for (CurriculumArea area : areas) {
+            int sum = 0;
+            for (CurriculumModuleEntry me : area.getModules()) {
+                String mid = me.getModuleId();
+                if (mid == null) continue;
+                ModuleState st = moduleService.getState(playerId, mid);
+                if (st == ModuleState.PASSED) {
+                    int add = (me.getCredits() != null) ? me.getCredits() : 0;
+                    sum += add;
+                }
             }
-
-            if (r.moduleId == null) continue;
-
-            modToArea.put(r.moduleId, r.areaId);
-            int credits = (r.moduleCredits != null) ? r.moduleCredits : 0;
-            modToCredits.put(r.moduleId, credits);
+            earned.put(area.getId(), sum);
         }
+        return earned;
+    }
 
-        // Für alle Module prüfen, ob PASSED, dann credits addieren
-        for (Map.Entry<String,String> e : modToArea.entrySet()) {
-            String mid    = e.getKey();
-            String areaId = e.getValue();
-            ModuleState st = moduleService.getState(playerId, mid);
-            if (st == ModuleState.PASSED) {
-                int add = modToCredits.getOrDefault(mid, 0);
-                if (areaId != null) {
-                    earned.merge(areaId, add, Integer::sum);
+    public Map<String,String> getModuleNameMapForField(String fieldId) throws SQLException {
+        List<CurriculumArea> areas = getCurriculumAreas(fieldId);
+        Map<String,String> out = new LinkedHashMap<>();
+        for (CurriculumArea a : areas) {
+            for (CurriculumModuleEntry m : a.getModules()) {
+                if (m.getModuleId() != null && m.getModuleName() != null) {
+                    out.putIfAbsent(m.getModuleId(), m.getModuleName());
                 }
             }
         }
-        return earned;
+        return out;
     }
 
     public AggregatedPreview previewSelectedOrder(List<Integer> handIndices) {

@@ -8,7 +8,6 @@ import de.uniol.studycards.gui.screencomponents.module.ModuleProgressVM;
 import de.uniol.studycards.gui.screencomponents.module.ModuleTileController;
 import de.uniol.studycards.gui.screencomponents.playercard.PlayerCardTileController;
 import de.uniol.studycards.gui.screencomponents.playercard.PlayerCardVM;
-import javafx.animation.PauseTransition;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -18,7 +17,6 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
-import javafx.util.Duration;
 
 import java.util.List;
 

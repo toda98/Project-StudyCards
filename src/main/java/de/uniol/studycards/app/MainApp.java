@@ -31,12 +31,11 @@ public class MainApp {
 
 
         /* -------- For ConsolePlaythrough -------- */
-        ConsolePlaythrough console = new ConsolePlaythrough(gameService);
-        console.run();
+//        ConsolePlaythrough console = new ConsolePlaythrough(gameService);
+//        console.run();
 
         /* -------- For ConsoleTestMethods -------- */
 //        final String PID = "TestPlayer";
-//        gameService.setCurrentPlayerId(PID);
 
         // Basis-Infos & Defaults (unabhängig von Auswahl)
 //        ConsoleTestMethods.methodShowGameParameters(gameService);                   // Überblick über alle Parameter

@@ -1,7 +1,6 @@
 package de.uniol.studycards.gui.screens.skilloverview;
 
 import de.uniol.studycards.gui.common.AppFacade;
-import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gui.dto.SkillDTO;
 import de.uniol.studycards.gui.scene.SceneId;
 import de.uniol.studycards.gui.scene.SceneManager;
@@ -14,7 +13,7 @@ public class SkillOverviewPresenter {
     private final ISkillOverviewView view;
     private final SceneManager sceneManager;
 
-    public SkillOverviewPresenter( AppFacade appFacade,
+    public SkillOverviewPresenter(AppFacade appFacade,
                                   ISkillOverviewView view,
                                   SceneManager sceneManager) {
         this.appFacade = Objects.requireNonNull(appFacade);
