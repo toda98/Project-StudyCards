@@ -88,6 +88,7 @@ Damit du die DB bequem inspizieren kannst:
 1. View → Tool Windows → Database → Data Source → SQLite
 2. File: Pfad zur DB-Datei wählen → OK
 
+---
 
 ## Build-Details
 - Java-Release: 17 (über maven-compiler-plugin 3.11.0)
