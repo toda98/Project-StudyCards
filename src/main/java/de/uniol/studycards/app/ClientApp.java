@@ -11,9 +11,11 @@ import javafx.stage.Stage;
 
 public class ClientApp extends Application {
 
+    private static final String dbFilePath = "E:/JavaProjects/studycards.db";
+
     @Override
     public void start(Stage primaryStage) throws Exception {
-        DatabaseManager dbm = new DatabaseManager("E:/JavaProjects/studycards.db");
+        DatabaseManager dbm = new DatabaseManager(dbFilePath);
         DataRepository repo = new DataRepository(dbm);
         GameService gameService = new GameService(repo);
         AppFacade appFacade = new AppFacade(gameService);

@@ -17,6 +17,7 @@ public class MainApp {
 
     /** In-memory player identifier used as the key for the star-selection cache inside GameService. */
     private static String dummy = "dummy";
+    private static final String dbFilePath = "E:/JavaProjects/studycards.db";
 
     /**
      * Bootstraps the data layer and game service, then executes console demos.
@@ -24,7 +25,7 @@ public class MainApp {
      */
     // "E:/JavaProjects/studycards.db"
     public static void main(String[] args) throws SQLException {
-        DatabaseManager dbm = new DatabaseManager("E:/JavaProjects/studycards.db");
+        DatabaseManager dbm = new DatabaseManager(dbFilePath);
 
         DataRepository repo = new DataRepository(dbm);
         GameService gameService = new GameService(repo);
