@@ -1,6 +1,8 @@
 package de.uniol.studycards.gui.common;
 
 import de.uniol.studycards.gamelogic.service.GameService;
+import de.uniol.studycards.gui.common.i18n.I18nService;
+import de.uniol.studycards.gui.common.i18n.I18nJsonLoader;
 import de.uniol.studycards.gui.dto.*;
 import de.uniol.studycards.gui.dto.enums.*;
 
@@ -8,6 +10,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public class AppFacade {
+    private final I18nService i18n;
+
     private final GameService gameService;
 
     private PlayerDTO playerDto;
@@ -22,9 +26,15 @@ public class AppFacade {
     private Runnable cardSelectionResumeHook;
 
     public AppFacade(GameService gameService) {
+        I18nJsonLoader loader = new I18nJsonLoader();
+        this.i18n = new I18nService(loader::load, this::findDbI18nText);
         this.gameService = gameService;
+
+        // Default Sprache beim Start
+        i18n.setLocale(Locale.GERMAN);
     }
 
+    public I18nService i18n() { return i18n; }
 
     // ---------- Player Creation ----------
     public void createPlayerFromDto(PlayerDTO dto) {
@@ -427,6 +437,12 @@ public class AppFacade {
 
 
     // ---------- Private Helper-Methods ----------
+    private Optional<String> findDbI18nText(String key, Locale locale) {
+        // später mit GameService/I18nStorage, sobald DB genutzt wird
+        // return gameService.findI18nMessage(key, locale.getLanguage());
+        return Optional.empty();
+    }
+
     private void ensureModuleNameCache(String fieldOfStudyId) {
         if (fieldOfStudyId == null || fieldOfStudyId.isBlank()) return;
         if (!moduleNameCache.isEmpty()) return;
