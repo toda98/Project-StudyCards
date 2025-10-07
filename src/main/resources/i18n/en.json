@@ -1,0 +1,46 @@
+{
+  "common": {
+    "lang": {
+      "de": "German",
+      "en": "English"
+    },
+
+    "button": {
+      "confirm": "Confirm",
+      "options": "Options",
+      "help": "Help"
+    },
+
+    "nav": {
+      "back": "Back",
+      "skip": "Skip"
+    }
+  },
+
+  "view": {
+    "playerNameInput": {
+      "title": "Please enter your Playername:",
+      "promptText": "Playername",
+      "confirm": "@:common.button.confirm",
+      "options": "@:common.button.options",
+      "back": "@:common.nav.back",
+      "help": "@:common.button.help"
+    }
+  },
+
+  "error": {
+    "playerName": {
+      "tooShort": "Please enter a name with at least {min} characters."
+    },
+
+    "navigation": {
+      "failed": "Navigation failed: {msg}"
+    }
+  },
+
+  "help": {
+    "playerNameInput": {
+      "short": "Enter your player name and confirm."
+    }
+  }
+}
