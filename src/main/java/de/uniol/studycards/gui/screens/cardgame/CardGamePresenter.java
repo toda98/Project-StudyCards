@@ -198,17 +198,46 @@ public class CardGamePresenter {
 
     // ---------- Private Helper ----------
     private PlayerCardVM mapPlayerCardDTO(CardDTO dto) {
-        String eff = dto.getEffects().stream()
-                .map(CardEffectLineDTO::toString)
-                .collect(Collectors.joining("\n"));
-        return new PlayerCardVM(dto.getCardId(), dto.getName(), dto.getEnergyCost(), dto.getDescription(), eff, dto.getImagePath());
+        String eff = buildEffectsText(dto);
+        return new PlayerCardVM(dto.getCardId(), dto.getName(), dto.getEnergyCost(),
+                dto.getDescription(), eff, dto.getImagePath(), dto.getChoiceGroups());
     }
 
     private BossCardVM mapBossCardDTO(CardDTO dto) {
-        String eff = dto.getEffects().stream()
-                .map(CardEffectLineDTO::toString)
-                .collect(Collectors.joining("\n"));
-        return new BossCardVM(dto.getName(), dto.getDescription(), eff, dto.getImagePath());
+        String eff = buildEffectsText(dto);
+        return new BossCardVM(dto.getName(), dto.getDescription(), eff, dto.getImagePath(), dto.getChoiceGroups());
+    }
+
+    private String buildEffectsText(CardDTO dto) {
+        StringBuilder sb = new StringBuilder();
+
+        // Sofort Effekte
+        if (dto.getEffects() != null && !dto.getEffects().isEmpty()) {
+            for (var e : dto.getEffects()) {
+                sb.append(e.toString()).append("\n");
+            }
+        }
+
+        // Choice-Gruppen
+        if (dto.getChoiceGroups() != null && !dto.getChoiceGroups().isEmpty()) {
+            for (var g : dto.getChoiceGroups()) {
+                if (sb.length() > 0) sb.append("\n"); // Abstand zu vorherigen Effekten
+                sb.append(g.getLabel()).append(":\n");
+                for (var o : g.getOptions()) {
+                    if (o.isNoEffect()) {
+                        sb.append(" • kein Effekt (").append(o.getProbabilityPct()).append(" %)").append("\n");
+                    } else {
+                        sb.append(" • ")
+                                .append(o.getEffect().toString())
+                                .append(" (").append(o.getProbabilityPct()).append(" %)")
+                                .append("\n");
+                    }
+                }
+            }
+        }
+
+        // Trim letztes \n
+        return (sb.length() == 0) ? "" : sb.substring(0, sb.length() - 1);
     }
 
     private void refreshModules() {

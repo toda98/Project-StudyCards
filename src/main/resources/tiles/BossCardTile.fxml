@@ -13,7 +13,7 @@
       <font>
          <Font size="10.0" />
       </font></Label>
-    <Label fx:id="lblEffects" alignment="TOP_LEFT" maxWidth="1.7976931348623157E308" prefHeight="43.0" prefWidth="68.0" styleClass="card-effects" text="lblEffects" wrapText="true">
+    <Label fx:id="lblEffects" alignment="TOP_LEFT" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" prefHeight="43.0" prefWidth="68.0" styleClass="card-effects" text="lblEffects" wrapText="true">
       <font>
          <Font size="10.0" />
       </font></Label>

@@ -10,6 +10,8 @@ import de.uniol.studycards.gamelogic.domain.characteristic.Characteristic;
 import de.uniol.studycards.gamelogic.domain.curriculum.CurriculumArea;
 import de.uniol.studycards.gamelogic.domain.curriculum.CurriculumModuleEntry;
 import de.uniol.studycards.gamelogic.domain.effect.Effect;
+import de.uniol.studycards.gamelogic.domain.effect.EffectChoiceGroup;
+import de.uniol.studycards.gamelogic.domain.effect.EffectChoiceOption;
 import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
 import de.uniol.studycards.gamelogic.domain.module.ModuleState;
 import de.uniol.studycards.gamelogic.domain.player.Player;
@@ -219,8 +221,15 @@ public final class DtoMapper {
         String desc = safeText(c.getCardDescription());
         int energy = Math.max(0, c.getEnergyConsumption());
         String img = "/images/cards/player_placeholder.png";
-        List<CardEffectLineDTO> eff = effectLinesFromEffects(c.getCardEffect());
-        return new CardDTO(id, name, desc, energy, img, eff);
+
+        // Sofort Effekte
+        List<CardEffectLineDTO> flat = new ArrayList<>();
+        flat.addAll(effectLinesFromEffects(c.getCardEffect()));
+
+        // Choice-Gruppen
+        List<ChoiceGroupDTO> groups = buildChoiceGroups(c.getChoiceGroups());
+
+        return new CardDTO(id, name, desc, energy, img, flat, groups);
     }
 
     public static List<CardDTO> mapPlayerCards(List<PlayerCard> cards) {
@@ -235,8 +244,15 @@ public final class DtoMapper {
         String desc = safeText(c.getCardDescription());
         int energy = 0;
         String img = "/images/cards/boss_placeholder.png";
-        List<CardEffectLineDTO> eff = effectLinesFromEffects(c.getCardEffect());
-        return new CardDTO(id, name, desc, energy, img, eff);
+
+        // Sofort Effekte
+        List<CardEffectLineDTO> flat = new ArrayList<>();
+        flat.addAll(effectLinesFromEffects(c.getCardEffect()));
+
+        // Choice-Gruppen
+        List<ChoiceGroupDTO> groups = buildChoiceGroups(c.getChoiceGroups());
+
+        return new CardDTO(id, name, desc, energy, img, flat, groups);
     }
 
     public static List<CardDTO> mapBossCards(List<BossCard> cards) {
@@ -308,4 +324,39 @@ public final class DtoMapper {
     private static SkillTypeDTO mapSkillType(SkillType st) {
         return SkillTypeDTO.valueOf(st.name());
     }
+
+    private static List<ChoiceGroupDTO> buildChoiceGroups(
+            List<EffectChoiceGroup> groups) {
+
+        if (groups == null || groups.isEmpty()) return List.of();
+
+        List<ChoiceGroupDTO> out = new ArrayList<>();
+        for (EffectChoiceGroup g : groups) {
+            List<EffectChoiceOption> opts = g.getOptions();
+            if (opts == null || opts.isEmpty()) continue;
+
+            double total = 0.0;
+            for (EffectChoiceOption o : opts) total += Math.max(0.0, o.getProbability());
+            if (total <= 0.0) continue;
+
+            List<ChoiceOptionDTO> optionDtos = new ArrayList<>();
+            for (EffectChoiceOption o : opts) {
+                int pct = (int) Math.round((o.getProbability() <= 0.0) ? 0.0 : (o.getProbability() * 100.0 / total));
+                Effect eff = o.getEffect();
+
+                if (eff == null) {
+                    optionDtos.add(ChoiceOptionDTO.noEffect(pct));
+                } else {
+                    ResourceTypeDTO rt = mapResourceType(eff.getAffectedResourceType());
+                    OperatorTypeDTO op = mapOperatorType(eff.getOperatorType());
+                    int val = eff.getEffectValue();
+                    optionDtos.add(new ChoiceOptionDTO(new CardEffectLineDTO(rt, op, val), pct));
+                }
+            }
+            out.add(new ChoiceGroupDTO("Zufall", optionDtos)); // TODO in i18n auslagern
+        }
+        return out;
+    }
+
+
 }
