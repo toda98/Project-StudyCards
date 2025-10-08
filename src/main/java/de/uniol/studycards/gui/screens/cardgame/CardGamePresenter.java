@@ -213,17 +213,17 @@ public class CardGamePresenter {
 
         // Sofort Effekte
         if (dto.getEffects() != null && !dto.getEffects().isEmpty()) {
-            for (var e : dto.getEffects()) {
+            for (CardEffectLineDTO e : dto.getEffects()) {
                 sb.append(e.toString()).append("\n");
             }
         }
 
         // Choice-Gruppen
         if (dto.getChoiceGroups() != null && !dto.getChoiceGroups().isEmpty()) {
-            for (var g : dto.getChoiceGroups()) {
+            for (ChoiceGroupDTO g : dto.getChoiceGroups()) {
                 if (sb.length() > 0) sb.append("\n"); // Abstand zu vorherigen Effekten
                 sb.append(g.getLabel()).append(":\n");
-                for (var o : g.getOptions()) {
+                for (ChoiceOptionDTO o : g.getOptions()) {
                     if (o.isNoEffect()) {
                         sb.append(" • kein Effekt (").append(o.getProbabilityPct()).append(" %)").append("\n");
                     } else {

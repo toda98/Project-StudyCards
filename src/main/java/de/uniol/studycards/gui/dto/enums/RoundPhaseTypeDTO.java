@@ -4,7 +4,7 @@ public enum RoundPhaseTypeDTO {
     LECTURE_PERIOD("Vorlesungszeit"),
     EXAMINATION_PERIOD("Prüfungsphase"),
     LECTURE_FREE_PERIOD("Vorlesungsfreie Zeit"),
-    REPEAT_EXAMINATION("Wiederholungsprüfungen"),
+    REPEAT_EXAMINATION("Wiederholungsprüfungenphase"),
     UNKNOWN("-");
 
     private final String displayName;
