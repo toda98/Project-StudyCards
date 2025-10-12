@@ -8,6 +8,14 @@ public class CurriculumAreaDTO {
     private String curriculumTypeId;
     private int earned;
     private int required;
+
+    private String requiredDisplay;
+    private int requiredForTotal;
+
+    private Integer minRequired;
+    private Integer maxRequired;
+    private Integer requiredCredits;
+
     private List<ModuleItemDTO> modules;
 
     public CurriculumAreaDTO(String areaId, String areaName, String curriculumTypeId,
@@ -18,6 +26,8 @@ public class CurriculumAreaDTO {
         this.earned = earned;
         this.required = required;
         this.modules = modules;
+        this.requiredDisplay = Integer.toString(required);
+        this.requiredForTotal = required;
     }
 
     // Getter & Setter
@@ -38,4 +48,19 @@ public class CurriculumAreaDTO {
 
     public List<ModuleItemDTO> getModules() { return modules; }
     public void setModules(List<ModuleItemDTO> modules) { this.modules = modules; }
+
+    public String getRequiredDisplay() { return requiredDisplay; }
+    public void setRequiredDisplay(String requiredDisplay) { this.requiredDisplay = requiredDisplay; }
+
+    public int getRequiredForTotal() { return requiredForTotal; }
+    public void setRequiredForTotal(int requiredForTotal) { this.requiredForTotal = requiredForTotal; }
+
+    public Integer getMinRequired() { return minRequired; }
+    public void setMinRequired(Integer minRequired) { this.minRequired = minRequired; }
+
+    public Integer getMaxRequired() { return maxRequired; }
+    public void setMaxRequired(Integer maxRequired) { this.maxRequired = maxRequired; }
+
+    public Integer getRequiredCredits() { return requiredCredits; }
+    public void setRequiredCredits(Integer requiredCredits) { this.requiredCredits = requiredCredits; }
 }

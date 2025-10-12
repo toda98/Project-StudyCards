@@ -127,15 +127,36 @@ public final class DtoMapper {
             ArrayList<CurriculumAreaDTO> out = new ArrayList<>();
 
             for (CurriculumArea area : areas) {
-                String areaId   = area.getId();
+                String areaId = area.getId();
                 String areaName = area.getName();
-                String ctId     = area.getCurriculumTypeId();
+                String ctId = area.getCurriculumTypeId();
 
-                int required = area.getRequiredCredits();
-                if (required <= 0) {
-                    if (area.getMaxRequired() != null) required = area.getMaxRequired();
-                    else if (area.getMinRequired() != null) required = area.getMinRequired();
-                    else required = 0;
+                Integer min = area.getMinRequired();
+                Integer max = area.getMaxRequired();
+                int reqCredits = area.getRequiredCredits();
+
+                String display;
+                if (reqCredits > 0) {
+                    display = reqCredits + " KP";
+                } else if (min != null && max != null) {
+                    display = min + "–" + max + " KP";
+                } else if (min != null) {
+                    display = "min " + min + " KP";
+                } else if (max != null) {
+                    display = "max " + max + " KP";
+                } else {
+                    display = "0 KP";
+                }
+
+                int requiredForTotal;
+                if (reqCredits > 0) {
+                    requiredForTotal = reqCredits;
+                } else if (min != null) {
+                    requiredForTotal = min;
+                } else if (max != null) {
+                    requiredForTotal = max;
+                } else {
+                    requiredForTotal = 0;
                 }
 
                 int earned = earnedByArea.getOrDefault(areaId, 0);
@@ -155,7 +176,14 @@ public final class DtoMapper {
                     ));
                 }
 
-                out.add(new CurriculumAreaDTO(areaId, areaName, ctId, earned, required, modules));
+                CurriculumAreaDTO dto = new CurriculumAreaDTO(areaId, areaName, ctId, earned, requiredForTotal, modules);
+                dto.setRequiredDisplay(display);
+                dto.setRequiredForTotal(requiredForTotal);
+                dto.setMinRequired(min);
+                dto.setMaxRequired(max);
+                dto.setRequiredCredits((reqCredits > 0) ? reqCredits : null);
+
+                out.add(dto);
             }
             return out;
         } catch (Exception e) {

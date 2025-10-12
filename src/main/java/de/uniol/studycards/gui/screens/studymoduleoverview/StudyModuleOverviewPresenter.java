@@ -55,10 +55,8 @@ public class StudyModuleOverviewPresenter {
         }
 
         try {
-            // Daten holen
             List<CurriculumAreaDTO> dtoAreas = appFacade.buildCurriculumAreasWithModules();
 
-            // GUI mit Inhalt füllen
             List<AreaBlock> blocks = new ArrayList<>();
             for (CurriculumAreaDTO a : dtoAreas) {
                 List<ModuleTile> tiles = a.getModules().stream()
@@ -76,7 +74,8 @@ public class StudyModuleOverviewPresenter {
                         a.getAreaName(),
                         a.getCurriculumTypeId(),
                         a.getEarned(),
-                        a.getRequired(),
+                        a.getRequiredForTotal(),
+                        a.getRequiredDisplay(),
                         tiles
                 ));
             }
@@ -142,12 +141,12 @@ public class StudyModuleOverviewPresenter {
     // -------- Private Helper --------
     private void renderWithFilters() {
         Set<String> ctSelected = new LinkedHashSet<>();
-        if (showBase)          ctSelected.add(CT_BM);
-        if (showAdvanced)      ctSelected.add(CT_AM);
-        if (showSpecialization)ctSelected.add(CT_SM);
-        if (showProf)          ctSelected.add(CT_PR);
-        if (showPrac)          ctSelected.add(CT_PM);
-        if (showBam)           ctSelected.add(CT_BAM);
+        if (showBase) ctSelected.add(CT_BM);
+        if (showAdvanced) ctSelected.add(CT_AM);
+        if (showSpecialization) ctSelected.add(CT_SM);
+        if (showProf) ctSelected.add(CT_PR);
+        if (showPrac) ctSelected.add(CT_PM);
+        if (showBam) ctSelected.add(CT_BAM);
 
         boolean includeAll = ctSelected.isEmpty();
 
@@ -158,8 +157,8 @@ public class StudyModuleOverviewPresenter {
                 continue;
             }
 
-            // Bereich ausblenden, wenn erfüllt
-            if (hideFulfilledAreas && b.required > 0 && b.earned >= b.required) {
+            // Bereich ausblenden, wenn erfüllt (gegen requiredForTotal prüfen)
+            if (hideFulfilledAreas && b.requiredForTotal > 0 && b.earned >= b.requiredForTotal) {
                 continue;
             }
 
@@ -174,10 +173,17 @@ public class StudyModuleOverviewPresenter {
             }
 
             filtered.add(new AreaBlock(
-                    b.areaId, b.areaTitle, b.curriculumTypeId, b.earned, b.required, tiles
+                    b.areaId,
+                    b.areaTitle,
+                    b.curriculumTypeId,
+                    b.earned,
+                    b.requiredForTotal,
+                    b.requiredDisplay,
+                    tiles
             ));
         }
 
         view.renderAreas(filtered);
     }
+
 }

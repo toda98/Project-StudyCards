@@ -3,7 +3,6 @@ package de.uniol.studycards.gui.screencomponents.playercard;
 import de.uniol.studycards.gui.dto.ChoiceGroupDTO;
 import javafx.beans.property.*;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class PlayerCardVM {

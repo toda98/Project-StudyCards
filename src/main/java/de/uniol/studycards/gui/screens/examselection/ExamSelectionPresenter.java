@@ -35,9 +35,22 @@ public class ExamSelectionPresenter {
 
     public void onInit() {
         modules.clear();
-        for (ModuleItemDTO mi : appFacade.listSelectedModuleItems()) {
-            modules.add(new ModuleExamVM(mi.getModuleId(), mi.getName()));
+
+        boolean isRetakeSelection =
+                appFacade.getLastPhaseTransitionType() == PhaseTransitionTypeDTO.RETAKE_SELECTION_REQUIRED;
+
+        List<ModuleExamVM> list;
+        if (isRetakeSelection) {
+            list = appFacade.listRetakeCandidateModuleItems().stream()
+                    .map(mi -> new ModuleExamVM(mi.getModuleId(), mi.getName()))
+                    .toList();
+        } else {
+            list = appFacade.listSelectedModuleItems().stream()
+                    .map(mi -> new ModuleExamVM(mi.getModuleId(), mi.getName()))
+                    .toList();
         }
+
+        modules.addAll(list);
 
         titleChanger();
 
@@ -64,7 +77,8 @@ public class ExamSelectionPresenter {
             return;
         }
 
-        boolean isRetakeSelection = appFacade.hasFailedModules();
+        boolean isRetakeSelection =
+                appFacade.getLastPhaseTransitionType() == PhaseTransitionTypeDTO.RETAKE_SELECTION_REQUIRED;
 
         if (isRetakeSelection) {
             System.out.println("[FlowUI] -> Start RetakeFlow mit Modulen: " + selectedIds);
@@ -84,14 +98,21 @@ public class ExamSelectionPresenter {
 
     // ---------- Private Helper ----------
     private void titleChanger() {
-        PhaseTransitionTypeDTO transition = appFacade.checkAndMaybeAdvancePhase();
+        PhaseTransitionTypeDTO transition = appFacade.getLastPhaseTransitionType();
 
         switch (transition) {
             case RETAKE_SELECTION_REQUIRED -> {
-               titleText = RoundPhaseTypeDTO.REPEAT_EXAMINATION.getDisplayName();
+                titleText = RoundPhaseTypeDTO.REPEAT_EXAMINATION.getDisplayName();
+                hintText  = "Welche Wiederholungsprüfungen willst du ablegen?";
             }
             case EXAM_SELECTION_REQUIRED -> {
                 titleText = RoundPhaseTypeDTO.EXAMINATION_PERIOD.getDisplayName();
+                hintText  = "An welchen Prüfungen willst du teilnehmen?";
+            }
+            default -> {
+                // Fallback: reguläre Prüfungswahl anzeigen
+                titleText = RoundPhaseTypeDTO.EXAMINATION_PERIOD.getDisplayName();
+                hintText  = "An welchen Prüfungen willst du teilnehmen?";
             }
         }
     }

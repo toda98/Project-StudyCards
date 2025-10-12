@@ -5,6 +5,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ProgressBar?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.FlowPane?>
@@ -20,233 +21,286 @@
     <padding>
         <Insets bottom="16" left="16" right="16" top="16" />
     </padding>
-
-    <!-- Top: Optionen rechts -->
-    <top>
-        <BorderPane>
-            <right>
-                <Button onAction="#onOptionsClicked" prefWidth="110" text="Optionen" />
-            </right>
-         <padding>
-            <Insets bottom="10.0" />
-         </padding>
-        </BorderPane>
-    </top>
-
-    <!-- Center: Titel + Hauptinhalt (links 2/3, rechts 1/3) -->
-    <center>
-        <VBox spacing="16">
-
-            <HBox spacing="10.0">
-                <!-- Linke Seite (2/3): Module, Ausgewählt, Hand -->
-                <VBox spacing="10.0" HBox.hgrow="ALWAYS">
-
-                    <!-- Module -->
-                    <BorderPane prefHeight="274.0" prefWidth="969.0" style="-fx-background-color: white; -fx-border-color: lightgray;">
-                        <top>
-                            <Label style="-fx-font-weight: bold; -fx-font-size: 18;" text="Dein Lernfortschritt in aktuellen Modulen" BorderPane.alignment="CENTER">
-                        <BorderPane.margin>
-                           <Insets top="5.0" />
-                        </BorderPane.margin></Label>
-                        </top>
-                        <center>
-                            <ScrollPane fitToHeight="true" fitToWidth="true" hbarPolicy="AS_NEEDED" style="-fx-background-color: transparent; -fx-border-color: transparent;" vbarPolicy="AS_NEEDED">
-                                <content>
-                                    <FlowPane fx:id="flowModuleTiles" alignment="CENTER" hgap="8" prefHeight="0.0" prefWidth="828.0" prefWrapLength="1000" vgap="8">
-                                        <padding><Insets bottom="3.0" left="3.0" right="3.0" top="3.0" /></padding>
-                                    </FlowPane>
-                                </content>
-                        <padding>
-                           <Insets left="10.0" right="10.0" top="3.0" />
-                        </padding>
-                            </ScrollPane>
-                        </center>
-                        <bottom>
-                            <!-- Events & Bosskarten wie gehabt, nebeneinander -->
-                            <HBox prefHeight="156.0" prefWidth="967.0" BorderPane.alignment="CENTER">
-                                <!-- Events (Platzhalter) -->
-                                <VBox spacing="6" style="-fx-background-color: white; -fx-border-color: lightgray;">
-                                    <padding><Insets bottom="8" left="8" right="8" top="8" /></padding>
-                                    <Label style="-fx-font-weight: bold;" text="Ereigniskarten (Platzhalter)">
-                              <padding>
-                                 <Insets left="3.0" />
-                              </padding></Label>
-                                    <HBox fx:id="boxEvents" spacing="8">
-                                        <Region prefHeight="128" prefWidth="96" style="-fx-background-color:#f2f2f2; -fx-border-color: lightgray;" />
-                                        <Region prefHeight="128" prefWidth="96" style="-fx-background-color:#f2f2f2; -fx-border-color: lightgray;" />
-                                    </HBox>
-                                </VBox>
-                        <HBox prefHeight="100.0" prefWidth="200.0">
+   <center>
+      <GridPane hgap="10.0" vgap="10.0" BorderPane.alignment="CENTER">
+        <columnConstraints>
+            <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" percentWidth="20.0" prefWidth="100.0" />
+          <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" percentWidth="60.0" prefWidth="100.0" />
+          <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" percentWidth="20.0" prefWidth="100.0" />
+        </columnConstraints>
+        <rowConstraints>
+          <RowConstraints percentHeight="20.0" vgrow="SOMETIMES" />
+          <RowConstraints percentHeight="35.0" vgrow="SOMETIMES" />
+          <RowConstraints percentHeight="10.0" vgrow="SOMETIMES" />
+            <RowConstraints percentHeight="35.0" vgrow="SOMETIMES" />
+        </rowConstraints>
+         <BorderPane.margin>
+            <Insets bottom="10.0" top="10.0" />
+         </BorderPane.margin>
+         <children>
+            <HBox alignment="CENTER" prefHeight="100.0" prefWidth="200.0" style="-fx-background-color: white; -fx-border-color: lightgray;" GridPane.columnIndex="1">
+               <children>
+                  <VBox alignment="TOP_CENTER" maxWidth="1.7976931348623157E308" prefHeight="124.0" prefWidth="747.0">
+                     <children>
+                        <Label alignment="CENTER" maxWidth="1.7976931348623157E308" text="Dein Lernfortschritt in aktuellen Modulen">
+                           <font>
+                              <Font name="System Bold" size="18.0" />
+                           </font>
+                           <VBox.margin>
+                              <Insets />
+                           </VBox.margin>
+                        </Label>
+                        <ScrollPane prefHeight="96.0" prefWidth="746.0" style="-fx-background-color: white;">
+                           <content>
+                              <FlowPane fx:id="flowModuleTiles" alignment="CENTER" hgap="8.0" prefHeight="77.0" prefWidth="712.0" stylesheets="@../css/views/CardGameView.css" vgap="8.0">
+                                 <padding>
+                                    <Insets bottom="3.0" left="3.0" right="3.0" top="3.0" />
+                                 </padding>
+                              </FlowPane>
+                           </content>
+                           <VBox.margin>
+                              <Insets bottom="10.0" left="10.0" right="10.0" />
+                           </VBox.margin>
+                        </ScrollPane>
+                     </children>
+                  </VBox>
+               </children>
+            </HBox>
+            <HBox prefHeight="100.0" prefWidth="200.0" style="-fx-background-color: white;" GridPane.columnIndex="1" GridPane.rowIndex="1">
+               <children>
+                  <VBox alignment="TOP_CENTER" prefHeight="205.0" prefWidth="773.0" styleClass="selected-cards-pane">
+                     <children>
+                        <Label alignment="CENTER" maxWidth="1.7976931348623157E308" text="Ausgewählte Karten">
+                           <font>
+                              <Font name="System Bold" size="12.0" />
+                           </font>
+                        </Label>
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" style="-fx-background-color: white;" vbarPolicy="AS_NEEDED">
+                           <content>
+                              <FlowPane fx:id="flowSelected" alignment="CENTER_LEFT" hgap="5.0" prefHeight="172.0" prefWidth="710.0" prefWrapLength="1000" vgap="5.0">
+                                 <padding>
+                                    <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+                                 </padding></FlowPane>
+                           </content>
+                           <VBox.margin>
+                              <Insets bottom="10.0" left="10.0" right="10.0" />
+                           </VBox.margin>
+                        </ScrollPane>
+                     </children>
+                  </VBox>
+               </children>
+            </HBox>
+            <HBox alignment="CENTER" prefHeight="100.0" prefWidth="200.0" style="-fx-background-color: white; -fx-border-color: lightgray;" GridPane.columnIndex="1" GridPane.rowIndex="2">
+               <children>
+                  <VBox alignment="CENTER" prefHeight="62.0" prefWidth="748.0">
+                     <children>
+                        <GridPane>
+                          <columnConstraints>
+                              <ColumnConstraints hgrow="SOMETIMES" percentWidth="20.0" />
+                              <ColumnConstraints hgrow="SOMETIMES" percentWidth="22.0" />
+                              <ColumnConstraints hgrow="SOMETIMES" percentWidth="16.0" />
+                            <ColumnConstraints hgrow="SOMETIMES" percentWidth="20.0" />
+                            <ColumnConstraints hgrow="SOMETIMES" percentWidth="22.0" />
+                          </columnConstraints>
+                          <rowConstraints>
+                            <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
+                              <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
+                          </rowConstraints>
                            <children>
-                              <VBox prefHeight="116.0" prefWidth="180.0">
+                              <Label maxWidth="1.7976931348623157E308" text="Energie:">
+                                 <GridPane.margin>
+                                    <Insets left="5.0" right="5.0" top="5.0" />
+                                 </GridPane.margin>
+                                 <padding>
+                                    <Insets left="5.0" />
+                                 </padding>
+                              </Label>
+                              <Label fx:id="lblEnergy" alignment="CENTER_RIGHT" contentDisplay="CENTER" maxWidth="1.7976931348623157E308" text="00 / 10">
+                                 <GridPane.margin>
+                                    <Insets left="5.0" right="5.0" top="5.0" />
+                                 </GridPane.margin>
+                              </Label>
+                              <FlowPane fx:id="flowEnergyStars" alignment="CENTER_LEFT" hgap="4" vgap="4" GridPane.columnSpan="2" GridPane.rowIndex="1">
+                                 <GridPane.margin>
+                                    <Insets bottom="5.0" left="10.0" right="10.0" />
+                                 </GridPane.margin>
+                              </FlowPane>
+                              <Label maxWidth="1.7976931348623157E308" text="Stresslevel:" GridPane.columnIndex="3">
+                                 <GridPane.margin>
+                                    <Insets left="5.0" right="5.0" top="5.0" />
+                                 </GridPane.margin>
+                                 <padding>
+                                    <Insets left="5.0" />
+                                 </padding>
+                              </Label>
+                              <Label fx:id="lblStress" alignment="CENTER_RIGHT" maxWidth="1.7976931348623157E308" text="0 / 100" textAlignment="RIGHT" GridPane.columnIndex="3">
+                                 <GridPane.margin>
+                                    <Insets left="5.0" right="5.0" top="5.0" />
+                                 </GridPane.margin>
+                              </Label>
+                              <ProgressBar fx:id="pbStress" maxWidth="1.7976931348623157E308" GridPane.columnIndex="3" GridPane.columnSpan="2" GridPane.rowIndex="1">
+                                 <GridPane.margin>
+                                    <Insets bottom="10.0" left="10.0" right="10.0" />
+                                 </GridPane.margin>
+                              </ProgressBar>
+                              <HBox alignment="CENTER" GridPane.columnIndex="2" GridPane.rowSpan="2">
                                  <children>
-                                    <Label fx:id="lblBreakdown" maxWidth="1.7976931348623157E308" text="Breakdown">
-                                       <font>
-                                          <Font name="System Bold" size="12.0" />
-                                       </font>
-                                    </Label>
-                                    <Label fx:id="lblModuleLpBreakdown" text="moduleId: LP">
-                                       <VBox.margin>
-                                          <Insets bottom="5.0" left="10.0" right="5.0" top="5.0" />
-                                       </VBox.margin></Label>
+                                    <VBox alignment="CENTER">
+                                       <children>
+                                          <Button fx:id="btnEndTurn" alignment="CENTER" onAction="#onEndTurnClicked" prefHeight="40.0" prefWidth="111.0" text="Runde beenden">
+                                             <font>
+                                                <Font size="13.0" />
+                                             </font>
+                                          </Button>
+                                       </children>
+                                    </VBox>
                                  </children>
-                              </VBox>
+                              </HBox>
                            </children>
-                           <HBox.margin>
-                              <Insets left="10.0" right="10.0" />
-                           </HBox.margin>
+                           <VBox.margin>
+                              <Insets />
+                           </VBox.margin>
+                        </GridPane>
+                     </children>
+                  </VBox>
+               </children>
+            </HBox>
+            <HBox prefHeight="100.0" prefWidth="200.0" style="-fx-background-color: white; -fx-border-color: lightgray;" GridPane.columnIndex="1" GridPane.rowIndex="3">
+               <children>
+                  <VBox alignment="CENTER" prefHeight="216.0" prefWidth="748.0">
+                     <children>
+                        <Label alignment="CENTER" focusTraversable="false" maxWidth="1.7976931348623157E308" text="Handkarten">
+                           <font>
+                              <Font name="System Bold" size="12.0" />
+                           </font>
+                        </Label>
+                        <ScrollPane fitToWidth="true" focusTraversable="false" hbarPolicy="AS_NEEDED" prefHeight="197.0" prefWidth="726.0" style="-fx-border-color: white;" vbarPolicy="AS_NEEDED">
+                           <content>
+                              <FlowPane fx:id="flowHand" alignment="CENTER_LEFT" hgap="5.0" prefHeight="172.0" prefWidth="710.0" prefWrapLength="1000" vgap="5.0">
+                                 <padding>
+                                    <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+                                 </padding></FlowPane>
+                           </content>
+                           <VBox.margin>
+                              <Insets bottom="10.0" left="10.0" right="10.0" />
+                           </VBox.margin>
+                        </ScrollPane>
+                     </children>
+                  </VBox>
+               </children>
+            </HBox>
+            <HBox alignment="TOP_CENTER" prefHeight="333.0" prefWidth="235.0" style="-fx-background-color: white; -fx-border-color: lightgray;" GridPane.rowSpan="3">
+               <children>
+                  <VBox alignment="TOP_CENTER" prefHeight="333.0" prefWidth="246.0" spacing="5.0">
+                     <children>
+                        <Label alignment="CENTER" maxWidth="1.7976931348623157E308" text="Gespielte Bosskarten">
+                           <font>
+                              <Font name="System Bold" size="12.0" />
+                           </font>
+                        </Label>
+                        <ScrollPane fitToHeight="true" hbarPolicy="AS_NEEDED" prefHeight="359.0" prefWidth="224.0" style="-fx-background-color: transparent; -fx-border-color: transparent;" vbarPolicy="NEVER">
+                           <content>
+                              <FlowPane fx:id="flowBossCards" hgap="8" prefHeight="357.0" prefWidth="219.0" prefWrapLength="300" vgap="8">
+                                 <padding>
+                                    <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+                                 </padding>
+                              </FlowPane>
+                           </content>
+                        </ScrollPane>
+                     </children>
+                  </VBox>
+               </children>
+               <padding>
+                  <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
+               </padding>
+            </HBox>
+            <HBox prefHeight="100.0" prefWidth="200.0" GridPane.rowIndex="3">
+               <children>
+                  <VBox alignment="CENTER" prefHeight="275.0" prefWidth="246.0" spacing="6" style="-fx-background-color: white; -fx-border-color: lightgray;">
+                     <padding>
+                        <Insets bottom="8" left="8" right="8" top="8" />
+                     </padding>
+                     <children>
+                        <Label alignment="CENTER" maxWidth="1.7976931348623157E308" style="-fx-font-weight: bold;" text="Ereigniskarten (Platzhalter)">
+                           <padding>
+                              <Insets left="3.0" />
+                           </padding>
+                        </Label>
+                        <HBox fx:id="boxEvents" alignment="CENTER" prefHeight="144.0" prefWidth="228.0" spacing="8">
+                           <children>
+                              <Region prefHeight="128" prefWidth="96" style="-fx-background-color:#f2f2f2; -fx-border-color: lightgray;" />
+                              <Region prefHeight="128" prefWidth="96" style="-fx-background-color:#f2f2f2; -fx-border-color: lightgray;" />
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>
+               </children>
+            </HBox>
+            <HBox prefHeight="100.0" prefWidth="200.0" GridPane.columnIndex="2" GridPane.rowSpan="4">
+               <children>
+                  <VBox prefHeight="402.0" prefWidth="245.0" spacing="10.0">
+                     <children>
+                        <VBox alignment="CENTER" prefHeight="0.0" prefWidth="243.0" spacing="5.0" style="-fx-background-color: white; -fx-border-color: lightgray;">
+                           <children>
+                              <Label fx:id="lblPhase" alignment="CENTER" maxWidth="1.7976931348623157E308" style="-fx-font-weight: bold;" text="lblPhase">
+                                 <font>
+                                    <Font size="13.0" />
+                                 </font>
+                              </Label>
+                              <Separator prefWidth="200.0" />
+                              <Label fx:id="lblRound" alignment="CENTER" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" prefWidth="223.0" text="lblRound">
+                                 <font>
+                                    <Font size="13.0" />
+                                 </font>
+                              </Label>
+                           </children>
+                           <padding>
+                              <Insets bottom="5.0" left="10.0" right="10.0" top="5.0" />
+                           </padding>
+                        </VBox>
+                        <VBox prefHeight="256.0" prefWidth="245.0" spacing="5.0" style="-fx-background-color: white; -fx-border-color: lightgray;">
+                           <padding>
+                              <Insets bottom="10" left="10" right="10" top="10" />
+                           </padding>
+                           <children>
+                              <Label alignment="CENTER" maxWidth="1.7976931348623157E308" style="-fx-font-weight: bold;" text="Zusammenfassung der Karteneffekte" />
+                              <Separator prefWidth="200.0" />
+                              <Label fx:id="lblEffectSummary" alignment="TOP_LEFT" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" prefHeight="201.0" prefWidth="223.0" wrapText="true">
+                                 <padding>
+                                    <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
+                                 </padding>
+                              </Label>
+                           </children>
+                        </VBox>
+                        <VBox prefHeight="275.0" prefWidth="245.0" spacing="5.0" style="-fx-background-color: white; -fx-border-color: lightgray;">
+                           <children>
+                              <Label fx:id="lblBreakdown" alignment="CENTER" maxWidth="1.7976931348623157E308" text="Breakdown">
+                                 <font>
+                                    <Font name="System Bold" size="12.0" />
+                                 </font>
+                              </Label>
+                              <Separator prefWidth="200.0" />
+                              <Label fx:id="lblModuleLpBreakdown" text="moduleId: LP">
+                                 <VBox.margin>
+                                    <Insets />
+                                 </VBox.margin>
+                              </Label>
+                           </children>
                            <padding>
                               <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
                            </padding>
-                        </HBox>
-
-                                <!-- Bosskarten -->
-                                <ScrollPane fitToHeight="true" hbarPolicy="AS_NEEDED" style="-fx-background-color: transparent; -fx-border-color: transparent;" vbarPolicy="NEVER">
-                                    <content>
-                                        <FlowPane fx:id="flowBossCards" alignment="CENTER_RIGHT" hgap="8" prefHeight="132.0" prefWidth="388.0" prefWrapLength="300" vgap="8">
-                                 <padding>
-                                    <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
-                                 </padding></FlowPane>
-                                    </content>
-                                </ScrollPane>
-                        <BorderPane.margin>
-                           <Insets />
-                        </BorderPane.margin>
-                        <padding>
-                           <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
-                        </padding>
-                            </HBox>
-                        </bottom>
-                    </BorderPane>
-
-                    <!-- Ausgewählte Karten + (optionale) Effektzusammenfassung -->
-                    <BorderPane fx:id="bpSelectedCards" prefHeight="194.0" prefWidth="969.0" styleClass="selected-cards-pane">
-                        <top>
-                            <Label style="-fx-font-weight: bold;" text="Ausgewählte Karten" BorderPane.alignment="CENTER_LEFT">
-                                <BorderPane.margin>
-                                    <Insets bottom="3.0" left="10.0" right="10.0" top="10.0" />
-                                </BorderPane.margin>
-                        <padding>
-                           <Insets left="3.0" />
-                        </padding>
-                            </Label>
-                        </top>
-                        <center>
-                            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" style="-fx-background-color: white; -fx-border-color: white;" vbarPolicy="AS_NEEDED">
-                                <content>
-                                    <FlowPane fx:id="flowSelected" alignment="CENTER_LEFT" hgap="8" prefHeight="126.0" prefWidth="606.0" prefWrapLength="1000" vgap="8">
-                              <padding>
-                                 <Insets left="8.0" right="8.0" />
-                              </padding></FlowPane>
-                                </content>
-                        <BorderPane.margin>
-                           <Insets bottom="10.0" left="10.0" right="10.0" />
-                        </BorderPane.margin>
-                            </ScrollPane>
-                        </center>
-                        <right>
-                            <!-- Effektzusammenfassung (ID beibehalten) -->
-                            <VBox prefWidth="220" spacing="6" style="-fx-border-color: #e5e5e5; -fx-border-width: 0 0 0 1;">
-                                <padding><Insets bottom="10" left="10" right="10" top="10" /></padding>
-                                <Label maxWidth="1.7976931348623157E308" style="-fx-font-weight: bold;" text="Effekt" />
-                                <Label fx:id="lblEffectSummary" alignment="TOP_LEFT" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" prefHeight="98.0" prefWidth="199.0" wrapText="true">
-                           <padding>
-                              <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
-                           </padding></Label>
-                            </VBox>
-                        </right>
-                    </BorderPane>
-
-                    <!-- Handkarten -->
-                    <VBox prefHeight="188.0" prefWidth="1060.0" style="-fx-background-color: white; -fx-border-color: lightgray;">
-                        <padding><Insets bottom="10.0" left="10.0" right="10.0" top="10.0" /></padding>
-                        <Label maxWidth="1.7976931348623157E308" style="-fx-font-weight: bold;" text="Handkarten">
-                     <VBox.margin>
-                        <Insets bottom="3.0" />
-                     </VBox.margin>
-                     <padding>
-                        <Insets left="3.0" />
-                     </padding></Label>
-                        <ScrollPane fitToWidth="true" hbarPolicy="AS_NEEDED" prefHeight="139.0" prefWidth="878.0" style="-fx-background-color: white; -fx-border-color: white;" vbarPolicy="AS_NEEDED">
-                            <content>
-                                <FlowPane fx:id="flowHand" alignment="CENTER_LEFT" hgap="8.0" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" prefHeight="122.0" prefWidth="826.0" prefWrapLength="1000" vgap="8">
-                           <padding>
-                              <Insets left="8.0" right="8.0" />
-                           </padding></FlowPane>
-                            </content>
-                        </ScrollPane>
-                    </VBox>
-                </VBox>
-
-                <!-- Rechte Seite (1/3): Status, Detail-Preview (Platzhalter), Ressourcen -->
-                <VBox prefHeight="618.0" prefWidth="593.0" spacing="10.0">
-
-                    <!-- Phase | Runde -->
-                    <BorderPane prefHeight="64.0" prefWidth="348.0" style="-fx-background-color: white; -fx-border-color: lightgray;">
-                        <left>
-                            <HBox alignment="CENTER" maxWidth="1.7976931348623157E308" prefHeight="47.0" prefWidth="384.0" spacing="6" style="-fx-padding: 6 8 6 8;">
-                                <Label fx:id="lblPhase" style="-fx-font-weight: bold;">
-                                    <font><Font size="15.0" /></font>
-                                </Label>
-                                <Label alignment="CENTER" text=" | ">
-                                    <font><Font size="15.0" /></font>
-                                </Label>
-                                <Label fx:id="lblRound" alignment="CENTER">
-                                    <font><Font size="15.0" /></font>
-                                </Label>
-                            </HBox>
-                        </left>
-                    </BorderPane>
-
-                    <!-- Detail-Preview (ersetzt alten Detail-Block) -->
-                    <VBox fx:id="boxDetailPreview" prefHeight="466.0" prefWidth="348.0" spacing="8" style="-fx-background-color: white; -fx-border-color: lightgray;">
-                        <padding><Insets bottom="10" left="10" right="10" top="10" /></padding>
-                        <Label alignment="CENTER" maxWidth="1.7976931348623157E308" style="-fx-font-weight: bold; -fx-font-size: 16;" text="Details" />
-                        <!-- Host, in den du dynamisch 1 großes Tile einfügst -->
-                        <HBox fx:id="boxDetailHost" prefHeight="406.0" prefWidth="326.0" spacing="10" />
-                    </VBox>
-
-                    <!-- Ressourcen -->
-                    <VBox spacing="8" style="-fx-background-color: white; -fx-border-color: lightgray;">
-                        <padding><Insets bottom="10" left="10" right="10" top="10" /></padding>
-                        <Label style="-fx-font-weight: bold; -fx-font-size: 16;" text="Ressourcen" />
-                        <GridPane hgap="8" prefWidth="326.0" vgap="8">
-                            <columnConstraints>
-                                <ColumnConstraints halignment="LEFT" percentWidth="35.0" />
-                                <ColumnConstraints halignment="RIGHT" percentWidth="65.0" />
-                            </columnConstraints>
-
-                            <Label text="Stresslevel:" />
-                            <Label fx:id="lblStress" alignment="CENTER_RIGHT" maxWidth="1.7976931348623157E308" text="0 / 100" textAlignment="RIGHT" GridPane.columnIndex="0" GridPane.rowIndex="0" />
-                            <ProgressBar fx:id="pbStress" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-
-                            <Label text="Energie:" GridPane.rowIndex="1" />
-                            <Label fx:id="lblEnergy" alignment="CENTER_RIGHT" maxWidth="1.7976931348623157E308" text="0 / 10" textAlignment="RIGHT" GridPane.columnIndex="0" GridPane.rowIndex="1" />
-                            <FlowPane fx:id="flowEnergyStars" alignment="CENTER_LEFT" hgap="4" vgap="4" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-
-                            <rowConstraints>
-                                <RowConstraints />
-                                <RowConstraints />
-                            </rowConstraints>
-                        </GridPane>
-                    </VBox>
-                </VBox>
+                        </VBox>
+                     </children>
+                  </VBox>
+               </children>
             </HBox>
-        </VBox>
-    </center>
-
-    <!-- Bottom: Buttons global wie in Vorlage -->
-    <bottom>
-        <HBox spacing="10.0">
-            <Button onAction="#onHelpClicked" prefWidth="100" text="Hilfe" />
-            <Region HBox.hgrow="ALWAYS">
-            <HBox.margin>
-               <Insets />
-            </HBox.margin></Region>
-            <Button fx:id="btnEndTurn" onAction="#onEndTurnClicked" prefWidth="140" text="Runde beenden" />
-         <padding>
-            <Insets top="10.0" />
-         </padding>
-        </HBox>
-    </bottom>
+         </children>
+      </GridPane>
+   </center>
+   <top>
+      <Button onAction="#onOptionsClicked" prefWidth="110" text="Optionen" BorderPane.alignment="CENTER_RIGHT" />
+   </top>
+   <bottom>
+      <Button onAction="#onHelpClicked" prefWidth="100" text="Hilfe" BorderPane.alignment="CENTER_LEFT" />
+   </bottom>
 </BorderPane>

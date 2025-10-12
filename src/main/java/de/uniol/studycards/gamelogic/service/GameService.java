@@ -467,6 +467,26 @@ public class GameService {
         return !listFailedModuleIds(getCurrentPlayerId()).isEmpty();
     }
 
+    public List<String> getRetakeCandidateModuleIds(String playerId) {
+        if (playerId == null || playerId.isBlank()) return List.of();
+
+        List<String> enrolled   = listEnrolledModuleIds(playerId);
+        List<String> registered = listRegisteredModuleIds(playerId);
+        List<String> failed     = listFailedModuleIds(playerId);
+
+        if (enrolled == null || enrolled.isEmpty()) return List.of();
+        if (registered == null) registered = List.of();
+
+        LinkedHashSet<String> retake = new LinkedHashSet<>();
+        if (failed != null) retake.addAll(failed);
+        for (String mid : enrolled) {
+            if (!registered.contains(mid)) {
+                retake.add(mid);
+            }
+        }
+        return new ArrayList<>(retake);
+    }
+
 
     // ---------- Getter & Setter ----------
     public GameParameters getGameParameters() {

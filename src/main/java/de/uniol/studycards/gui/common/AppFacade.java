@@ -25,6 +25,8 @@ public class AppFacade {
     private Runnable cardGameResumeHook;
     private Runnable cardSelectionResumeHook;
 
+    private PhaseTransitionTypeDTO lastTransitionType = PhaseTransitionTypeDTO.NONE;
+
     public AppFacade(GameService gameService) {
         I18nJsonLoader loader = new I18nJsonLoader();
         this.i18n = new I18nService(loader::load, this::findDbI18nText);
@@ -215,7 +217,11 @@ public class AppFacade {
         ArrayList<CardEffectLineDTO> lines = new ArrayList<>();
         if (agg != null) {
             if (agg.learnProgress() != 0) {
-                lines.add(new CardEffectLineDTO(ResourceTypeDTO.LEARN_PROGRESS, OperatorTypeDTO.ADDITION, (int) agg.learnProgress()));
+                int lp = (int) agg.learnProgress();
+                if (lp != 0) {
+                    OperatorTypeDTO op = (lp >= 0) ? OperatorTypeDTO.ADDITION : OperatorTypeDTO.SUBTRACTION;
+                    lines.add(new CardEffectLineDTO(ResourceTypeDTO.LEARN_PROGRESS, op, Math.abs(lp)));
+                }
             }
             if (agg.stressDelta() != 0) {
                 OperatorTypeDTO op = (agg.stressDelta() >= 0)
@@ -388,6 +394,7 @@ public class AppFacade {
     public PhaseTransitionTypeDTO checkAndMaybeAdvancePhase() {
         PhaseTransitionTypeDTO t = DtoMapper.mapPhaseTransitionType(gameService.checkAndAdvancePhase());
         RoundPhaseTypeDTO phaseDto = DtoMapper.mapRoundPhase(gameService.getRoundPhase());
+        this.lastTransitionType = t;
         System.out.println("[AppFacade] PhaseTransitionTypeDTO = " + t + " | Aktuelle Phase = " + phaseDto);
         return t;
     }
@@ -412,6 +419,44 @@ public class AppFacade {
         if (gameService.getRoundPhase() == null) return false;
         return gameService.finalizePlayerActionAndMaybeSkipKeep();
     }
+
+
+    // ---------- ExamSelection ----------
+    public boolean hasRetakeCandidates() {
+        String pid = getCurrentPlayerIdOrNull();
+        if (pid == null) return false;
+        return !gameService.getRetakeCandidateModuleIds(pid).isEmpty();
+    }
+
+    public List<ModuleItemDTO> listRetakeCandidateModuleItems() {
+        if (!hasPlayerAndField()) return List.of();
+
+        String pid = getCurrentPlayerIdOrNull();
+        if (pid == null) return List.of();
+
+        List<String> candidateIds = gameService.getRetakeCandidateModuleIds(pid);
+        if (candidateIds == null || candidateIds.isEmpty()) return List.of();
+
+        List<CurriculumAreaDTO> areas = buildCurriculumAreasWithModules();
+        Map<String, ModuleItemDTO> byId = areas.stream()
+                .flatMap(a -> a.getModules().stream())
+                .collect(Collectors.toMap(
+                        ModuleItemDTO::getModuleId,
+                        m -> m,
+                        (a, b) -> a,
+                        LinkedHashMap::new
+                ));
+
+        List<ModuleItemDTO> result = new ArrayList<>();
+        for (String mid : candidateIds) {
+            ModuleItemDTO mi = byId.get(mid);
+            if (mi != null) {
+                result.add(mi);
+            }
+        }
+        return result;
+    }
+
 
 
     // ---------- Register & Notify ----------
@@ -501,5 +546,8 @@ public class AppFacade {
             return out;
         }
         return getLastUnplayedHand();
+    }
+    public PhaseTransitionTypeDTO getLastPhaseTransitionType() {
+        return lastTransitionType;
     }
 }
