@@ -56,12 +56,17 @@ public class ProgressOverviewPresenter {
 
         // OBERER MITTLERER BLOCK (Checkliste)
         List<AreaLine> lines = new ArrayList<>();
-        int sumEarned = 0, sumRequired = 0;
+        int sumEarned = 0;
         for (CurriculumAreaDTO a : areas) {
-            lines.add(new AreaLine(a.getAreaId(), a.getAreaName(), a.getEarned(), a.getRequired()));
+            lines.add(new AreaLine(
+                    a.getAreaId(),
+                    a.getAreaName(),
+                    a.getEarned(),
+                    a.getRequiredDisplay()
+            ));
             sumEarned += Math.max(0, a.getEarned());
-            sumRequired += Math.max(0, a.getRequired());
         }
+        int sumRequired = computeProgramRequiredTotal(areas);
         TotalLine total = new TotalLine(sumEarned, sumRequired);
         view.renderChecklist(lines, total);
 
@@ -174,5 +179,9 @@ public class ProgressOverviewPresenter {
     private static String computeSemesterLabel(int semesterNr) {
         boolean isWinter = (semesterNr % 2 == 1);
         return (isWinter ? "WiSe" : "SoSe") + " | " + semesterNr + ". Semester";
+    }
+
+    private static int computeProgramRequiredTotal(List<CurriculumAreaDTO> areas) {
+        return 180; // TODO später in die GameLogic bzw. Datenbank auslagern (requirement-Tabelle)
     }
 }

@@ -69,14 +69,16 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
         boxAreas.getChildren().clear();
 
         for (AreaBlock b : blocks) {
-            // Bereich-Header (Name links, KP rechts)
+            // Header (Name links, KP rechts)
             HBox header = new HBox();
             header.setPadding(new Insets(4, 8, 4, 8));
             header.setSpacing(8);
             Label lblName = new Label(b.areaTitle);
             lblName.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
             Region spacer = new Region(); HBox.setHgrow(spacer, Priority.ALWAYS);
-            Label lblKP = new Label(String.format("%d | %d", b.earned, b.required));
+
+            // FIX: Anzeige nutzt jetzt requiredDisplay (String)
+            Label lblKP = new Label(String.format("%d | %s", b.earned, b.requiredDisplay));
             lblKP.setStyle("-fx-font-size: 16px; -fx-alignment: CENTER-RIGHT;");
             header.getChildren().addAll(lblName, spacer, lblKP);
 
@@ -87,7 +89,8 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
             flow.setPadding(new Insets(8, 8, 12, 8));
             flow.setPrefWrapLength(900);
 
-            boolean areaFulfilled = (b.required > 0) && (b.earned >= b.required);
+            // LOGIK: Erfüllung gegen requiredForTotal prüfen
+            boolean areaFulfilled = (b.requiredForTotal > 0) && (b.earned >= b.requiredForTotal);
 
             for (ModuleTile t : b.tiles) {
                 Button btn = new Button();
@@ -96,26 +99,23 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
                 btn.setWrapText(true);
                 btn.setFocusTraversable(false);
 
-                // Text: "inf030 | Versuche: 1 | 9 KP"
                 String text = t.moduleId + " | " + t.attempts + " / " + t.maxAttemptsText + " | " + t.credits + " KP";
                 btn.setText(text);
                 btn.setStyle("-fx-alignment: CENTER_LEFT; -fx-padding: 8 12;");
 
-                // Grundfarbe nach Status
                 String baseStyle = "-fx-background-radius: 8; -fx-border-radius: 8;";
                 if (t.passed) {
                     btn.setDisable(true);
                     btn.setStyle(baseStyle + " -fx-background-color: -fx-shadow-highlight-color, #5cb85c;");
                 } else if (areaFulfilled && !t.selected) {
                     btn.setDisable(true);
-                    btn.setStyle(baseStyle + " -fx-background-color: #cfe9cf;"); // Bereich erfüllt --> dezent grün
+                    btn.setStyle(baseStyle + " -fx-background-color: #cfe9cf;");
                 } else if (t.selected) {
                     btn.setStyle(baseStyle + " -fx-background-color: #3498db; -fx-text-fill: white;");
                 } else {
                     btn.setStyle(baseStyle + " -fx-background-color: white;");
                 }
 
-                // Klick zum Aus-/Anwählen
                 btn.setOnAction(ev -> {
                     if (btn.isDisable()) return;
 
@@ -127,7 +127,6 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
                         selected.add(t.moduleId);
                         t.selected = true;
                     }
-                    // Re-render nur dieses Tile
                     if (t.selected) {
                         btn.setStyle(baseStyle + " -fx-background-color: #3498db; -fx-text-fill: white;");
                     } else {
@@ -169,16 +168,28 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
         public final String areaId;
         public final String areaTitle;
         public final String curriculumTypeId;
+
         public final int earned;
-        public final int required;
+
+        // NEU: beides mitgeben
+        public final int requiredForTotal;
+        public final String requiredDisplay;
+
         public final List<ModuleTile> tiles;
 
-        public AreaBlock(String areaId, String areaTitle, String curriculumTypeId, int earned, int required, List<ModuleTile> tiles) {
+        public AreaBlock(String areaId,
+                         String areaTitle,
+                         String curriculumTypeId,
+                         int earned,
+                         int requiredForTotal,
+                         String requiredDisplay,
+                         List<ModuleTile> tiles) {
             this.areaId = areaId;
             this.areaTitle = areaTitle;
             this.curriculumTypeId = curriculumTypeId;
             this.earned = earned;
-            this.required = required;
+            this.requiredForTotal = requiredForTotal;
+            this.requiredDisplay = requiredDisplay;
             this.tiles = tiles;
         }
     }

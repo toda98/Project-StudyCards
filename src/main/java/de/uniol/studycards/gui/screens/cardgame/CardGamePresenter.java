@@ -173,13 +173,6 @@ public class CardGamePresenter {
     }
 
 
-    // Preview-API, die der Controller beim Hover/Klick aufruft
-    public void onCardHovered(PlayerCardVM vm) { view.setDetailPreview(vm); }
-    public void onCardHovered(BossCardVM vm) { view.setDetailPreview(vm); }
-    public void onModuleTileHovered(ModuleProgressVM vm) { view.setDetailPreview(vm); }
-    public void onHoverExit() { view.clearDetailPreview(); }
-
-
     // ---------- Actions ----------
     public void onPlayerCardClicked(PlayerCardVM vm) {
         if (handCards.remove(vm)) {
@@ -198,17 +191,45 @@ public class CardGamePresenter {
 
     // ---------- Private Helper ----------
     private PlayerCardVM mapPlayerCardDTO(CardDTO dto) {
-        String eff = dto.getEffects().stream()
-                .map(CardEffectLineDTO::toString)
-                .collect(Collectors.joining("\n"));
-        return new PlayerCardVM(dto.getCardId(), dto.getName(), dto.getEnergyCost(), dto.getDescription(), eff, dto.getImagePath());
+        String eff = buildEffectsText(dto);
+        return new PlayerCardVM(dto.getCardId(), dto.getName(), dto.getEnergyCost(),
+                dto.getDescription(), eff, dto.getImagePath(), dto.getChoiceGroups());
     }
 
     private BossCardVM mapBossCardDTO(CardDTO dto) {
-        String eff = dto.getEffects().stream()
-                .map(CardEffectLineDTO::toString)
-                .collect(Collectors.joining("\n"));
-        return new BossCardVM(dto.getName(), dto.getDescription(), eff, dto.getImagePath());
+        String eff = buildEffectsText(dto);
+        return new BossCardVM(dto.getName(), dto.getDescription(), eff, dto.getImagePath(), dto.getChoiceGroups());
+    }
+
+    private String buildEffectsText(CardDTO dto) {
+        StringBuilder sb = new StringBuilder();
+
+        // Sofort Effekte
+        if (dto.getEffects() != null && !dto.getEffects().isEmpty()) {
+            for (CardEffectLineDTO e : dto.getEffects()) {
+                sb.append(e.toString()).append("\n");
+            }
+        }
+
+        // Choice-Gruppen
+        if (dto.getChoiceGroups() != null && !dto.getChoiceGroups().isEmpty()) {
+            for (ChoiceGroupDTO g : dto.getChoiceGroups()) {
+//                if (sb.length() > 0) sb.append("\n"); // Abstand zu vorherigen Effekten
+                sb.append(g.getLabel()).append(":\n");
+                for (ChoiceOptionDTO o : g.getOptions()) {
+                    if (o.isNoEffect()) {
+                        sb.append("kein Effekt (").append(o.getProbabilityPct()).append(" %)").append("\n");
+                    } else {
+                        sb.append(o.getEffect().toString())
+                                .append(" (").append(o.getProbabilityPct()).append(" %)")
+                                .append("\n");
+                    }
+                }
+            }
+        }
+
+        // Trim letztes \n
+        return (sb.length() == 0) ? "" : sb.substring(0, sb.length() - 1);
     }
 
     private void refreshModules() {
@@ -358,7 +379,14 @@ public class CardGamePresenter {
                 handCards.setAll(appFacade.getCurrentHandCards().stream().map(this::mapPlayerCardDTO).toList());
                 selectedCards.clear();
                 view.setEffectSummary("");
+
+                bossCards.clear();
+                updateBreakdowns();
+
                 refreshModules();
+
+                PlayerDTO p = appFacade.getPlayerDtoOrNull();
+                if (p != null) view.setEnergyPreview(p.getEnergyCur(), p.getEnergyMax(), 0);
             }
 
             case LECTURE_BLOCK_CONTINUES -> {
@@ -380,7 +408,7 @@ public class CardGamePresenter {
                 transitionInProgress = true;
                 System.out.println("[FlowUI] -> Neues Semester gestartet -> Studienmodulübersicht");
 
-                // Sicherheit: Kontext reset, damit keine alte Phase aktiv bleibt
+                // Kontext reset, damit keine alte Phase aktiv bleibt
                 appFacade.refreshPlayerSnapshot();
                 Platform.runLater(() -> {
                     sceneManager.showStudyModuleOverview();
@@ -405,4 +433,12 @@ public class CardGamePresenter {
         }
         return base;
     }
+
+
+    // ---------- Currently not used ----------
+    // Preview-API, die der Controller beim Hover/Klick aufruft
+    public void onCardHovered(PlayerCardVM vm) { view.setDetailPreview(vm); }
+    public void onCardHovered(BossCardVM vm) { view.setDetailPreview(vm); }
+    public void onModuleTileHovered(ModuleProgressVM vm) { view.setDetailPreview(vm); }
+    public void onHoverExit() { view.clearDetailPreview(); }
 }

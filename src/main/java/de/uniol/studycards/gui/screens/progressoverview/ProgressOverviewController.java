@@ -138,10 +138,15 @@ public class ProgressOverviewController implements IProgressOverviewView {
 
         ObservableList<ChecklistRow> items = FXCollections.observableArrayList();
         for (AreaLine l : lines) {
-            items.add(new ChecklistRow(l.areaId(), l.areaName(), l.earned(), l.required(), false));
+            items.add(new ChecklistRow(l.areaId(), l.areaName(), l.earned(), l.requiredDisplay(), false));
         }
         if (total != null) {
-            items.add(new ChecklistRow("__TOTAL__", "Gesamte KP", total.earned(), total.required(), true));
+            items.add(new ChecklistRow(
+                    "__TOTAL__", "Gesamte KP",
+                    total.earned(),
+                    Integer.toString(total.required()),
+                    true
+            ));
         }
         tblChecklist.setItems(items);
         tblChecklist.refresh();
@@ -190,7 +195,7 @@ public class ProgressOverviewController implements IProgressOverviewView {
     }
 
     /* ---------- VM-Typen ---------- */
-    public record AreaLine(String areaId, String areaName, int earned, int required) {}
+    public record AreaLine(String areaId, String areaName, int earned, String requiredDisplay) {}
 
     public static final class ModuleTile {
         public final String moduleId;
@@ -216,10 +221,10 @@ public class ProgressOverviewController implements IProgressOverviewView {
         private final StringProperty points = new SimpleStringProperty();
         private final boolean isTotal;
 
-        public ChecklistRow(String areaId, String name, int earned, int required, boolean isTotal) {
+        public ChecklistRow(String areaId, String name, int earned, String requiredDisplay, boolean isTotal) {
             this.areaId = areaId;
             this.name.set(name);
-            this.points.set(String.format("%02d | %02d", Math.max(0, earned), Math.max(0, required)));
+            this.points.set(earned + "  |  " + requiredDisplay);
             this.isTotal = isTotal;
         }
         public StringProperty nameProperty()   { return name; }

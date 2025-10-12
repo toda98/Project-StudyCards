@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane prefHeight="115.0" prefWidth="80.0" style="-fx-border-color: black;" styleClass="card-tile" xmlns="http://javafx.com/javafx/24.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniol.studycards.gui.screencomponents.playercard.PlayerCardTileController">
+    <top>
+        <HBox spacing="5.0" styleClass="card-titlebar">
+            <Label fx:id="lblName" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" prefHeight="17.0" prefWidth="56.0" styleClass="card-title" text="lblName" />
+            <Pane HBox.hgrow="ALWAYS" />
+            <Label fx:id="lblCost" alignment="CENTER_RIGHT" maxHeight="1.7976931348623157E308" prefHeight="17.0" prefWidth="16.0" styleClass="card-cost" text="5" />
+        </HBox>
+    </top>
+    <center>
+        <VBox spacing="2.0" styleClass="card-body">
+            <Region fx:id="img" prefHeight="20.0" prefWidth="20.0" styleClass="card-image" />
+            <Label fx:id="lblDesc" alignment="CENTER" maxWidth="1.7976931348623157E308" prefHeight="9.0" prefWidth="53.0" text="lblDesc" wrapText="true">
+            <font>
+               <Font size="10.0" />
+            </font></Label>
+            <Label fx:id="lblEffects" alignment="TOP_LEFT" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" prefHeight="47.0" prefWidth="68.0" styleClass="card-effects" text="lblEffects" wrapText="true">
+            <font>
+               <Font size="10.0" />
+            </font></Label>
+        </VBox>
+    </center>
+   <padding>
+      <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+   </padding>
+</BorderPane>

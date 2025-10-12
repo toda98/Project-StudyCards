@@ -2,15 +2,11 @@ package de.uniol.studycards.gui.screens.characterrating;
 
 import de.uniol.studycards.gui.dto.CharacteristicDTO;
 import de.uniol.studycards.gui.dto.CharSkillEffectLineDTO;
-import javafx.beans.value.ChangeListener;
+import de.uniol.studycards.gui.screencomponents.characterrating.CharacteristicCell;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.control.*;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +24,7 @@ public class CharacterRatingController implements ICharacterRatingView {
 
     // Rechte Spalte
     @FXML private ListView<String> listSummaryEffects;
-    @FXML private ListView<String> listSummarySkills; // flach gelistet; byType wird in Textzeilen markiert
+    @FXML private ListView<String> listSummarySkills;
 
     private final ObservableList<CharacteristicDTO> traitData = FXCollections.observableArrayList();
     private final ObservableList<String> traitEffectsData = FXCollections.observableArrayList();
@@ -39,74 +35,12 @@ public class CharacterRatingController implements ICharacterRatingView {
 
     @FXML
     private void initialize() {
-        listTraits.setCellFactory(lv -> new ListCell<>() {
-            private final Label nameLbl = new Label();
-            private final Label star1 = new Label("☆");
-            private final Label star2 = new Label("☆");
-            private final Label star3 = new Label("☆");
-            private final HBox stars = new HBox(4, star1, star2, star3);
-            private final HBox root = new HBox(8, nameLbl, new HBox());
-            private ChangeListener<Number> starsListener;
-
-            {
-                HBox spacer = (HBox) root.getChildren().get(1);
-                HBox.setHgrow(spacer, Priority.ALWAYS);
-                HBox boxStars = new HBox(stars);
-                boxStars.setAlignment(Pos.CENTER_RIGHT);
-                root.getChildren().add(boxStars);
-                root.setAlignment(Pos.CENTER_LEFT);
-                root.setPadding(new Insets(6, 8, 6, 8));
-                nameLbl.setMaxWidth(Double.MAX_VALUE);
-                nameLbl.setWrapText(true);
-
-                String starStyle = "-fx-font-size: 16px; -fx-cursor: hand;";
-                star1.setStyle(starStyle); star2.setStyle(starStyle); star3.setStyle(starStyle);
-
-                star1.setOnMouseClicked(e -> handleStarClick(1));
-                star2.setOnMouseClicked(e -> handleStarClick(2));
-                star3.setOnMouseClicked(e -> handleStarClick(3));
-            }
-
-            private void handleStarClick(int target) {
-                CharacteristicDTO dto = getItem();
-                if (dto == null || presenter == null) return;
-                int current = dto.getStars();
-                int newVal = (current == target ? 0 : target);
-                presenter.onStarsChanged(dto.getId(), newVal);
-            }
-
-            private void renderStars(int starsVal) {
-                star1.setText(starsVal >= 1 ? "★" : "☆");
-                star2.setText(starsVal >= 2 ? "★" : "☆");
-                star3.setText(starsVal >= 3 ? "★" : "☆");
-            }
-
-            @Override
-            protected void updateItem(CharacteristicDTO item, boolean empty) {
-                super.updateItem(item, empty);
-
-                if (starsListener != null && getItem() != item && getItem() != null) {
-                    getItem().starsProperty().removeListener(starsListener);
-                    starsListener = null;
-                }
-
-                if (empty || item == null) {
-                    setGraphic(null);
-                } else {
-                    nameLbl.setText(item.getName());
-                    renderStars(item.getStars());
-
-                    if (starsListener == null) {
-                        starsListener = (obs, o, n) -> renderStars(n.intValue());
-                        item.starsProperty().addListener(starsListener);
-                    }
-                    setGraphic(root);
-                }
-            }
-        });
+        listTraits.setCellFactory(lv -> new CharacteristicCell(presenter));
 
         listTraits.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> {
-            if (presenter != null && n != null) presenter.onTraitSelected(n.getId(), n.getName(), n.getDescription());
+            if (presenter != null && n != null) {
+                presenter.onTraitSelected(n.getId(), n.getName(), n.getDescription());
+            }
         });
 
         listTraitEffects.setItems(traitEffectsData);
@@ -118,7 +52,7 @@ public class CharacterRatingController implements ICharacterRatingView {
     }
 
 
-    /* --- Actions --- */
+    // ---------- Actions ----------
     @FXML private void onOptionClicked() { showInfo("Optionen sind noch nicht implementiert."); }
     @FXML private void onBackClicked()   { if (presenter != null) presenter.onBackButton(); }
     @FXML private void onHelpClicked()   { if (presenter != null) presenter.onHelpButton(); }
@@ -126,7 +60,7 @@ public class CharacterRatingController implements ICharacterRatingView {
     @FXML private void onConfirmClicked(){ if (presenter != null) presenter.onConfirmButton(); }
 
 
-    /* --- View-Interface --- */
+    // ---------- View-Interface ----------
     @Override
     public void setCharacteristics(List<CharacteristicDTO> list) {
         traitData.setAll(list);
@@ -202,20 +136,24 @@ public class CharacterRatingController implements ICharacterRatingView {
     @Override
     public void setPresenter(CharacterRatingPresenter presenter) {
         this.presenter = presenter;
+        listTraits.setCellFactory(lv -> new CharacteristicCell(this.presenter));
+        listTraits.refresh();
     }
 
     @Override
     public void updateTraitStars(String traitId, int stars) {
-        for (CharacteristicDTO dto : traitData) {
+        for (int i = 0; i < traitData.size(); i++) {
+            CharacteristicDTO dto = traitData.get(i);
             if (dto.getId().equals(traitId)) {
                 dto.setStars(stars);
+                listTraits.refresh();
                 break;
             }
         }
     }
 
 
-    /* ---------- Private Methods ---------- */
+    // ---------- Private Methods ----------
     private static List<String> format(List<CharSkillEffectLineDTO> lines) {
         List<String> out = new ArrayList<>();
         if (lines != null) {

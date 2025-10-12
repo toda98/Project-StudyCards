@@ -69,7 +69,11 @@ public class SkillOverviewPresenter {
 
     public void onNextButton() {
         try {
-            sceneManager.navigateTo(SceneId.STUDY_MODULE_OVERVIEW, "Studienmodulübersicht");
+            if (sceneManager.previousIs(SceneId.PROGRESS_OVERVIEW)) {
+                sceneManager.back();
+            } else {
+                sceneManager.navigateTo(SceneId.STUDY_MODULE_OVERVIEW, "Studienmodulübersicht");
+            }
         } catch (Exception e) {
             view.showError("Navigation fehlgeschlagen: " + e.getMessage());
         }

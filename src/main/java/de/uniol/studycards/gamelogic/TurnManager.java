@@ -18,7 +18,6 @@ import java.util.*;
  * Reine Logik + Getter für Hand-/Played-/Unplayed-Karten; keine UI-Abhängigkeiten.
  * <p>
  * Änderungen (2025-09-21):
- * - VL-Verteilung: "capped & overflow" (keine Lernpunkte gehen verloren; Überlauf wird weiterverteilt)
  * - Einheitlicher Frühabbruch in onTurnEnd(..) (Minibosse/Prüfungen erfüllt)
  */
 public final class TurnManager {

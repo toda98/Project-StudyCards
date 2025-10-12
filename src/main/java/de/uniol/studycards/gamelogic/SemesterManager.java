@@ -366,14 +366,16 @@ public final class SemesterManager {
     private PhaseTransitionType handleExaminationPeriodEnd(GameContext ctx) {
         evaluateAllRegisteredExams(ctx);
 
-        List<String> failed = gameService.listFailedModuleIds(gameService.getCurrentPlayerId());
-        if (failed.isEmpty()) {
-            System.out.println("[Flow] Alle Prüfungen bestanden -> Neues Semester wird gestartet.");
+        String pid = gameService.getCurrentPlayerId();
+        List<String> retakeCandidates = gameService.getRetakeCandidateModuleIds(pid);
+
+        if (retakeCandidates.isEmpty()) {
+            System.out.println("[Flow] Alle relevanten Module erledigt -> Neues Semester wird gestartet.");
             startNewSemester(ctx, System.currentTimeMillis());
             return PhaseTransitionType.NEXT_SEMESTER_STARTED;
         } else {
-            System.out.println("[Flow] Es gibt nicht bestandene Module -> Retake-Flow wird gestartet.");
-            // Kein automatischer Start hier — UI triggert über CardGamePresenter bzw. ExamSelectionPresenter
+            System.out.println("[Flow] Retake-Kandidaten vorhanden (failed oder nicht gewählt): " + retakeCandidates
+                    + " -> Retake-Selection erforderlich.");
             return PhaseTransitionType.RETAKE_SELECTION_REQUIRED;
         }
     }

@@ -10,13 +10,13 @@ import de.uniol.studycards.gui.screencomponents.playercard.PlayerCardTileControl
 import de.uniol.studycards.gui.screencomponents.playercard.PlayerCardVM;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.*;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.FlowPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Region;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.*;
 
 import java.util.List;
 
@@ -145,38 +145,6 @@ public class CardGameController implements ICardGameView {
     }
 
     @Override
-    public void setDetailPreview(PlayerCardVM vm) {
-        Node root = FxLoader.load("/tiles/PlayerCardTile.fxml", l -> {
-            PlayerCardTileController ctrl = l.getController();
-            ctrl.setViewModel(vm);
-        });
-        boxDetailHost.getChildren().setAll(root);
-    }
-
-    @Override
-    public void setDetailPreview(BossCardVM vm) {
-        Node root = FxLoader.load("/tiles/BossCardTile.fxml", l -> {
-            BossCardTileController ctrl = l.getController();
-            ctrl.setViewModel(vm);
-        });
-        boxDetailHost.getChildren().setAll(root);
-    }
-
-    @Override
-    public void setDetailPreview(ModuleProgressVM vm) {
-        Node root = FxLoader.load("/tiles/ModuleTile.fxml", l -> {
-            ModuleTileController ctrl = l.getController();
-            ctrl.setViewModel(vm);
-        });
-        boxDetailHost.getChildren().setAll(root);
-    }
-
-    @Override
-    public void clearDetailPreview() {
-        boxDetailHost.getChildren().clear();
-    }
-
-    @Override
     public void showInfo(String message) {
         // Minimal: Console; ersetze durch Dialog/Toast
         System.out.println("[INFO] " + message);
@@ -301,7 +269,20 @@ public class CardGameController implements ICardGameView {
     }
 
     public void triggerSelectedCardsBlink() {
-        FxUtil.blinkNode(bpSelectedCards, "blink-border-red", 3, 0.3);
+        if (flowSelected == null) return;
+
+        Parent p = flowSelected.getParent();
+        Node target = flowSelected;
+
+        while (p != null) {
+            if (p instanceof VBox) {
+                target = p;
+                break;
+            }
+            p = p.getParent();
+        }
+
+        FxUtil.blinkNode(target, "blink-border-red", 3, 0.3);
     }
 
 
@@ -311,12 +292,28 @@ public class CardGameController implements ICardGameView {
             PlayerCardTileController ctrl = l.getController();
             ctrl.setViewModel(vm);
         });
-        root.setOnMouseClicked(e -> {
+
+        EventHandler<MouseEvent> handler = e -> {
             if (presenter != null) {
                 if (fromHand) presenter.onPlayerCardClicked(vm);
                 else presenter.onSelectedCardClicked(vm);
             }
-        });
+            e.consume();
+        };
+
+        root.setOnMouseClicked(handler);
+        root.addEventFilter(MouseEvent.MOUSE_PRESSED, handler);
+
+        root.setFocusTraversable(false);
+        if (root instanceof Parent p) {
+            p.setPickOnBounds(true);
+            for (Node child : p.getChildrenUnmodifiable()) {
+                child.addEventFilter(MouseEvent.MOUSE_PRESSED, handler);
+                if (child instanceof Parent cp) {
+                    cp.setPickOnBounds(true);
+                }
+            }
+        }
         return root;
     }
 
@@ -332,5 +329,39 @@ public class CardGameController implements ICardGameView {
             ModuleTileController ctrl = l.getController();
             ctrl.setViewModel(vm);
         });
+    }
+
+
+    // ---------- Currently not used ----------
+    @Override
+    public void setDetailPreview(PlayerCardVM vm) {
+//        Node root = FxLoader.load("/tiles/PlayerCardTile.fxml", l -> {
+//            PlayerCardTileController ctrl = l.getController();
+//            ctrl.setViewModel(vm);
+//        });
+//        boxDetailHost.getChildren().setAll(root);
+    }
+
+    @Override
+    public void setDetailPreview(BossCardVM vm) {
+//        Node root = FxLoader.load("/tiles/BossCardTile.fxml", l -> {
+//            BossCardTileController ctrl = l.getController();
+//            ctrl.setViewModel(vm);
+//        });
+//        boxDetailHost.getChildren().setAll(root);
+    }
+
+    @Override
+    public void setDetailPreview(ModuleProgressVM vm) {
+//        Node root = FxLoader.load("/tiles/ModuleTile.fxml", l -> {
+//            ModuleTileController ctrl = l.getController();
+//            ctrl.setViewModel(vm);
+//        });
+//        boxDetailHost.getChildren().setAll(root);
+    }
+
+    @Override
+    public void clearDetailPreview() {
+//        boxDetailHost.getChildren().clear();
     }
 }
