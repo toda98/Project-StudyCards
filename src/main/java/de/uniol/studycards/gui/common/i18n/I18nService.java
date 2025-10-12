@@ -52,37 +52,10 @@ public final class I18nService {
     }
 
     /**
-     * Resolves the first key that exists among the provided keys using the current Locale.
-     */
-    public String trFirst(String... keys) {
-        for (String k : keys) {
-            String v = resolve(k, locale.get());
-            if (v != null) return v;
-            v = resolve(k, FALLBACK);
-            if (v != null) return v;
-        }
-        return keys.length > 0 ? keys[0] : "";
-    }
-
-    /**
      * Creates a StringBinding that resolves the given key and updates when the Locale changes.
      */
     public StringBinding bind(String key) {
         return Bindings.createStringBinding(() -> tr(key), locale);
-    }
-
-    /**
-     * Creates a StringBinding that resolves the given key with parameters and updates on Locale changes.
-     */
-    public StringBinding bind(String key, Map<String, ?> params) {
-        return Bindings.createStringBinding(() -> tr(key, params), locale);
-    }
-
-    /**
-     * Creates a StringBinding for the first resolvable key from the list and updates on Locale changes.
-     */
-    public StringBinding bindFirst(String... keys) {
-        return Bindings.createStringBinding(() -> trFirst(keys), locale);
     }
 
 

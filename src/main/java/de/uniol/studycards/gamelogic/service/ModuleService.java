@@ -430,6 +430,7 @@ public class ModuleService {
         this.lockPreparedModulesInLecture = lockPreparedModulesInLecture;
     }
 
+
     // ----------  Private Helper ----------
     private int pickChunk(int pool, int remaining, Random rng) {
         int cap = Math.min(maxRandomChunk, Math.min(remaining, pool));

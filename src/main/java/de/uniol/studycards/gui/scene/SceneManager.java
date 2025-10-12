@@ -78,6 +78,9 @@ public final class SceneManager {
         showInternal(id, title);
     }
 
+    public boolean previousIs(SceneId id) {
+        return !backStack.isEmpty() && backStack.peek() == id;
+    }
 
     // ---------- Show Methods ----------
     public void showStudyModuleOverview() {

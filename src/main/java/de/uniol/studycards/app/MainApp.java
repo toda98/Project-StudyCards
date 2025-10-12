@@ -36,7 +36,7 @@ public class MainApp {
 //        console.run();
 
         /* -------- For ConsoleTestMethods -------- */
-//        final String PID = "TestPlayer";
+        final String PID = "TestPlayer";
 
         // Basis-Infos & Defaults (unabhängig von Auswahl)
 //        ConsoleTestMethods.methodShowGameParameters(gameService);                   // Überblick über alle Parameter

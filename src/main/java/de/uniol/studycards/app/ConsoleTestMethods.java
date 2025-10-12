@@ -182,9 +182,9 @@ public class ConsoleTestMethods {
 
     public static void methodTestChoiceGroup(GameService gameService) {
         List<PlayerCard> all = gameService.getAllPlayerCards();
-        PlayerCard card = all.stream().filter(c -> "C_BOTH_002".equals(c.getCardId())).findFirst().orElse(null);
+        PlayerCard card = all.stream().filter(c -> "PLAYER_BOTH_SPONTANEOUS_STUDY".equals(c.getCardId())).findFirst().orElse(null);
         if (card == null) {
-            System.out.println("Testcard C_BOTH_002 not found.");
+            System.out.println("Testcard PLAYER_BOTH_SPONTANEOUS_STUDY not found.");
             return;
         }
         System.out.println("Teste ChoiceGroup für: " + card.getCardName());
@@ -222,12 +222,12 @@ public class ConsoleTestMethods {
     public static void methodDebugChoiceGroups(GameService gameService) {
         List<PlayerCard> all = gameService.getAllPlayerCards();
         PlayerCard card = all.stream()
-                .filter(c -> "C_BOTH_002".equals(c.getCardId()))
+                .filter(c -> "PLAYER_BOTH_SPONTANEOUS_STUDY".equals(c.getCardId()))
                 .findFirst()
                 .orElse(null);
 
         if (card == null) {
-            System.out.println("Testcard C_BOTH_002 not found.");
+            System.out.println("Testcard PLAYER_BOTH_SPONTANEOUS_STUDY not found.");
             return;
         }
 
