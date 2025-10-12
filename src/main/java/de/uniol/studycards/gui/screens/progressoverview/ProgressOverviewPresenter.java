@@ -182,6 +182,6 @@ public class ProgressOverviewPresenter {
     }
 
     private static int computeProgramRequiredTotal(List<CurriculumAreaDTO> areas) {
-        return 180;
+        return 180; // TODO später in die GameLogic bzw. Datenbank auslagern (requirement-Tabelle)
     }
 }
