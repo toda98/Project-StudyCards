@@ -14,8 +14,6 @@ import de.uniol.studycards.gamelogic.domain.effect.EffectChoiceGroup;
 import de.uniol.studycards.gamelogic.domain.effect.EffectChoiceOption;
 import de.uniol.studycards.gamelogic.domain.module.FieldOfStudy;
 import de.uniol.studycards.gamelogic.domain.module.ModuleState;
-import de.uniol.studycards.gamelogic.domain.player.Player;
-import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import de.uniol.studycards.gamelogic.domain.skill.Skill;
 import de.uniol.studycards.gamelogic.domain.skill.SkillType;
@@ -25,6 +23,12 @@ import de.uniol.studycards.gui.dto.enums.*;
 
 import java.util.*;
 
+/**
+ * Central mapping utility between domain model and GUI DTOs.
+ * Provides static, null-safe converters
+ * Stateless (no caching or I/O); does not access the DB or services
+ * except via data passed in.
+ */
 public final class DtoMapper {
     private DtoMapper() {}
 
@@ -225,9 +229,9 @@ public final class DtoMapper {
         if (rt == null) return ResourceTypeDTO.UNKNOWN;
         return switch (rt) {
             case LEARN_PROGRESS -> ResourceTypeDTO.LEARN_PROGRESS;
-            case STRESS        -> ResourceTypeDTO.STRESS;
-            case ENERGY        -> ResourceTypeDTO.ENERGY;
-            default            -> ResourceTypeDTO.UNKNOWN;
+            case STRESS -> ResourceTypeDTO.STRESS;
+            case ENERGY -> ResourceTypeDTO.ENERGY;
+            default -> ResourceTypeDTO.UNKNOWN;
         };
     }
 
@@ -320,10 +324,10 @@ public final class DtoMapper {
     public static String toDisplayName(RoundPhaseTypeDTO phase) {
         if (phase == null) return "-";
         return switch (phase) {
-            case LECTURE_PERIOD -> "Vorlesungszeit";
-            case EXAMINATION_PERIOD -> "Prüfungsphase";
-            case LECTURE_FREE_PERIOD -> "Vorlesungsfreie Zeit";
-            case REPEAT_EXAMINATION -> "Wiederholungsprüfungen";
+            case LECTURE_PERIOD -> "Vorlesungszeit"; // TODO in i18n auslagern
+            case EXAMINATION_PERIOD -> "Prüfungsphase"; // TODO in i18n auslagern
+            case LECTURE_FREE_PERIOD -> "Vorlesungsfreie Zeit"; // TODO in i18n auslagern
+            case REPEAT_EXAMINATION -> "Wiederholungsprüfungen"; // TODO in i18n auslagern
             case UNKNOWN -> "-";
         };
     }
@@ -342,7 +346,7 @@ public final class DtoMapper {
     }
 
 
-    // ---------- Private Helpers ----------
+    // ---------- Private Methods ----------
     private static String safeName(String name, String fallback) {
         return (name != null && !name.isBlank()) ? name : (fallback != null ? fallback : "Card");
     }

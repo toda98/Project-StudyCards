@@ -11,6 +11,8 @@ public class ChoiceGroupDTO {
         this.options = (options == null) ? List.of() : List.copyOf(options);
     }
 
+
+    // ---------- Getter & Setter ----------
     public String getLabel() { return label; }
     public List<ChoiceOptionDTO> getOptions() { return options; }
 }

@@ -8,6 +8,11 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 
+/**
+ * Simple JavaFX star-rating control (0..maxStars).
+ * Renders Unicode stars (☆/★) in an {@link HBox}; clicking a star sets
+ * the rating to its index, clicking the currently selected star resets to 0.
+ */
 public class StarRatingView extends HBox {
 
     private final int maxStars;
@@ -59,15 +64,17 @@ public class StarRatingView extends HBox {
         }
     }
 
-    /* --- Properties --- */
+    // ---------- Getter & Setter ----------
     public final int getValue() { return value.get(); }
     public final void setValue(int v) {
         if (v < 0) v = 0;
         if (v > maxStars) v = maxStars;
         value.set(v);
     }
-    public final IntegerProperty valueProperty() { return value; }
 
+
+    // ---------- Properties ----------
+    public final IntegerProperty valueProperty() { return value; }
     public final boolean isEditable() { return editable.get(); }
 
 

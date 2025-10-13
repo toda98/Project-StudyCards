@@ -1,13 +1,10 @@
 package de.uniol.studycards.gui.screens.examselection;
 
 import de.uniol.studycards.gui.common.AppFacade;
-import de.uniol.studycards.gui.dto.GameStatusDTO;
-import de.uniol.studycards.gui.dto.ModuleItemDTO;
 import de.uniol.studycards.gui.dto.enums.PhaseTransitionTypeDTO;
 import de.uniol.studycards.gui.dto.enums.RoundPhaseTypeDTO;
 import de.uniol.studycards.gui.scene.SceneManager;
 import de.uniol.studycards.gui.screencomponents.moduleexam.ModuleExamVM;
-import javafx.application.Platform;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,11 +23,6 @@ public class ExamSelectionPresenter {
         this.view = view;
         this.sceneManager = sceneManager;
         this.view.setPresenter(this);
-    }
-
-    public void setModules(List<ModuleExamVM> list) {
-        modules.clear();
-        if (list != null) modules.addAll(list);
     }
 
     public void onInit() {
@@ -60,7 +52,7 @@ public class ExamSelectionPresenter {
     }
 
 
-    // ---------- Actions ----------
+    // ---------- Actions: Buttons ----------
     public void onSkipClicked() {
         appFacade.skipRetakeAndAdvanceSemester();
         sceneManager.showStudyModuleOverview();
@@ -96,7 +88,14 @@ public class ExamSelectionPresenter {
     public void onHelpClicked()    { view.showInfo("Hilfe (später)"); }
 
 
-    // ---------- Private Helper ----------
+    // ---------- Getter & Setter ----------
+    public void setModules(List<ModuleExamVM> list) {
+        modules.clear();
+        if (list != null) modules.addAll(list);
+    }
+
+
+    // ---------- Private Methods ----------
     private void titleChanger() {
         PhaseTransitionTypeDTO transition = appFacade.getLastPhaseTransitionType();
 

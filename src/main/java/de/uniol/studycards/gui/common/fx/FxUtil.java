@@ -5,6 +5,10 @@ import javafx.animation.Timeline;
 import javafx.scene.Node;
 import javafx.util.Duration;
 
+/**
+ * Small JavaFX utility helpers.
+ * Currently provides a CSS-based blink effect for any {@link Node}.
+ */
 public class FxUtil {
     public static void blinkNode(Node node, String cssClass, int times, double interval) {
         if (node == null || cssClass == null || times <= 0) return;

@@ -13,25 +13,20 @@ import java.util.List;
 import java.util.Map;
 
 public class CharacterRatingController implements ICharacterRatingView {
+    private CharacterRatingPresenter presenter;
 
-    // Linke Spalte
-    @FXML private ListView<CharacteristicDTO> listTraits;
-
-    // Mittlere Spalte
-    @FXML private Label lblTraitTitle;
-    @FXML private TextArea txtTraitDescription;
-    @FXML private ListView<String> listTraitEffects;
-
-    // Rechte Spalte
-    @FXML private ListView<String> listSummaryEffects;
-    @FXML private ListView<String> listSummarySkills;
-
+    // ---------- For Live Updates ----------
     private final ObservableList<CharacteristicDTO> traitData = FXCollections.observableArrayList();
     private final ObservableList<String> traitEffectsData = FXCollections.observableArrayList();
     private final ObservableList<String> summaryEffectsData = FXCollections.observableArrayList();
     private final ObservableList<String> summarySkillsData  = FXCollections.observableArrayList();
 
-    private CharacterRatingPresenter presenter;
+    @FXML private ListView<CharacteristicDTO> listTraits;
+    @FXML private Label lblTraitTitle;
+    @FXML private TextArea txtTraitDescription;
+    @FXML private ListView<String> listTraitEffects;
+    @FXML private ListView<String> listSummaryEffects;
+    @FXML private ListView<String> listSummarySkills;
 
     @FXML
     private void initialize() {
@@ -52,7 +47,7 @@ public class CharacterRatingController implements ICharacterRatingView {
     }
 
 
-    // ---------- Actions ----------
+    // ---------- Action: Buttons ----------
     @FXML private void onOptionClicked() { showInfo("Optionen sind noch nicht implementiert."); }
     @FXML private void onBackClicked()   { if (presenter != null) presenter.onBackButton(); }
     @FXML private void onHelpClicked()   { if (presenter != null) presenter.onHelpButton(); }
@@ -60,20 +55,26 @@ public class CharacterRatingController implements ICharacterRatingView {
     @FXML private void onConfirmClicked(){ if (presenter != null) presenter.onConfirmButton(); }
 
 
-    // ---------- View-Interface ----------
+    // ---------- ICharacterRatingView ----------
     @Override
-    public void setCharacteristics(List<CharacteristicDTO> list) {
-        traitData.setAll(list);
-        listTraits.setItems(traitData);
+    public void setPresenter(CharacterRatingPresenter presenter) {
+        this.presenter = presenter;
+        listTraits.setCellFactory(lv -> new CharacteristicCell(this.presenter));
         listTraits.refresh();
     }
 
     @Override
-    public void selectCharacteristicByIndex(int index) {
-        if (index >= 0 && index < traitData.size()) {
-            listTraits.getSelectionModel().select(index);
-            listTraits.scrollTo(index);
-        }
+    public void showInfo(String message) {
+        Alert a = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
+        a.setHeaderText(null);
+        a.showAndWait();
+    }
+
+    @Override
+    public void showError(String message) {
+        Alert a = new Alert(Alert.AlertType.ERROR, message, ButtonType.OK);
+        a.setHeaderText("Hinweis");
+        a.showAndWait();
     }
 
     @Override
@@ -120,24 +121,18 @@ public class CharacterRatingController implements ICharacterRatingView {
     }
 
     @Override
-    public void showInfo(String message) {
-        Alert a = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
-        a.setHeaderText(null);
-        a.showAndWait();
-    }
-
-    @Override
-    public void showError(String message) {
-        Alert a = new Alert(Alert.AlertType.ERROR, message, ButtonType.OK);
-        a.setHeaderText("Hinweis");
-        a.showAndWait();
-    }
-
-    @Override
-    public void setPresenter(CharacterRatingPresenter presenter) {
-        this.presenter = presenter;
-        listTraits.setCellFactory(lv -> new CharacteristicCell(this.presenter));
+    public void setCharacteristics(List<CharacteristicDTO> list) {
+        traitData.setAll(list);
+        listTraits.setItems(traitData);
         listTraits.refresh();
+    }
+
+    @Override
+    public void selectCharacteristicByIndex(int index) {
+        if (index >= 0 && index < traitData.size()) {
+            listTraits.getSelectionModel().select(index);
+            listTraits.scrollTo(index);
+        }
     }
 
     @Override

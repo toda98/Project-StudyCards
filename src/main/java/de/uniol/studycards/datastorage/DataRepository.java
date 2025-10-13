@@ -41,9 +41,7 @@ public class DataRepository {
     private final ModuleSkillRewardStorage moduleSkillRewardStorage;
     private final CurriculumStorage curriculumStorage;
 
-    /**
-     * Creates a repository backed by the given database manager.
-     */
+
     public DataRepository(DatabaseManager db) {
         this.db = db;
         this.gameParametersStorage = new GameParametersStorage();
@@ -56,12 +54,6 @@ public class DataRepository {
         this.curriculumStorage = new CurriculumStorage();
     }
 
-    /**
-     * Loads all default game parameters from the database.
-     *
-     * @return game parameters including configuration for player, cards, and rules
-     * @throws SQLException on database access errors
-     */
     public GameParameters  loadAllGameParameters() throws SQLException {
         try (Connection dbConnection = db.getConnection()) {
             GameParameters  gp = gameParametersStorage.loadGameParameters(dbConnection);
@@ -70,12 +62,6 @@ public class DataRepository {
         }
     }
 
-    /**
-     * Loads all player cards and attaches effects and choice groups.
-     *
-     * @return list of fully populated {@link PlayerCard} objects
-     * @throws SQLException if any read operation fails
-     */
     public List<PlayerCard> loadAllPlayerCards() throws SQLException {
         try (Connection dbConnection = db.getConnection()) {
             List<PlayerCard> playerCards = cardStorage.loadPlayerCardsBasic(dbConnection);
@@ -87,20 +73,14 @@ public class DataRepository {
     }
 
     public List<BossCard> loadAllBossCards() throws SQLException {
-        try (Connection c = db.getConnection()) {
-            List<BossCard> cards = cardStorage.loadBossCardsBasic(c);
-            cardStorage.loadAndAttachEffectsBoss(c, cards);
-            c.commit();
+        try (Connection dbConnection = db.getConnection()) {
+            List<BossCard> cards = cardStorage.loadBossCardsBasic(dbConnection);
+            cardStorage.loadAndAttachEffectsBoss(dbConnection, cards);
+            dbConnection.commit();
             return cards;
         }
     }
 
-    /**
-     * Loads all fields of study ordered by name.
-     *
-     * @return list of {@link FieldOfStudy}
-     * @throws SQLException if the query fails
-     */
     public List<FieldOfStudy> loadAllFieldOfStudy() throws SQLException {
         try (Connection dbConnection = db.getConnection()) {
             List<FieldOfStudy> list = fieldOfStudyStorage.loadFieldOfStudy(dbConnection);
@@ -109,139 +89,67 @@ public class DataRepository {
         }
     }
 
-    /**
-     * Loads all characteristics.
-     *
-     * @return list of {@link Characteristic}
-     * @throws SQLException if the query fails
-     */
     public List<Characteristic> loadAllCharacteristics() throws SQLException {
-        try (Connection c = db.getConnection()) {
-            List<Characteristic> list = characteristicStorage.loadAllCharacteristics(c);
-            c.commit();
+        try (Connection dbConnection = db.getConnection()) {
+            List<Characteristic> list = characteristicStorage.loadAllCharacteristics(dbConnection);
+            dbConnection.commit();
             return list;
         }
     }
 
-    /**
-     * Loads the complete mapping of characteristic --> skill bonuses.
-     * <p>
-     * The returned map is keyed by {@code characteristic_id}. Database values
-     * for {@code operator} must match {@link OperatorType} names.
-     * Nullable columns ({@code value_max}, {@code increments}) are read via
-     * {@link ResultSet#getObject(String)} to preserve nulls.
-     * </p>
-     *
-     * @return map of characteristicId --> list of {@link CharTraitSkillBonus}
-     * @throws SQLException if the query fails
-     */
     public Map<String, List<CharTraitSkillBonus>> loadAllCharTraitSkillBonuses() throws SQLException {
-        try (Connection c = db.getConnection()) {
-            String sql = """
-                SELECT character_trait_id, skill_id, operator, value_min, value_max, increments
-                FROM character_trait_skill_bonus_map
-            """;
-            Map<String, List<CharTraitSkillBonus>> map = new HashMap<>();
-            try (PreparedStatement ps = c.prepareStatement(sql);
-                 ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    CharTraitSkillBonus b = new CharTraitSkillBonus(
-                            rs.getString("character_trait_id"),
-                            rs.getString("skill_id"),
-                            OperatorType.valueOf(rs.getString("operator")),
-                            rs.getInt("value_min"),
-                            (Integer) rs.getObject("value_max"),
-                            (Integer) rs.getObject("increments")
-                    );
-                    map.computeIfAbsent(b.characteristicId, k -> new ArrayList<>()).add(b);
-                }
-            }
-            c.commit();
+        try (Connection dbConnection = db.getConnection()) {
+            Map<String, List<CharTraitSkillBonus>> map =
+                    characteristicStorage.loadAllCharTraitSkillBonuses(dbConnection);
+            dbConnection.commit();
             return map;
         }
     }
 
-    /**
-     * Loads all skills joined with their types.
-     *
-     * @return list of {@link Skill}
-     * @throws SQLException if the query fails
-     */
     public List<Skill> loadAllSkills() throws SQLException {
-        try (Connection c = db.getConnection()) {
-            List<Skill> list = skillStorage.loadAllSkills(c);
-            c.commit();
+        try (Connection dbConnection = db.getConnection()) {
+            List<Skill> list = skillStorage.loadAllSkills(dbConnection);
+            dbConnection.commit();
             return list;
         }
     }
 
-    /**
-     * Convenience wrapper to load subject-specific skills for a field of study.
-     * Opens, commits, and closes its own connection.
-     *
-     * @param fieldId field_of_study_id
-     * @return list of subject-specific skills
-     * @throws SQLException on database errors
-     */
     public List<Skill> loadSubjectSpecificSkillsForFieldOfStudy(String fieldId) throws SQLException {
-        try (Connection c = db.getConnection()) {
-            List<Skill> list = skillStorage.loadSubjectSpecificSkillsForFieldOfStudy(c, fieldId);
-            c.commit();
+        try (Connection dbConnection = db.getConnection()) {
+            List<Skill> list = skillStorage.loadSubjectSpecificSkillsForFieldOfStudy(dbConnection, fieldId);
+            dbConnection.commit();
             return list;
         }
     }
 
-    /**
-     * Convenience wrapper to load interdisciplinary plus subject-specific skills for a field.
-     * Opens, commits, and closes its own connection.
-     *
-     * @param fieldId field_of_study_id
-     * @return relevant skills for the field (interdisciplinary + subject-specific)
-     * @throws SQLException on database errors
-     */
     public List<Skill> loadSkillsForFieldOfStudyIncludingInterdisciplinary(String fieldId) throws SQLException {
-        try (Connection c = db.getConnection()) {
-            List<Skill> list = skillStorage.loadSkillsForFieldOfStudyIncludingInterdisciplinary(c, fieldId);
-            c.commit();
+        try (Connection dbConnection = db.getConnection()) {
+            List<Skill> list = skillStorage.loadSkillsForFieldOfStudyIncludingInterdisciplinary(dbConnection, fieldId);
+            dbConnection.commit();
             return list;
         }
     }
 
-    /**
-     * Loads all modules for a given field of study.
-     *
-     * @param fieldId identifier of the field of study
-     * @return list of modules belonging to the field of study
-     * @throws SQLException on database access errors
-     */
     public List<Module> loadModulesForFieldOfStudy(String fieldId) throws SQLException {
-        try (Connection c = db.getConnection()) {
-            List<Module> list = moduleStorage.loadModulesForField(c, fieldId);
-            c.commit();
+        try (Connection dbConnection = db.getConnection()) {
+            List<Module> list = moduleStorage.loadModulesForField(dbConnection, fieldId);
+            dbConnection.commit();
             return list;
         }
     }
 
-    /**
-     * Loads skill rewards for each module.
-     * The result is a nested map where the first key is the module ID,
-     * the second key is the skill ID, and the value is the reward amount.
-     *
-     * @return mapping of modules to their skill rewards
-     * @throws SQLException on database access errors
-     */
     public Map<String, Map<String, Integer>> loadSkillRewardsPerModule() throws SQLException {
-        try (Connection c = db.getConnection()) {
-            Map<String, Map<String, Integer>> map = moduleSkillRewardStorage.loadSkillRewardsPerModule(c);
-            c.commit();
+        try (Connection dbConnection = db.getConnection()) {
+            Map<String, Map<String, Integer>> map = moduleSkillRewardStorage.loadSkillRewardsPerModule(dbConnection);
+            dbConnection.commit();
             return map;
         }
     }
 
     public List<CurriculumArea> loadCurriculumAreas(String fieldId) throws SQLException {
-        try (Connection c = db.getConnection()) {
-            List<CurriculumArea> list = curriculumStorage.loadAreasWithModules(c, fieldId);
-            c.commit();
+        try (Connection dbConnection = db.getConnection()) {
+            List<CurriculumArea> list = curriculumStorage.loadAreasWithModules(dbConnection, fieldId);
+            dbConnection.commit();
             return list;
         }
     }

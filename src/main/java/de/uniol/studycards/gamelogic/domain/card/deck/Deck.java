@@ -1,13 +1,12 @@
 package de.uniol.studycards.gamelogic.domain.card.deck;
 
 import de.uniol.studycards.gamelogic.domain.card.Card;
-import de.uniol.studycards.gamelogic.domain.card.PlayerCard;
 
 import java.util.*;
 
 /**
- * FIFO deck of {@link PlayerCard}s backed by a deque.
- * <p>Not thread-safe. Randomization is deterministic given the seed.</p>
+ * FIFO deck of {@link Card}s backed by a deque.
+ * <p>Randomization is deterministic given the seed.</p>
  */
 public class Deck<T extends Card> {
     private final Deque<T> cards;   // Kartenstapel
@@ -21,7 +20,7 @@ public class Deck<T extends Card> {
     }
 
     public T drawCard() {
-        return cards.pollFirst(); // null wenn leer
+        return cards.pollFirst();
     }
 
     public List<T> drawCards(int n) {
@@ -52,7 +51,7 @@ public class Deck<T extends Card> {
         return cards.isEmpty();
     }
 
-    // Getter & Setter
+    // ---------- Getter & Setter ----------
     public int getHandSize() {
         return handSize;
     }

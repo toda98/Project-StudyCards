@@ -28,6 +28,8 @@ public class FieldOfStudyPresenter {
         view.setItems(items);
     }
 
+
+    // ---------- Actions: Buttons ----------
     public void onConfirmButton() {
         String selectedId = view.getSelectedId();
         if (selectedId == null || selectedId.isBlank()) {

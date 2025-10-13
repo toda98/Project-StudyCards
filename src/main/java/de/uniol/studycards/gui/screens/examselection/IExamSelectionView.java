@@ -6,12 +6,12 @@ import java.util.List;
 public interface IExamSelectionView {
     void setPresenter(ExamSelectionPresenter presenter);
 
+    void showInfo(String msg);
+    void showError(String msg);
+
     void setTitle(String titleText);
     void setHintText(String hint);
 
     void showModules(List<ModuleExamVM> modules);
     List<ModuleExamVM> getCurrentModules();
-
-    void showInfo(String msg);
-    void showError(String msg);
 }

@@ -1,10 +1,8 @@
 package de.uniol.studycards.gamelogic;
 
-import de.uniol.studycards.gamelogic.domain.card.CardPhaseType;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
-import de.uniol.studycards.gamelogic.service.GameService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -119,7 +117,7 @@ class GameContextTest {
         ctx.setSemesterModuleIds(List.of("m1","m2"));
         ctx.enableLectureProgressMode(true);
 
-        // einfacher driver: Punkte direkt in den Puffer schreiben
+        // Punkte direkt in den Puffer schreiben
         Random r = ctx.getRng();
         int pool = 10, applied = 0;
         while (pool > 0) {

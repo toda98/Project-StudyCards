@@ -1,4 +1,3 @@
-// src/test/java/de/uniol/studycards/gamelogic/service/ModuleServiceMinibossTest.java
 package de.uniol.studycards.gamelogic.service;
 
 import de.uniol.studycards.datastorage.DataRepository;

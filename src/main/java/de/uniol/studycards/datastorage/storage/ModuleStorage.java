@@ -10,28 +10,13 @@ import java.util.*;
  *
  * <p>The {@code ModuleStorage} loads basic module data, prerequisites,
  * and minimum credit requirements from the database. It can combine
- * this information into {@link de.uniol.studycards.gamelogic.domain.module.Module}
+ * this information into {@link Module}
  * objects that represent modules within a specific field of study.</p>
- *
- * <h2>Responsibilities:</h2>
- * <ul>
- *   <li>Loading basic module information (ID, name, credits).</li>
- *   <li>Loading prerequisites between modules (required modules).</li>
- *   <li>Loading minimum credit requirements before a module can be attempted.</li>
- *   <li>Assembling all of the above into complete module objects.</li>
- * </ul>
- *
- * <p>Helper class {@link BasicRow} is used for lightweight queries before
- * mapping results into domain objects.</p>
  */
 public class ModuleStorage {
 
     /**
      * Loads basic module information for all modules in the database.
-     *
-     * @param c database connection
-     * @return mapping of module IDs to basic information (name, credits)
-     * @throws SQLException on database errors
      */
     public Map<String, BasicRow> loadBasicModules(Connection c) throws SQLException {
         String sql = """
@@ -58,11 +43,6 @@ public class ModuleStorage {
      *
      * <p>Prerequisites are defined in {@code requirement_module_map} with type {@code MODULE_PASSED}.
      * Each entry specifies that a module requires another module to be passed before enrollment.</p>
-     *
-     * @param c       database connection
-     * @param fieldId identifier of the field of study
-     * @return mapping of module IDs to a list of required module IDs
-     * @throws SQLException on database errors
      */
     public Map<String, List<String>> loadModulePrereqsForField(Connection c, String fieldId) throws SQLException {
         String sql = """
@@ -92,11 +72,6 @@ public class ModuleStorage {
      * <p>Requirements are defined in {@code requirement_module_map} with type {@code MIN_CREDITS}.
      * Each entry specifies that a player must have earned a minimum number of credits before
      * enrolling in the module.</p>
-     *
-     * @param c       database connection
-     * @param fieldId identifier of the field of study
-     * @return mapping of module IDs to their minimum required credits
-     * @throws SQLException on database errors
      */
     public Map<String, Integer> loadMinCreditsReqsForField(Connection c, String fieldId) throws SQLException {
         String sql = """
@@ -128,11 +103,6 @@ public class ModuleStorage {
      * {@link #loadModulePrereqsForField(Connection, String)}, and
      * {@link #loadMinCreditsReqsForField(Connection, String)}. It then filters
      * by modules assigned to the given field of study in {@code field_of_study_module_map}.</p>
-     *
-     * @param c       database connection
-     * @param fieldId identifier of the field of study
-     * @return list of fully constructed {@link de.uniol.studycards.gamelogic.domain.module.Module} objects
-     * @throws SQLException on database errors
      */
     public List<Module> loadModulesForField(Connection c, String fieldId) throws SQLException {
         Map<String, BasicRow> base = loadBasicModules(c);
@@ -157,7 +127,7 @@ public class ModuleStorage {
         List<Module> list = new ArrayList<>();
         for (String mid : allowed) {
             BasicRow br = base.get(mid);
-            if (br == null) continue; // defensiv
+            if (br == null) continue;
             List<String> reqs = prereq.getOrDefault(mid, List.of());
             Integer mc = minCred.get(mid);
             list.add(new Module(br.id, br.name, br.credits, reqs, mc));
@@ -165,10 +135,7 @@ public class ModuleStorage {
         return list;
     }
 
-    /**
-     * Row representation of a module with only
-     * ID, name, and credit points.
-     */
+
     public static final class BasicRow {
         public final String id;
         public final String name;

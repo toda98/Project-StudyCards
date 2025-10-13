@@ -30,7 +30,6 @@
                 <font><Font name="System Bold" size="24" /></font>
             </Label>
 
-            <!-- Scrollbarer Kasten -->
             <BorderPane maxWidth="600">
                 <center>
                     <ScrollPane fitToWidth="true" prefViewportHeight="380" prefViewportWidth="560">

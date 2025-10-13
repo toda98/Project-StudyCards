@@ -11,6 +11,8 @@ public abstract class Card {
     private String cardDescription;
     private CardPhaseType[] cardPhaseType;
 
+
+    // ---------- Getter & Setter ----------
     public String getCardId() { return cardId; }
     public void setCardId(String cardId) { this.cardId = cardId; }
     public String getCardName() { return cardName; }

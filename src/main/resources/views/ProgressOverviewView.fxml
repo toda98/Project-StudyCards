@@ -31,9 +31,7 @@
 
     <center>
         <VBox spacing="16">
-            <!-- OBERER 3er-Block -->
             <HBox prefHeight="413.0" prefWidth="1248.0" spacing="16">
-                <!-- Links oben: Ausgewählte Module -->
                 <VBox maxHeight="1.7976931348623157E308" prefHeight="327.0" prefWidth="394.0" spacing="8" HBox.hgrow="ALWAYS">
                     <Label fx:id="lblSelectedHeader" maxWidth="1.7976931348623157E308" style="-fx-font-size: 21px; -fx-font-weight: bold;" text="Ausgewählte Modulliste von –" />
                     <ScrollPane fx:id="spSelectedModules" fitToWidth="true" focusTraversable="false" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" prefHeight="288.0" prefWidth="375.0">
@@ -47,7 +45,6 @@
                     </ScrollPane>
                 </VBox>
 
-                <!-- Mitte oben: Curriculum-Checkliste (als Tabelle) -->
                 <VBox prefHeight="291.0" prefWidth="543.0" spacing="8">
                     <Label style="-fx-font-size: 21px; -fx-font-weight: bold;" text="Curriculum – Checkliste" />
                     <TableView fx:id="tblChecklist" focusTraversable="false" maxHeight="1.7976931348623157E308">
@@ -58,7 +55,6 @@
                     </TableView>
                 </VBox>
 
-                <!-- Rechts oben: Semesterinfo und aktive Ereignisse -->
                 <VBox maxHeight="1.7976931348623157E308" prefWidth="280" spacing="8">
                     <VBox spacing="6" style="-fx-background-color: white; -fx-border-color: lightgray;">
                         <padding>
@@ -86,9 +82,7 @@
                 </padding>
             </HBox>
 
-            <!-- UNTERER 2er-Block -->
             <HBox spacing="16" VBox.vgrow="ALWAYS">
-                <!-- Links unten: Moduldetails (breit) -->
                 <BorderPane style="-fx-background-color: white; -fx-background-radius: 8; -fx-border-color: lightgray; -fx-border-radius: 8;" HBox.hgrow="ALWAYS">
                     <center>
                         <VBox prefHeight="383.0" prefWidth="821.0" spacing="3.0">
@@ -131,7 +125,6 @@
                             <Separator />
 
                             <HBox spacing="16">
-                                <!-- Prüfungsform -->
                                 <VBox prefHeight="126.0" prefWidth="155.0" spacing="6" style="-fx-background-color: #fafafa; -fx-border-color: #e5e5e5;" HBox.hgrow="ALWAYS">
                                     <padding>
                                         <Insets bottom="8" left="8" right="8" top="8" />
@@ -143,7 +136,6 @@
                            </HBox.margin>
                                 </VBox>
 
-                                <!-- Skill-Zuwachs -->
                                 <VBox prefHeight="192.0" prefWidth="342.0" spacing="6" style="-fx-background-color: #fafafa; -fx-border-color: #e5e5e5;" HBox.hgrow="ALWAYS">
                                     <padding>
                                         <Insets bottom="8" left="8" right="8" top="8" />
@@ -155,7 +147,6 @@
                            </HBox.margin>
                                 </VBox>
 
-                                <!-- Versuche -->
                                 <VBox spacing="6" style="-fx-background-color: #fafafa; -fx-border-color: #e5e5e5;" HBox.hgrow="ALWAYS">
                                     <padding>
                                         <Insets bottom="8" left="8" right="8" top="8" />
@@ -171,7 +162,6 @@
                         </VBox>
                     </center>
 
-                    <!-- Rechts im selben Block: Modulbelohnung (Platzhalter-Karte) -->
                     <right>
                         <VBox alignment="TOP_CENTER" spacing="6" style="-fx-border-color: #e5e5e5; -fx-border-width: 0 0 0 1;">
                             <padding>
@@ -184,7 +174,6 @@
                     </right>
                 </BorderPane>
 
-                <!-- Rechts unten: Buttons (schmal) -->
                 <VBox alignment="BOTTOM_CENTER" prefWidth="220" spacing="8">
                     <VBox alignment="CENTER">
                         <children>

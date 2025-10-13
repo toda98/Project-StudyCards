@@ -17,6 +17,8 @@ public enum SceneId {
         this.cssFile = cssFile;
     }
 
+
+    // ---------- Getter & Setter ----------
     public String getCssFile() {
         return cssFile;
     }

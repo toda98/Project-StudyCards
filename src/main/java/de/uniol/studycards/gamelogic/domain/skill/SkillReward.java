@@ -17,6 +17,9 @@ public class SkillReward {
     public SkillReward(String skillId, int rewardValue) {
         this.skillRewardId = skillId; this.rewardValue = rewardValue;
     }
+
+
+    // ---------- Getter & Setter ----------
     public String getSkillId() { return skillRewardId; }
     public int getDelta() { return rewardValue; }
 }

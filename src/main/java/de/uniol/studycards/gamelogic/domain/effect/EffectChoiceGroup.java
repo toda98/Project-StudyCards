@@ -44,7 +44,7 @@ public class EffectChoiceGroup {
         return options.get(options.size() - 1).getEffect();
     }
 
-    // Getter & Setter
+    // ---------- Getter & Setter ----------
     public String getGroupId() { return groupId; }
     public String getPickMode() { return pickMode; }
     public List<EffectChoiceOption> getOptions() { return options; }

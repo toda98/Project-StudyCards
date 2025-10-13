@@ -9,22 +9,20 @@ import javafx.scene.paint.Color;
 import java.util.*;
 
 public class StudyModuleOverviewController implements IStudyModuleOverviewView {
+    private StudyModuleOverviewPresenter presenter;
+
+    private final Set<String> selected = new LinkedHashSet<>();
 
     @FXML private VBox boxAreas;
     @FXML private VBox boxFilters;
-
     @FXML private CheckBox chkShowBase;
     @FXML private CheckBox chkShowAdvanced;
     @FXML private CheckBox chkShowSpecialization;
     @FXML private CheckBox chkShowProf;
     @FXML private CheckBox chkShowPrac;
     @FXML private CheckBox chkShowBam;
-
     @FXML private CheckBox chkHidePassed;
     @FXML private CheckBox chkHideFulfilledAreas;
-
-    private StudyModuleOverviewPresenter presenter;
-    private final Set<String> selected = new LinkedHashSet<>();
 
     @FXML
     private void initialize() {
@@ -40,6 +38,14 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
         if (chkHideFulfilledAreas != null) chkHideFulfilledAreas.selectedProperty().addListener((o, a, b) -> onFilterChanged());
     }
 
+
+    // ---------- Action: Buttons ----------
+    @FXML private void onOptionClicked()  { showInfo("Optionen sind noch nicht implementiert."); }
+    @FXML private void onBackClicked()    { if (presenter != null) presenter.onBack(); }
+    @FXML private void onHelpClicked()    { if (presenter != null) presenter.onHelp(); }
+    @FXML private void onConfirmClicked() {
+        if (presenter != null) presenter.onConfirm(new ArrayList<>(selected));
+    }
     private void onFilterChanged() {
         if (presenter != null) presenter.onFilterChanged(
                 chkShowBase.isSelected(),
@@ -54,22 +60,29 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
     }
 
 
-    // ---------- Buttons ----------
-    @FXML private void onOptionClicked()  { showInfo("Optionen sind noch nicht implementiert."); }
-    @FXML private void onBackClicked()    { if (presenter != null) presenter.onBack(); }
-    @FXML private void onHelpClicked()    { if (presenter != null) presenter.onHelp(); }
-    @FXML private void onConfirmClicked() {
-        if (presenter != null) presenter.onConfirm(new ArrayList<>(selected));
+    // ---------- IStudyModuleOverviewView ----------
+    @Override
+    public void setPresenter(StudyModuleOverviewPresenter presenter) {
+        this.presenter = presenter;
     }
 
+    @Override
+    public void showInfo(String message) {
+        Alert a = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
+        a.setHeaderText(null); a.showAndWait();
+    }
 
-    // ---------- View-Interface ----------
+    @Override
+    public void showError(String message) {
+        Alert a = new Alert(Alert.AlertType.ERROR, message, ButtonType.OK);
+        a.setHeaderText("Hinweis"); a.showAndWait();
+    }
+
     @Override
     public void renderAreas(List<AreaBlock> blocks) {
         boxAreas.getChildren().clear();
 
         for (AreaBlock b : blocks) {
-            // Header (Name links, KP rechts)
             HBox header = new HBox();
             header.setPadding(new Insets(4, 8, 4, 8));
             header.setSpacing(8);
@@ -77,19 +90,16 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
             lblName.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
             Region spacer = new Region(); HBox.setHgrow(spacer, Priority.ALWAYS);
 
-            // FIX: Anzeige nutzt jetzt requiredDisplay (String)
             Label lblKP = new Label(String.format("%d | %s", b.earned, b.requiredDisplay));
             lblKP.setStyle("-fx-font-size: 16px; -fx-alignment: CENTER-RIGHT;");
             header.getChildren().addAll(lblName, spacer, lblKP);
 
-            // Grid/Flow für Module
             FlowPane flow = new FlowPane();
             flow.setHgap(8);
             flow.setVgap(8);
             flow.setPadding(new Insets(8, 8, 12, 8));
             flow.setPrefWrapLength(900);
 
-            // LOGIK: Erfüllung gegen requiredForTotal prüfen
             boolean areaFulfilled = (b.requiredForTotal > 0) && (b.earned >= b.requiredForTotal);
 
             for (ModuleTile t : b.tiles) {
@@ -146,35 +156,15 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
         }
     }
 
-    @Override
-    public void showInfo(String message) {
-        Alert a = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
-        a.setHeaderText(null); a.showAndWait();
-    }
 
-    @Override
-    public void showError(String message) {
-        Alert a = new Alert(Alert.AlertType.ERROR, message, ButtonType.OK);
-        a.setHeaderText("Hinweis"); a.showAndWait();
-    }
-
-    @Override
-    public void setPresenter(StudyModuleOverviewPresenter presenter) {
-        this.presenter = presenter;
-    }
-
-    /* ---------- VM für Render ---------- */
+    // ---------- VM für Render ----------
     public static final class AreaBlock {
         public final String areaId;
         public final String areaTitle;
         public final String curriculumTypeId;
-
         public final int earned;
-
-        // NEU: beides mitgeben
         public final int requiredForTotal;
         public final String requiredDisplay;
-
         public final List<ModuleTile> tiles;
 
         public AreaBlock(String areaId,

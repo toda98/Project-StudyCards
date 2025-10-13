@@ -29,7 +29,7 @@ public class EffectEventTrigger {
     }
 
 
-    // Getter & Setter
+    // ---------- Getter & Setter ----------
     public double getChance() {
         return chance;
     }

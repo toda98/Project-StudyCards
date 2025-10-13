@@ -1,6 +1,5 @@
 package de.uniol.studycards.gamelogic.domain.effect;
 
-import de.uniol.studycards.gamelogic.GameContext;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 
 /**
@@ -16,7 +15,7 @@ import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
  */
 public class EffectDelayed {
     private String id;
-    private String scope;      // NEXT_BOSS, NEXT_CARD, SELF, MODULE
+    private String scope; // NEXT_BOSS, NEXT_CARD, SELF, MODULE
     private ResourceType resourceType;
     private String operator;
     private int amount;
@@ -30,5 +29,4 @@ public class EffectDelayed {
         this.amount = amount;
         this.expiresWhen = expiresWhen;
     }
-
 }

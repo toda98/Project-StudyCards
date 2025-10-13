@@ -21,11 +21,10 @@ import javafx.scene.layout.*;
 import java.util.List;
 
 public class CardGameController implements ICardGameView {
-
     private CardGamePresenter presenter;
+
     private int pendingSelectedEnergyCost = 0;
 
-    // ---------- FXML: linke Seite ----------
     @FXML private BorderPane bpSelectedCards;
     @FXML private FlowPane flowModuleTiles;
     @FXML private FlowPane flowSelected;
@@ -33,51 +32,76 @@ public class CardGameController implements ICardGameView {
     @FXML private FlowPane flowBossCards;
     @FXML private HBox boxDetailHost;
     @FXML private Label lblModuleLpBreakdown;
-
-    // ---------- FXML: rechte Seite ----------
     @FXML private Label lblPhase;
     @FXML private Label lblRound;
     @FXML private Label lblStress;
     @FXML private ProgressBar pbStress;
     @FXML private Label lblEnergy;
     @FXML private FlowPane flowEnergyStars;
-
-    // ---------- FXML: Effekt-Zusammenfassung ----------
     @FXML private Label lblEffectSummary;
-
-    // ---------- FXML: Buttons ----------
     @FXML private Button btnEndTurn;
     @FXML private Button btnHelp;
-
-    // ---------- FXML: Text ----------
     @FXML private Label lblBreakdown;
 
     @FXML
     private void initialize() {}
 
 
+    // ---------- Action: Buttons ----------
+    @FXML
+    private void onEndTurnClicked() {
+        if (presenter != null) presenter.onEndTurnClicked();
+    }
+
+    @FXML
+    private void onHelpClicked() {
+        if (presenter != null) presenter.onHelpClicked();
+    }
+
+    @FXML
+    private void onOptionsClicked() {
+        if (presenter != null) presenter.onOptionsClicked();
+    }
+
+
     // ---------- ICardGameView ----------
     @Override
+    public void setPresenter(CardGamePresenter presenter) {
+        this.presenter = presenter;
+        presenter.onInit();
+    }
+
+    @Override
+    public void showInfo(String message) {
+        System.out.println("[INFO] " + message);
+    }
+
+    @Override
+    public void showError(String message) {
+        System.err.println("[ERROR] " + message);
+    }
+
+    @Override
     public void bindModules(ObservableList<ModuleProgressVM> modules) {
-        renderModules(modules); // initial render
+        renderModules(modules);
         modules.addListener((ListChangeListener<ModuleProgressVM>) c -> renderModules(modules));
     }
 
     @Override
     public void bindHandCards(ObservableList<PlayerCardVM> hand) {
-        renderHand(hand); // initialer Render
+        renderHand(hand);
         hand.addListener((ListChangeListener<PlayerCardVM>) change -> renderHand(hand));
     }
 
     @Override
     public void bindSelectedCards(ObservableList<PlayerCardVM> selected) {
-        renderSelected(selected); // initialer Render
+        renderSelected(selected);
         selected.addListener((ListChangeListener<PlayerCardVM>) change -> renderSelected(selected));
     }
 
     @Override
     public void bindBossCards(ObservableList<BossCardVM> bosses) {
-        renderBosses(bosses); // initialer Render
+        renderBosses(bosses);
         bosses.addListener((ListChangeListener<BossCardVM>) change -> renderBosses(bosses));
     }
 
@@ -144,45 +168,8 @@ public class CardGameController implements ICardGameView {
         lblEffectSummary.setText(text == null ? "" : text);
     }
 
-    @Override
-    public void showInfo(String message) {
-        // Minimal: Console; ersetze durch Dialog/Toast
-        System.out.println("[INFO] " + message);
-    }
 
-    @Override
-    public void showError(String message) {
-        System.err.println("[ERROR] " + message);
-    }
-
-
-    // ---------- Getter & Setter ----------
-    @Override
-    public void setPresenter(CardGamePresenter presenter) {
-        this.presenter = presenter;
-        presenter.onInit();
-    }
-    public CardGamePresenter getPresenter() { return presenter; }
-
-
-    // ---------- Event-Handler aus FXML ----------
-    @FXML
-    private void onEndTurnClicked() {
-        if (presenter != null) presenter.onEndTurnClicked();
-    }
-
-    @FXML
-    private void onHelpClicked() {
-        if (presenter != null) presenter.onHelpClicked();
-    }
-
-    @FXML
-    private void onOptionsClicked() {
-        if (presenter != null) presenter.onOptionsClicked();
-    }
-
-
-    // ---------- Private Helpers ----------
+    // ---------- Private Methods ----------
     private Node emptyPlaceholder(String text) {
         Label l = new Label(text);
         l.setStyle("-fx-text-fill: gray;");
@@ -257,35 +244,6 @@ public class CardGameController implements ICardGameView {
     }
 
 
-    // ---------- Helpers für GUI-Visuals ----------
-    public void triggerEnergyBlink() {
-        // Label blinken
-        FxUtil.blinkNode(lblEnergy, "blink-text-red", 3, 0.3);
-
-        // Alle Energie-Sterne blinken
-        for (Node dot : flowEnergyStars.getChildren()) {
-            FxUtil.blinkNode(dot, "blink-energy-red", 3, 0.3);
-        }
-    }
-
-    public void triggerSelectedCardsBlink() {
-        if (flowSelected == null) return;
-
-        Parent p = flowSelected.getParent();
-        Node target = flowSelected;
-
-        while (p != null) {
-            if (p instanceof VBox) {
-                target = p;
-                break;
-            }
-            p = p.getParent();
-        }
-
-        FxUtil.blinkNode(target, "blink-border-red", 3, 0.3);
-    }
-
-
     // ---------- Helpers für Tiles ----------
     private Node createPlayerCardTile(PlayerCardVM vm, boolean fromHand) {
         Node root = FxLoader.load("/tiles/PlayerCardTile.fxml", l -> {
@@ -329,6 +287,35 @@ public class CardGameController implements ICardGameView {
             ModuleTileController ctrl = l.getController();
             ctrl.setViewModel(vm);
         });
+    }
+
+
+    // ---------- Helpers für GUI-Visuals ----------
+    public void triggerEnergyBlink() {
+        // Label blinken
+        FxUtil.blinkNode(lblEnergy, "blink-text-red", 3, 0.3);
+
+        // Alle Energie-Sterne blinken
+        for (Node dot : flowEnergyStars.getChildren()) {
+            FxUtil.blinkNode(dot, "blink-energy-red", 3, 0.3);
+        }
+    }
+
+    public void triggerSelectedCardsBlink() {
+        if (flowSelected == null) return;
+
+        Parent p = flowSelected.getParent();
+        Node target = flowSelected;
+
+        while (p != null) {
+            if (p instanceof VBox) {
+                target = p;
+                break;
+            }
+            p = p.getParent();
+        }
+
+        FxUtil.blinkNode(target, "blink-border-red", 3, 0.3);
     }
 
 

@@ -9,33 +9,24 @@ import java.sql.SQLException;
 /**
  * Application entry point for manual console testing of the game logic.
  * Wires the repository and service and then runs selected console demo methods.
- *
- * <p><strong>Note:</strong> The database path is currently hard-coded.
- * Externalize it via program arguments, environment variables, or a config file for production use.</p>
  */
 public class MainApp {
 
-    /** In-memory player identifier used as the key for the star-selection cache inside GameService. */
-    private static String dummy = "dummy";
     private static final String dbFilePath = "E:/JavaProjects/studycards.db";
 
-    /**
-     * Bootstraps the data layer and game service, then executes console demos.
-     * Adjust the database path and toggle the demo calls as needed.
-     */
     // "E:/JavaProjects/studycards.db"
     public static void main(String[] args) throws SQLException {
         DatabaseManager dbm = new DatabaseManager(dbFilePath);
-
         DataRepository repo = new DataRepository(dbm);
         GameService gameService = new GameService(repo);
 
 
-        /* -------- For ConsolePlaythrough -------- */
+        /* ---------- For ConsolePlaythrough ---------- */
 //        ConsolePlaythrough console = new ConsolePlaythrough(gameService);
 //        console.run();
 
-        /* -------- For ConsoleTestMethods -------- */
+
+        /* ---------- For ConsoleTestMethods ---------- */
 //        final String PID = "TestPlayer";
 
         // Basis-Infos & Defaults (unabhängig von Auswahl)
@@ -48,7 +39,7 @@ public class MainApp {
 //        ConsoleTestMethods.methodDebugChoiceGroups(gameService);                    // Zeigt ChoiceGroups einer Testkarte
 //        ConsoleTestMethods.methodDebugDeckPool(gameService);                        // Poolgröße vs. Decksize
 //        ConsoleTestMethods.methodBuildDeckWithParams(gameService);                  // Deck mit Parametern bauen
-//        ConsoleTestMethods.methodBuildDeck(gameService);                           // (zweite, einfache Deck-Demo)
+//        ConsoleTestMethods.methodBuildDeck(gameService);                            // (zweite, einfache Deck-Demo)
 
 
         // Studiengang wählen (setzt SELECTED_FIELD_ID --> nötig für viele Folge-Demos)
@@ -73,7 +64,7 @@ public class MainApp {
 
 
         // Für Turn und Round
-//        ConsoleTestMethods.methodRunTurnDemo(gameService, PID);                       // Demo für Züge und Runden
+//        ConsoleTestMethods.methodRunTurnDemo(gameService, PID);                     // Demo für Züge und Runden
 
 //        ConsoleTestMethods.methodChooseFieldOfStudy(gameService, PID);
 //        ConsoleTestMethods.methodSelectAndPlayCards(gameService, PID);

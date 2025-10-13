@@ -7,7 +7,9 @@ import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import de.uniol.studycards.gamelogic.domain.skill.Skill;
 
-/** Player aggregate holding resources, skills, field of study, and flags. */
+/**
+ * Player aggregate holding resources, skills, field of study, and flags.
+ */
 public class Player {
     private String playerId;
     private String playerName;
@@ -32,10 +34,10 @@ public class Player {
     public void applyToCurrentResource(ResourceType type, OperatorType op, int value) {
         ResourcePlayer affectedResource = get(type);
         switch (op) {
-            case ADDITION   -> affectedResource.increaseBy( value);
-            case SUBTRACTION   -> affectedResource.increaseBy(-value);
-            case MULTIPLICATION   -> affectedResource.setCurrent(affectedResource.getCurrent() * value);
-            case DIVISION     -> {
+            case ADDITION -> affectedResource.increaseBy( value);
+            case SUBTRACTION -> affectedResource.increaseBy(-value);
+            case MULTIPLICATION -> affectedResource.setCurrent(affectedResource.getCurrent() * value);
+            case DIVISION -> {
                 if (value == 0) throw new IllegalArgumentException("Division by zero");
                 affectedResource.setCurrent(affectedResource.getCurrent() / value);
             }
@@ -58,7 +60,6 @@ public class Player {
 
     /**
      * Adds points to the given skill by id.
-     * Throws {@link IllegalStateException} if the skill is not present on the player.
      */
     public void addSkillPoints(String skillId, int delta) {
         Skill skill = getSkillById(skillId);
@@ -66,11 +67,8 @@ public class Player {
         skill.add(delta);
     }
 
-    // Getter & Setter
-    /**
-     * Returns the resource instance for the given type.
-     * Throws {@link IllegalArgumentException} for non-player resource types.
-     */
+
+    // ---------- Getter & Setter ----------
     public ResourcePlayer get(ResourceType type) {
         return switch (type) {
             case ENERGY -> energy;
@@ -78,7 +76,6 @@ public class Player {
             default -> throw new IllegalArgumentException("Not a player resource: " + type);
         };
     }
-
     public String getPlayerName() {
         return playerName;
     }
@@ -101,7 +98,6 @@ public class Player {
     public void setPlayerId(String playerId) {
         this.playerId = playerId;
     }
-
     public Skill getSkillById(String id) {
         if (skillSet == null) return null;
         for (Skill skills : skillSet) if (skills.getSkillId().equals(id)) return skills;

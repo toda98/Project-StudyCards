@@ -15,6 +15,8 @@ public class GameStatusDTO {
         this.lectureBlock = lectureBlock;
     }
 
+
+    // ---------- Getter & Setter ----------
     public RoundPhaseTypeDTO getPhase() { return phase; }
     public int getSemester() { return semester; }
     public int getTurn() { return turn; }

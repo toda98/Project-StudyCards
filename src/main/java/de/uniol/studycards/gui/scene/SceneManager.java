@@ -28,6 +28,13 @@ import java.io.IOException;
 import java.util.*;
 import java.util.function.Supplier;
 
+/**
+ * Central navigator for the JavaFX GUI.
+ * Manages scene construction via registered builder suppliers, keeps a simple back stack,
+ * applies global and per-view CSS, and wires Controllers with their Presenters using the
+ * {@link FXMLLoader}. Provides convenience methods to show key views
+ * (card game, module overview, exam selection, etc.) and to navigate forward/back.
+ */
 public final class SceneManager {
 
     private final Stage primaryStage;
@@ -68,7 +75,7 @@ public final class SceneManager {
         }
         SceneId prev = backStack.pop();
         try {
-            showInternal(prev, null); // Titel unverändert lassen
+            showInternal(prev, null);
         } catch (IOException e) {
             throw new IllegalStateException("Fehler beim Zurück-Navigieren: " + e.getMessage(), e);
         }
@@ -81,6 +88,7 @@ public final class SceneManager {
     public boolean previousIs(SceneId id) {
         return !backStack.isEmpty() && backStack.peek() == id;
     }
+
 
     // ---------- Show Methods ----------
     public void showStudyModuleOverview() {
@@ -116,7 +124,7 @@ public final class SceneManager {
     }
 
 
-    // ---------- Private Helper ----------
+    // ---------- Private Methods ----------
     private void showInternal(SceneId id, String title) throws IOException {
         Supplier<Parent> supplier = builders.get(id);
         if (supplier == null) throw new IOException("Keine View registriert für " + id);

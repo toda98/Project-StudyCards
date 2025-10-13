@@ -5,6 +5,11 @@ import javafx.beans.property.*;
 
 import java.util.List;
 
+/**
+ * View model for a player card in the GUI.
+ * Exposes observable properties (cardId, name, energyCost, description, effectsText, imageUrl)
+ * and an immutable list of {@link ChoiceGroupDTO} for random effects.
+ */
 public class PlayerCardVM {
     private final StringProperty cardId = new SimpleStringProperty("");
     private final StringProperty name = new SimpleStringProperty("");
@@ -14,7 +19,6 @@ public class PlayerCardVM {
     private final StringProperty imageUrl = new SimpleStringProperty(""); // optional
 
     private final List<ChoiceGroupDTO> choiceGroups;
-
 
     public PlayerCardVM(String cardId, String name, int energyCost, String description, String effectsText, String imageUrl) {
         this.cardId.set(cardId);
@@ -37,14 +41,18 @@ public class PlayerCardVM {
         this.choiceGroups = (choiceGroups == null) ? List.of() : List.copyOf(choiceGroups);
     }
 
+
+    // ---------- For Live Updates ----------
     public StringProperty cardIdProperty() { return cardId; }
-    public String getCardId() { return cardId.get(); }
     public StringProperty nameProperty() { return name; }
     public IntegerProperty energyCostProperty() { return energyCost; }
     public StringProperty descriptionProperty() { return description; }
     public StringProperty effectsTextProperty() { return effectsText; }
     public StringProperty imageUrlProperty() { return imageUrl; }
 
+
+    // ---------- Getter & Setter ----------
+    public String getCardId() { return cardId.get(); }
     public String getName() { return name.get(); }
     public int getEnergyCost() { return energyCost.get(); }
     public String getDescription() { return description.get(); }

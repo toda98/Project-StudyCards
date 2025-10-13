@@ -14,6 +14,8 @@ public class ModuleProgressDTO {
         this.requiredProgress = requiredProgress;
     }
 
+
+    // ---------- Getter & Setter ----------
     public String getModuleId() { return moduleId; }
     public String getName() { return name; }
     public int getCurrentProgress() { return currentProgress; }

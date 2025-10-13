@@ -10,25 +10,21 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import java.util.List;
 
 public class SkillOverviewController implements ISkillOverviewView {
+    private SkillOverviewPresenter presenter;
 
-    /* Linker Kasten = fachspezifisch */
+    // ---------- For Live Updates ----------
+    private final ObservableList<SkillRow> subjectData = FXCollections.observableArrayList();
+    private final ObservableList<SkillRow> interData    = FXCollections.observableArrayList();
+
     @FXML private TableView<SkillRow> tblSubject;
     @FXML private TableColumn<SkillRow, String> colSubjName;
     @FXML private TableColumn<SkillRow, String> colSubjPoints;
-
-    /* Rechter Kasten = überfachlich */
     @FXML private TableView<SkillRow> tblInter;
     @FXML private TableColumn<SkillRow, String> colInterName;
     @FXML private TableColumn<SkillRow, String> colInterPoints;
 
-    private final ObservableList<SkillRow> subjectData = FXCollections.observableArrayList();
-    private final ObservableList<SkillRow> interData    = FXCollections.observableArrayList();
-
-    private SkillOverviewPresenter presenter;
-
     @FXML
     private void initialize() {
-        // Tabellen-Grundsetup
         setupTable(tblSubject, colSubjName, colSubjPoints);
         setupTable(tblInter,   colInterName, colInterPoints);
 
@@ -37,14 +33,33 @@ public class SkillOverviewController implements ISkillOverviewView {
     }
 
 
-    /* ---------- Actions ---------- */
+    // ---------- Action: Buttons ----------
     @FXML private void onOptionClicked() { showInfo("Optionen sind noch nicht implementiert."); }
     @FXML private void onBackClicked()   { if (presenter != null) presenter.onBackButton(); }
     @FXML private void onHelpClicked()   { if (presenter != null) presenter.onHelpButton(); }
     @FXML private void onNextClicked()   { if (presenter != null) presenter.onNextButton(); }
 
 
-    /* ---------- View-Interface ---------- */
+    // ---------- ISkillOverviewView ----------
+    @Override
+    public void setPresenter(SkillOverviewPresenter presenter) {
+        this.presenter = presenter;
+    }
+
+    @Override
+    public void showInfo(String message) {
+        Alert a = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
+        a.setHeaderText(null);
+        a.showAndWait();
+    }
+
+    @Override
+    public void showError(String message) {
+        Alert a = new Alert(Alert.AlertType.ERROR, message, ButtonType.OK);
+        a.setHeaderText("Hinweis");
+        a.showAndWait();
+    }
+
     @Override
     public void setSubjectItems(List<SkillRow> rows) {
         subjectData.setAll(rows);
@@ -65,27 +80,8 @@ public class SkillOverviewController implements ISkillOverviewView {
         tblInter.refresh();
     }
 
-    @Override
-    public void showInfo(String message) {
-        Alert a = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
-        a.setHeaderText(null);
-        a.showAndWait();
-    }
 
-    @Override
-    public void showError(String message) {
-        Alert a = new Alert(Alert.AlertType.ERROR, message, ButtonType.OK);
-        a.setHeaderText("Hinweis");
-        a.showAndWait();
-    }
-
-    @Override
-    public void setPresenter(SkillOverviewPresenter presenter) {
-        this.presenter = presenter;
-    }
-
-
-    /* ---------- Generate Rows for Skills in TableView ---------- */
+    // ---------- Generate Rows for Skills in TableView ----------
     public static class SkillRow {
         private final String skillId;
         private final StringProperty name = new SimpleStringProperty();
@@ -99,7 +95,6 @@ public class SkillOverviewController implements ISkillOverviewView {
             this.cur.set(cur);
             this.max.set(max);
             recomputeText();
-            // Auto-Update Text
             this.cur.addListener((obs, o, n) -> recomputeText());
             this.max.addListener((obs, o, n) -> recomputeText());
         }
@@ -109,7 +104,7 @@ public class SkillOverviewController implements ISkillOverviewView {
             this.pointsText.set(String.format("%02d | %02d", cur.get(), max.get()));
         }
 
-        /* --- Getter & Setter --- */
+        // ---------- Getter & Setter ----------
         public String getSkillId() { return skillId; }
         public void setCurrent(int value) { this.cur.set(value); }
         public void setMax(int value)     { this.max.set(value); }
@@ -121,7 +116,8 @@ public class SkillOverviewController implements ISkillOverviewView {
         public StringProperty pointsTextProperty() { return pointsText; }
     }
 
-    /* -------- Helper -------- */
+
+    // ---------- Private Methods ----------
     private static void setupTable(TableView<SkillRow> table,
                                    TableColumn<SkillRow, String> colName,
                                    TableColumn<SkillRow, String> colPoints) {

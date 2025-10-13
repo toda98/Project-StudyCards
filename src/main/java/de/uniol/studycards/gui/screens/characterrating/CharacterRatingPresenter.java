@@ -11,15 +11,13 @@ import de.uniol.studycards.gui.scene.SceneManager;
 import java.util.*;
 
 public class CharacterRatingPresenter {
-
     private final AppFacade app;
     private final ICharacterRatingView view;
     private final SceneManager sceneManager;
 
     private String selectedTraitId = null;
 
-    public CharacterRatingPresenter(AppFacade app,
-                                    ICharacterRatingView view, SceneManager sceneManager) {
+    public CharacterRatingPresenter(AppFacade app, ICharacterRatingView view, SceneManager sceneManager) {
         this.app = Objects.requireNonNull(app);
         this.view = Objects.requireNonNull(view);
         this.sceneManager = Objects.requireNonNull(sceneManager);
@@ -47,6 +45,8 @@ public class CharacterRatingPresenter {
         refreshSummary(playerId);
     }
 
+
+    // ---------- Actions: Buttons ----------
     public void onTraitSelected(String traitId, String name, String description) {
         PlayerDTO player = app.getPlayerDtoOrNull();
         if (player == null) return;
@@ -99,7 +99,7 @@ public class CharacterRatingPresenter {
     }
 
 
-    /* ---------- Helper ---------- */
+    // ---------- Private Methods ----------
     private void updateMiddleForTrait(String playerId, String traitId, String nameOrNull, String descOrNull) {
         if (nameOrNull != null || descOrNull != null) {
             view.showSelectedCharacteristic(nameOrNull, descOrNull);

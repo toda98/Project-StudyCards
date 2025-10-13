@@ -9,16 +9,12 @@ import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import de.uniol.studycards.gamelogic.service.GameService;
-import de.uniol.studycards.gamelogic.service.ModuleService;
 
 import java.util.*;
 
 /**
- * Steuert die Züge innerhalb einer Phase.
- * Reine Logik + Getter für Hand-/Played-/Unplayed-Karten; keine UI-Abhängigkeiten.
- * <p>
- * Änderungen (2025-09-21):
- * - Einheitlicher Frühabbruch in onTurnEnd(..) (Minibosse/Prüfungen erfüllt)
+ * Controls turns within a phase.
+ * Pure logic with getters for hand/played/unplayed cards; no UI dependencies.
  */
 public final class TurnManager {
 
@@ -70,7 +66,7 @@ public final class TurnManager {
 
         // Decks für die aktuelle Phase bauen
         this.playerDeck = gameService.buildPlayerCardDeckForRound(ctx, seed);
-        this.bossDeck   = gameService.buildBossCardDeckForRound(ctx, seed + 1L);
+        this.bossDeck = gameService.buildBossCardDeckForRound(ctx, seed + 1L);
 
         int rounds = 1;
         int maxTurns = rounds * params.getPhaseTurnsPerRound();
@@ -117,18 +113,6 @@ public final class TurnManager {
         lastBossChoiceNotes   = List.of();
     }
 
-    public void playSelectedInOrder(GameContext ctx, List<Integer> indexOrder) {
-        if (indexOrder == null) indexOrder = List.of();
-        validateSelectionOrThrow(indexOrder, currentHand.size());
-
-        int energyAvail = ctx.getPlayer().get(ResourceType.ENERGY).getCurrent();
-        int totalCost = sumEnergyCost(currentHand, indexOrder);
-        if (totalCost > energyAvail) {
-            throw new IllegalStateException("Auswahl zu teuer: benötigte Energie = " + totalCost + " > verfügbar = " + energyAvail);
-        }
-        playSelectionInternal(ctx, indexOrder);
-    }
-
     public boolean tryPlaySelectedInOrder(GameContext ctx, List<Integer> indexOrder) {
         if (indexOrder == null) indexOrder = List.of();
         if (!canAffordSelection(ctx, indexOrder)) return false;
@@ -146,7 +130,7 @@ public final class TurnManager {
             playerActionFinalizedThisTurn = true;
         }
 
-        // Frühabbruch bereits hier prüfen (keine Keep-/Bossphase mehr)
+        // Frühabbruch hier prüfen
         if (isEarlyDone(ctx)) {
             commitEarlyTurnEndWithoutKeep(ctx);
             return new TurnResult(true);
@@ -194,11 +178,11 @@ public final class TurnManager {
         playerActionFinalizedThisTurn = false;
     }
 
-    // ---------- Getter (für View/Presenter via GameService/AppFacade) ----------
+
+    // ---------- Getter & Setter ----------
     public int getTurnCounter() { return turnCounter; }
     public List<PlayerCard> getCurrentHand() { return currentHand; }
     public List<PlayerCard> getLastUnplayed() { return lastUnplayed; }
-    public List<PlayerCard> getCarryOverKept() { return carryOverKept; }
     public List<BossCard> getLastBossPlayed() { return lastBossPlayed; }
 
     public Map<String,Integer> getLastPlayerLearnBreakdown() { return lastPlayerLearnBreakdown; }
@@ -208,7 +192,7 @@ public final class TurnManager {
     public List<String> getLastBossChoiceNotes()   { return lastBossChoiceNotes; }
 
 
-    // ---------- Private Helper ----------
+    // ---------- Private Methods ----------
     private void onPlayerActionEnd(GameContext ctx) {
         int pool = ctx.drainPendingLearnProgressFromPlayer();
         if (pool == 0) {
@@ -374,15 +358,29 @@ public final class TurnManager {
 
 
     // ---------- For ConsoleTestMethods ----------
+    public List<PlayerCard> getCarryOverKept() { return carryOverKept; }
+
     public TurnResult runSingleTurn(GameContext ctx) {
         beginTurn(ctx);
         onPlayerActionEnd(ctx);
         bossPhase(ctx);
         onBossActionEnd(ctx);
         boolean phaseEnded = onTurnEnd(ctx);
-        // Turn-Ende: temporäre Mods ticken/ablaufen lassen (nur hier intern, sonst macht es GameService)
+        // Turn-Ende: temporäre Mods ticken/ablaufen lassen
         ctx.expireEnergyModsAtTurnEnd();
         ctx.tickAndExpireStressModsAtTurnEnd();
         return new TurnResult(phaseEnded);
+    }
+
+    public void playSelectedInOrder(GameContext ctx, List<Integer> indexOrder) {
+        if (indexOrder == null) indexOrder = List.of();
+        validateSelectionOrThrow(indexOrder, currentHand.size());
+
+        int energyAvail = ctx.getPlayer().get(ResourceType.ENERGY).getCurrent();
+        int totalCost = sumEnergyCost(currentHand, indexOrder);
+        if (totalCost > energyAvail) {
+            throw new IllegalStateException("Auswahl zu teuer: benötigte Energie = " + totalCost + " > verfügbar = " + energyAvail);
+        }
+        playSelectionInternal(ctx, indexOrder);
     }
 }

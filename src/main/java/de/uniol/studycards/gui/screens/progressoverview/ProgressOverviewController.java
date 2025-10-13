@@ -14,19 +14,18 @@ import java.util.List;
 import java.util.Set;
 
 public class ProgressOverviewController implements IProgressOverviewView {
+    private ProgressOverviewPresenter presenter;
 
-    /* FXML */
+    private final Set<String> selectedModuleIds = new LinkedHashSet<>();
+
     @FXML private Label lblSelectedHeader;
     @FXML private FlowPane flowSelectedModules;
     @FXML private ScrollPane spSelectedModules;
-
     @FXML private TableView<ChecklistRow> tblChecklist;
     @FXML private TableColumn<ChecklistRow, String> colAreaName;
     @FXML private TableColumn<ChecklistRow, String> colAreaPoints;
-
     @FXML private Label lblSemesterInfo;
     @FXML private HBox flowActiveEvents;
-
     @FXML private Label lblModuleTitle;
     @FXML private Label lblModuleMandatory;
     @FXML private Label lblModuleDescription;
@@ -36,10 +35,6 @@ public class ProgressOverviewController implements IProgressOverviewView {
     @FXML private Label lblAttempts;
     @FXML private Label lblFreeAttempt;
     @FXML private Region regionModuleCard;
-
-    private ProgressOverviewPresenter presenter;
-
-    private final Set<String> selectedModuleIds = new LinkedHashSet<>();
 
     @FXML
     private void initialize() {
@@ -78,20 +73,34 @@ public class ProgressOverviewController implements IProgressOverviewView {
         }
     }
 
-    /* ---------- Buttons ---------- */
-    @FXML private void onOptionClicked()        { showInfo("Optionen sind noch nicht implementiert."); }
-    @FXML private void onBackClicked()          { if (presenter != null) presenter.onBack(); }
-    @FXML private void onGlossaryClicked()      { if (presenter != null) presenter.onGlossary(); }
-    @FXML private void onHelpClicked()          { if (presenter != null) presenter.onHelp(); }
-    @FXML private void onSkillsClicked()        { if (presenter != null) presenter.onSkills(); }
+
+    // ---------- Action: Buttons ----------
+    @FXML private void onOptionClicked() { showInfo("Optionen sind noch nicht implementiert."); }
+    @FXML private void onBackClicked() { if (presenter != null) presenter.onBack(); }
+    @FXML private void onGlossaryClicked() { if (presenter != null) presenter.onGlossary(); }
+    @FXML private void onHelpClicked() { if (presenter != null) presenter.onHelp(); }
+    @FXML private void onSkillsClicked() { if (presenter != null) presenter.onSkills(); }
     @FXML private void onStartSemesterClicked() { if (presenter != null) presenter.onStartSemester(); }
 
+
+    // ---------- IProgressOverviewView ----------
     @Override
     public void setPresenter(ProgressOverviewPresenter presenter) {
         this.presenter = presenter;
     }
 
-    /* ---------- Render: Ausgewählte Module ---------- */
+    @Override
+    public void showInfo(String message) {
+        Alert a = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
+        a.setHeaderText(null); a.showAndWait();
+    }
+
+    @Override
+    public void showError(String message) {
+        Alert a = new Alert(Alert.AlertType.ERROR, message, ButtonType.OK);
+        a.setHeaderText("Hinweis"); a.showAndWait();
+    }
+
     @Override
     public void renderSelectedModules(List<ModuleTile> tiles, String playerName) {
         lblSelectedHeader.setText("Ausgewählte Modulliste von " + (playerName == null ? "—" : playerName));
@@ -131,7 +140,6 @@ public class ProgressOverviewController implements IProgressOverviewView {
         }
     }
 
-    /* ---------- Render: Checkliste (als TableView) ---------- */
     @Override
     public void renderChecklist(List<AreaLine> lines, ProgressOverviewPresenter.TotalLine total) {
         if (tblChecklist == null) return;
@@ -152,13 +160,11 @@ public class ProgressOverviewController implements IProgressOverviewView {
         tblChecklist.refresh();
     }
 
-    /* ---------- Render: Semester ---------- */
     @Override
     public void renderSemesterInfo(String text) {
         lblSemesterInfo.setText(text);
     }
 
-    /* ---------- Render: Moduldetails ---------- */
     @Override
     public void renderModuleDetails(ProgressOverviewPresenter.ModuleDetail d) {
         if (d == null) {
@@ -181,20 +187,8 @@ public class ProgressOverviewController implements IProgressOverviewView {
         lblFreeAttempt.setText("Freiversuch: 0 / 1 (Platzhalter)");
     }
 
-    /* ---------- Standard ---------- */
-    @Override
-    public void showInfo(String message) {
-        Alert a = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
-        a.setHeaderText(null); a.showAndWait();
-    }
 
-    @Override
-    public void showError(String message) {
-        Alert a = new Alert(Alert.AlertType.ERROR, message, ButtonType.OK);
-        a.setHeaderText("Hinweis"); a.showAndWait();
-    }
-
-    /* ---------- VM-Typen ---------- */
+    // ---------- VM-Typen ----------
     public record AreaLine(String areaId, String areaName, int earned, String requiredDisplay) {}
 
     public static final class ModuleTile {
@@ -214,7 +208,6 @@ public class ProgressOverviewController implements IProgressOverviewView {
         }
     }
 
-    /* Tabelle: Zeilenmodell */
     public static class ChecklistRow {
         private final String areaId;
         private final StringProperty name   = new SimpleStringProperty();

@@ -14,6 +14,8 @@ public class CharacteristicDTO {
         this.stars.set(stars);
     }
 
+
+    // ---------- Getter & Setter ----------
     public String getId() { return id; }
     public String getName() { return name; }
     public String getDescription() { return description; }

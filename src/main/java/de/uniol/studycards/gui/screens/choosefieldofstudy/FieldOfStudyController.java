@@ -9,10 +9,9 @@ import javafx.scene.input.MouseEvent;
 import java.util.List;
 
 public class FieldOfStudyController implements IFieldOfStudyView {
+    private FieldOfStudyPresenter presenter;
 
     @FXML private ListView<FieldOfStudyDTO.Item> listFos;
-
-    private FieldOfStudyPresenter presenter;
 
     @FXML
     private void initialize() {
@@ -29,10 +28,10 @@ public class FieldOfStudyController implements IFieldOfStudyView {
             }
         });
 
-        // Single Selection
+        // ---------- Single Selection ----------
         listFos.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
 
-        // Bei Doppelklick direkt bestätigen
+        // ---------- Bei Doppelklick direkt bestätigen ----------
         listFos.addEventFilter(MouseEvent.MOUSE_CLICKED, e -> {
             if (e.getClickCount() == 2 && presenter != null) {
                 presenter.onConfirmButton();
@@ -43,14 +42,29 @@ public class FieldOfStudyController implements IFieldOfStudyView {
     }
 
 
-    /* ---------- FXML Actions ---------- */
+    // ---------- Action: Buttons ----------
     @FXML private void onOptionClicked() { showInfo("Optionen sind noch nicht implementiert."); }
     @FXML private void onConfirmClicked() { if (presenter != null) presenter.onConfirmButton(); }
     @FXML private void onBackClicked() { if (presenter != null) presenter.onBackButton(); }
     @FXML private void onHelpClicked() { if (presenter != null) presenter.onHelpButton(); }
 
 
-    /* ---------- View-Interface ---------- */
+    // ---------- IFieldOfStudyView ----------
+    @Override
+    public void setPresenter(FieldOfStudyPresenter presenter) {
+        this.presenter = presenter;
+    }
+
+    @Override
+    public void showInfo(String message) {
+        showAlert(Alert.AlertType.INFORMATION, null, message);
+    }
+
+    @Override
+    public void showError(String message) {
+        showAlert(Alert.AlertType.ERROR, "Eingabe ungültig", message);
+    }
+
     @Override
     public void setItems(List<FieldOfStudyDTO.Item> items) {
         listFos.getItems().setAll(items);
@@ -67,22 +81,8 @@ public class FieldOfStudyController implements IFieldOfStudyView {
         listFos.getSelectionModel().clearSelection();
     }
 
-    @Override
-    public void showInfo(String message) {
-        showAlert(Alert.AlertType.INFORMATION, null, message);
-    }
 
-    @Override
-    public void showError(String message) {
-        showAlert(Alert.AlertType.ERROR, "Eingabe ungültig", message);
-    }
-
-    @Override
-    public void setPresenter(FieldOfStudyPresenter presenter) {
-        this.presenter = presenter;
-    }
-
-    /* ---------- Helper ---------- */
+    // ---------- Private Methods ----------
     private static void showAlert(Alert.AlertType type, String header, String content) {
         Alert a = new Alert(type);
         a.setHeaderText(header);

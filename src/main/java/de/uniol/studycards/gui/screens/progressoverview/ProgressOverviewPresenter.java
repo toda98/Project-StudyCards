@@ -13,18 +13,15 @@ import static de.uniol.studycards.gui.screens.progressoverview.ProgressOverviewC
 import static de.uniol.studycards.gui.screens.progressoverview.ProgressOverviewController.ModuleTile;
 
 public class ProgressOverviewPresenter {
-
     private final AppFacade appFacade;
     private final IProgressOverviewView view;
     private final SceneManager sceneManager;
 
-    // Daten
     private List<CurriculumAreaDTO> areas = List.of();
     private Map<String, ModuleItemDTO> moduleById = Map.of();
     private List<String> selectedIds = List.of();
     private List<ModuleItemDTO> selectedModules = List.of();
 
-    // VM-Status
     private String currentSelectedModuleId = null;
 
     public ProgressOverviewPresenter(AppFacade appFacade, IProgressOverviewView view, SceneManager sceneManager) {
@@ -36,12 +33,11 @@ public class ProgressOverviewPresenter {
     public void onInit() {
         String playerName = appFacade.getPlayerDtoOrNull().getName();
 
-        // Datenquellen
         areas = appFacade.buildCurriculumAreasWithModules();
         selectedModules = appFacade.listSelectedModuleItems();
         selectedIds = selectedModules.stream().map(ModuleItemDTO::getModuleId).toList();
 
-        // OBERER LINKER BLOCK (Module)
+        // ---------- OBERER LINKER BLOCK (Module) ----------
         List<ModuleTile> tiles = new ArrayList<>();
         for (ModuleItemDTO mi : selectedModules) {
             tiles.add(new ModuleTile(
@@ -54,7 +50,7 @@ public class ProgressOverviewPresenter {
         }
         view.renderSelectedModules(tiles, playerName);
 
-        // OBERER MITTLERER BLOCK (Checkliste)
+        // ---------- OBERER MITTLERER BLOCK (Checkliste) ----------
         List<AreaLine> lines = new ArrayList<>();
         int sumEarned = 0;
         for (CurriculumAreaDTO a : areas) {
@@ -70,18 +66,20 @@ public class ProgressOverviewPresenter {
         TotalLine total = new TotalLine(sumEarned, sumRequired);
         view.renderChecklist(lines, total);
 
-        // OBERER RECHTER BLOCK (Semesterinfo WiSe/SoSe)
+        // ---------- OBERER RECHTER BLOCK (Semesterinfo WiSe/SoSe) ----------
         GameStatusDTO status = appFacade.getGameStatusInfo();
         view.renderSemesterInfo(computeSemesterLabel(status.getSemester()));
 
-        // UNTEN LINKS (Details) – leer bis Auswahl
+        // ---------- UNTEN LINKS (Details) – leer bis Auswahl ----------
         view.renderModuleDetails(null);
     }
 
+
+    // ---------- Actions: Buttons ----------
     public void onModuleSelectionChanged(String moduleId, boolean selected) {
         currentSelectedModuleId = selected ? moduleId : null;
 
-        // Re-render oben links (genau eins blau)
+        // Re-render oben links
         List<ModuleTile> tiles = new ArrayList<>();
         for (ModuleItemDTO mi : selectedModules) {
             tiles.add(new ModuleTile(
@@ -104,15 +102,15 @@ public class ProgressOverviewPresenter {
 
             if (mi != null) {
                 int attempts = mi.getAttempts();
-                int maxAttempts = 3; // Platzhalter
+                int maxAttempts = 3; // TODO Platzhalter
                 String title = mi.getModuleId() + " – " + mi.getName();
 
                 // Platzhalter-Felder
-                boolean isMandatory = false;           // noch nicht implementiert
+                boolean isMandatory = false; // TODO noch nicht implementiert
                 String description = "Modulbeschreibung ist noch nicht hinterlegt (Platzhalter).";
                 String examType = "Klausur (Platzhalter)";
 
-                // Skill-Zuwachs (aus AppFacade; siehe Erweiterung)
+                // Skill-Zuwachs
                 List<String> skillRewards = appFacade.listModuleSkillRewardsAsText(mi.getModuleId());
 
                 ModuleDetail d = new ModuleDetail(
@@ -162,6 +160,8 @@ public class ProgressOverviewPresenter {
         }
     }
 
+
+    // ---------- Records----------
     public record TotalLine(int earned, int required) {}
 
     public record ModuleDetail(
@@ -175,7 +175,7 @@ public class ProgressOverviewPresenter {
     ) {}
 
 
-    // ---------- Private Helper-Methods ----------
+    // ---------- Private Methods ----------
     private static String computeSemesterLabel(int semesterNr) {
         boolean isWinter = (semesterNr % 2 == 1);
         return (isWinter ? "WiSe" : "SoSe") + " | " + semesterNr + ". Semester";

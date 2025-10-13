@@ -49,6 +49,5 @@ class CharacteristicRatingTest {
     void zeroStarsMeansNotSelected() {
         CharacteristicRating r = new CharacteristicRating("CTR_ANY", 0);
         assertEquals(0, r.getCharacteristicStars());
-        // Weitere Logik (z. B. Interpretation von 0) wird an anderer Stelle geprüft.
     }
 }

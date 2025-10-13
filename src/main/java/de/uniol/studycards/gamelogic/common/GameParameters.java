@@ -4,23 +4,6 @@ import java.util.Map;
 
 /**
  * Immutable snapshot of global, DB-driven game configuration.
- *
- * <p>
- * This class centralizes tunable parameters that influence deck building,
- * card play, learning mechanics, phase lengths, and probabilities across the
- * whole game. It is designed to be created once per game session (or cache
- * refresh) and then passed into services that require access to these values.
- * </p>
- *
- * <h3>Notable semantics</h3>
- * <ul>
- *   <li><b>miniboss_prelearning_factor</b> – fraction of a module’s required learning that is granted
- *       as pre-learning when its miniboss is beaten (e.g. {@code 0.75} --> 75%).</li>
- *   <li><b>module_learning_factor/missing_skill_penalty/difficulty_multiplier</b> – parameters used to compute
- *       a module’s required learning: {@code (credits * factor + penaltyIfMissingSkill) * multiplier}.</li>
- *   <li><b>player_max_hand_cards</b> – hand size when drawing; <b>deck_player_size</b> – maximum deck size for a phase.</li>
- *   <li><b>event_spawn_probability</b> – probability in {@code [0,1]} used by event triggers.</li>
- * </ul>
  */
 public class GameParameters {
     private final int playerMaxHandCards;
@@ -50,9 +33,6 @@ public class GameParameters {
 
     /**
      * Constructs a new {@code GameParameters} instance from a string --> double map.
-     *
-     * @param hashMap parameter values loaded from persistence (expected to contain all keys listed in the class documentation)
-     * @throws NullPointerException if any required key is missing in {@code hashMap}
      */
     public GameParameters(Map<String, Double> hashMap) {
         this.playerMaxHandCards = hashMap.get("player_max_hand_cards").intValue();
@@ -80,7 +60,7 @@ public class GameParameters {
         this.phaseTurnsPerRound = hashMap.get("phase_turns_per_round").intValue();
     }
 
-    // Getter
+    // ---------- Getter ----------
     public int getPlayerMaxHandCards() { return playerMaxHandCards; }
     public int getBossMaxActiveCards() { return bossMaxActiveCards; }
     public int getEventcardActiveLimit() { return eventcardActiveLimit; }

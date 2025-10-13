@@ -22,7 +22,8 @@ public class ModuleItemDTO {
         this.areaName = areaName;
     }
 
-    // Getter & Setter
+
+    // ---------- Getter & Setter ----------
     public String getModuleId() { return moduleId; }
     public void setModuleId(String moduleId) { this.moduleId = moduleId; }
 

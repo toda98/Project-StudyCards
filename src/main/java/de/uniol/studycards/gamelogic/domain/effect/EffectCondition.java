@@ -22,12 +22,6 @@ public class EffectCondition {
 
     /**
      * Evaluates the condition against the given context.
-     * <ul>
-     *   <li><b>PHASE</b>: true if current phase name equals {@code conditionParam}.</li>
-     *   <li><b>SKILL_REQ</b>: true if the player has the skill {@code conditionParam}.</li>
-     *   <li><b>ALL_MINIBOSSES_DEFEATED</b>: delegates to {@code context.hasDefeatedAllMiniBosses()}.</li>
-     * </ul>
-     * @throws IllegalArgumentException for unknown {@code conditionType}
      */
     public boolean isSatisfied(GameContext context) {
         switch (conditionType) {

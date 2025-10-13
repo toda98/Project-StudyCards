@@ -2,15 +2,19 @@ package de.uniol.studycards.gamelogic.domain.curriculum;
 
 import java.util.*;
 
+/**
+ * Represents a curriculum area (e.g., basic) with ID, type,
+ * field of study, name, credit requirements, and associated modules.
+ */
 public class CurriculumArea {
     private final String id;
     private final String curriculumTypeId;
     private final String fieldOfStudyId;
     private final String name;
-    private final int requiredCredits;       // 0 möglich -> Fallback min/max
-    private final Integer minRequired;       // nullable
-    private final Integer maxRequired;       // nullable
-    private final int sortIndex;             // Sortierung der Areas
+    private final int requiredCredits;
+    private final Integer minRequired;
+    private final Integer maxRequired;
+    private final int sortIndex;
     private final List<CurriculumModuleEntry> modules = new ArrayList<>();
 
     public CurriculumArea(String id,
@@ -35,6 +39,8 @@ public class CurriculumArea {
         if (entry != null) modules.add(entry);
     }
 
+
+    // ---------- Getter & Setter ----------
     public String getId() { return id; }
     public String getCurriculumTypeId() { return curriculumTypeId; }
     public String getFieldOfStudyId() { return fieldOfStudyId; }

@@ -19,10 +19,6 @@ public class CharTraitSkillBonus {
     public final Integer valueMax;
     public final Integer increments;
 
-    /**
-     * Creates a mapping. No validation beyond field assignment is performed.
-     * Callers should ensure {@code valueMin <= valueMax} when {@code valueMax != null}.
-     */
     public CharTraitSkillBonus(String characteristicId, String skillId, OperatorType operator,
                            int valueMin, Integer valueMax, Integer increments) {
         this.characteristicId = characteristicId;

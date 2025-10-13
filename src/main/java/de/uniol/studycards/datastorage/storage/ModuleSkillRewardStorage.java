@@ -16,18 +16,6 @@ public class ModuleSkillRewardStorage {
 
     /**
      * Loads all skill rewards per module.
-     *
-     * <p>The result is a nested map structure:
-     * <ul>
-     *   <li>First key: {@code module_id}</li>
-     *   <li>Second key: {@code skill_id}</li>
-     *   <li>Value: maximum reward value for the skill</li>
-     * </ul>
-     * </p>
-     *
-     * @param c database connection
-     * @return nested map of modules to their skill reward values
-     * @throws SQLException on database errors
      */
     public Map<String, Map<String, Integer>> loadSkillRewardsPerModule(Connection c) throws SQLException {
         String sql = """

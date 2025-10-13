@@ -12,6 +12,8 @@ public class SelectedCardsSummaryDTO {
         this.aggregatedEffects = aggregatedEffects;
     }
 
+
+    // ---------- Getter & Setter ----------
     public List<CardDTO> getSelectedCards() { return selectedCards; }
     public List<CardEffectLineDTO> getAggregatedEffects() { return aggregatedEffects; }
 }
