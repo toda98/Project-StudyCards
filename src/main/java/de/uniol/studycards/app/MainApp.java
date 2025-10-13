@@ -21,12 +21,12 @@ public class MainApp {
         GameService gameService = new GameService(repo);
 
 
-        /* -------- For ConsolePlaythrough -------- */
+        /* ---------- For ConsolePlaythrough ---------- */
 //        ConsolePlaythrough console = new ConsolePlaythrough(gameService);
 //        console.run();
 
 
-        /* -------- For ConsoleTestMethods -------- */
+        /* ---------- For ConsoleTestMethods ---------- */
 //        final String PID = "TestPlayer";
 
         // Basis-Infos & Defaults (unabhängig von Auswahl)

@@ -9,10 +9,9 @@ import javafx.scene.input.MouseEvent;
 import java.util.List;
 
 public class FieldOfStudyController implements IFieldOfStudyView {
+    private FieldOfStudyPresenter presenter;
 
     @FXML private ListView<FieldOfStudyDTO.Item> listFos;
-
-    private FieldOfStudyPresenter presenter;
 
     @FXML
     private void initialize() {
@@ -43,7 +42,7 @@ public class FieldOfStudyController implements IFieldOfStudyView {
     }
 
 
-    // ---------- FXML Actions ----------
+    // ---------- Action: Buttons ----------
     @FXML private void onOptionClicked() { showInfo("Optionen sind noch nicht implementiert."); }
     @FXML private void onConfirmClicked() { if (presenter != null) presenter.onConfirmButton(); }
     @FXML private void onBackClicked() { if (presenter != null) presenter.onBackButton(); }
@@ -51,6 +50,21 @@ public class FieldOfStudyController implements IFieldOfStudyView {
 
 
     // ---------- IFieldOfStudyView ----------
+    @Override
+    public void setPresenter(FieldOfStudyPresenter presenter) {
+        this.presenter = presenter;
+    }
+
+    @Override
+    public void showInfo(String message) {
+        showAlert(Alert.AlertType.INFORMATION, null, message);
+    }
+
+    @Override
+    public void showError(String message) {
+        showAlert(Alert.AlertType.ERROR, "Eingabe ungültig", message);
+    }
+
     @Override
     public void setItems(List<FieldOfStudyDTO.Item> items) {
         listFos.getItems().setAll(items);
@@ -65,21 +79,6 @@ public class FieldOfStudyController implements IFieldOfStudyView {
     @Override
     public void clearSelection() {
         listFos.getSelectionModel().clearSelection();
-    }
-
-    @Override
-    public void showInfo(String message) {
-        showAlert(Alert.AlertType.INFORMATION, null, message);
-    }
-
-    @Override
-    public void showError(String message) {
-        showAlert(Alert.AlertType.ERROR, "Eingabe ungültig", message);
-    }
-
-    @Override
-    public void setPresenter(FieldOfStudyPresenter presenter) {
-        this.presenter = presenter;
     }
 
 

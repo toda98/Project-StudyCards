@@ -13,6 +13,9 @@ import java.util.stream.Collectors;
 import static de.uniol.studycards.gui.screens.studymoduleoverview.StudyModuleOverviewController.*;
 
 public class StudyModuleOverviewPresenter {
+    private final AppFacade appFacade;
+    private final IStudyModuleOverviewView view;
+    private final SceneManager sceneManager;
 
     private static final String CT_BM  = "CT_BM";   // Basiscurriculum
     private static final String CT_AM  = "CT_AM";   // Aufbaucurriculum
@@ -21,14 +24,10 @@ public class StudyModuleOverviewPresenter {
     private static final String CT_PM  = "CT_PM";   // Praxismodule
     private static final String CT_BAM = "CT_BAM";  // Bachelorabschlussmodul
 
-    private final AppFacade appFacade;
-    private final IStudyModuleOverviewView view;
-    private final SceneManager sceneManager;
-
     private List<AreaBlock> allBlocks = List.of();
     private final Set<String> selected = new LinkedHashSet<>();
 
-    // -------- Filterzustand --------
+    // ---------- Filterzustand ----------
     private boolean showBase = false;
     private boolean showAdvanced = false;
     private boolean showSpecialization = false;
@@ -86,6 +85,8 @@ public class StudyModuleOverviewPresenter {
         }
     }
 
+
+    // ---------- Actions: Buttons ----------
     public void onFilterChanged(boolean showBase,
                                 boolean showAdvanced,
                                 boolean showSpecialization,
@@ -137,7 +138,7 @@ public class StudyModuleOverviewPresenter {
     }
 
 
-    // -------- Private Helper --------
+    // ---------- Private Methods ----------
     private void renderWithFilters() {
         Set<String> ctSelected = new LinkedHashSet<>();
         if (showBase) ctSelected.add(CT_BM);
@@ -184,5 +185,4 @@ public class StudyModuleOverviewPresenter {
 
         view.renderAreas(filtered);
     }
-
 }

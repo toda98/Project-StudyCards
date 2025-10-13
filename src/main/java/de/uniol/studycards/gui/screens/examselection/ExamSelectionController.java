@@ -13,8 +13,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ExamSelectionController implements IExamSelectionView {
-
     private ExamSelectionPresenter presenter;
+
+    private final List<ModuleExamVM> currentModules = new ArrayList<>();
 
     @FXML private Label lblTitle;
     @FXML private Label lblHint;
@@ -22,12 +23,33 @@ public class ExamSelectionController implements IExamSelectionView {
     @FXML private Button btnSkip;
     @FXML private Button btnConfirm;
 
-    private final List<ModuleExamVM> currentModules = new ArrayList<>();
-
     @FXML
     private void initialize() {
         // Presenter wird vom SceneManager gesetzt, onInit dort aufrufen
     }
+
+
+    // ---------- Action: Buttons ----------
+    @FXML
+    private void onSkipClicked() {
+        if (presenter != null) presenter.onSkipClicked();
+    }
+
+    @FXML
+    private void onConfirmClicked() {
+        if (presenter != null) presenter.onConfirmClicked();
+    }
+
+    @FXML
+    private void onOptionsClicked() {
+        if (presenter != null) presenter.onOptionsClicked();
+    }
+
+    @FXML
+    private void onHelpClicked() {
+        if (presenter != null) presenter.onHelpClicked();
+    }
+
 
     // ---------- IExamSelectionViewView ----------
     @Override
@@ -36,14 +58,10 @@ public class ExamSelectionController implements IExamSelectionView {
     }
 
     @Override
-    public void setTitle(String titleText) {
-        lblTitle.setText(titleText != null ? titleText : "");
-    }
+    public void showInfo(String msg) { System.out.println("[INFO] " + msg); }
 
     @Override
-    public void setHintText(String hint) {
-        lblHint.setText(hint != null ? hint : "");
-    }
+    public void showError(String msg) { System.err.println("[ERROR] " + msg); }
 
     @Override
     public void showModules(List<ModuleExamVM> modules) {
@@ -63,36 +81,18 @@ public class ExamSelectionController implements IExamSelectionView {
     }
 
     @Override
+    public void setTitle(String titleText) {
+        lblTitle.setText(titleText != null ? titleText : "");
+    }
+
+    @Override
+    public void setHintText(String hint) {
+        lblHint.setText(hint != null ? hint : "");
+    }
+
+    @Override
     public List<ModuleExamVM> getCurrentModules() {
         return new ArrayList<>(currentModules);
-    }
-
-    @Override
-    public void showInfo(String msg) { System.out.println("[INFO] " + msg); }
-
-    @Override
-    public void showError(String msg) { System.err.println("[ERROR] " + msg); }
-
-
-    // ---------- Buttons ----------
-    @FXML
-    private void onSkipClicked() {
-        if (presenter != null) presenter.onSkipClicked();
-    }
-
-    @FXML
-    private void onConfirmClicked() {
-        if (presenter != null) presenter.onConfirmClicked();
-    }
-
-    @FXML
-    private void onOptionsClicked() {
-        if (presenter != null) presenter.onOptionsClicked();
-    }
-
-    @FXML
-    private void onHelpClicked() {
-        if (presenter != null) presenter.onHelpClicked();
     }
 
 

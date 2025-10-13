@@ -20,7 +20,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class CardGamePresenter {
-
     private final AppFacade appFacade;
     private final ICardGameView view;
     private final SceneManager sceneManager;
@@ -101,7 +100,7 @@ public class CardGamePresenter {
     }
 
 
-    // ---------- Buttons ----------
+    // ---------- Actions: Buttons ----------
     public void onEndTurnClicked() {
         List<Integer> order = buildSelectedIndicesForCurrentHand();
         appFacade.stageUnplayedFromCurrentHand(order);
@@ -172,8 +171,6 @@ public class CardGamePresenter {
         view.showInfo("Optionen folgen.");
     }
 
-
-    // ---------- Actions ----------
     public void onPlayerCardClicked(PlayerCardVM vm) {
         if (handCards.remove(vm)) {
             selectedCards.add(vm);

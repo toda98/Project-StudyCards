@@ -27,12 +27,13 @@ public class CardSelectionPresenter {
         onResume();
     }
 
+
+    // ---------- Actions: Buttons ----------
     public void onConfirmKeep(List<Integer> keepIndices) {
         appFacade.processCardSelection(keepIndices);
         sceneManager.showCardGame();
         Platform.runLater(appFacade::notifyCardGameResumeRequested);
     }
-
     public void onResume() {
         List<CardDTO> unplayed = appFacade.getUnplayedHandCachedFirst();
 

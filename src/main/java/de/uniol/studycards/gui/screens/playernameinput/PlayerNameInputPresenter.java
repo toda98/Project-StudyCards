@@ -43,6 +43,8 @@ public class PlayerNameInputPresenter {
         i18n.localeProperty().addListener((obs, oldL, newL) -> updateLanguageToggle(newL));
     }
 
+
+    // ---------- Actions: Buttons ----------
     public void onConfirmButton() {
         String name = trimOrNull(view.getNameInput());
         if (name == null || name.length() < 3) {
@@ -75,7 +77,7 @@ public class PlayerNameInputPresenter {
     }
 
 
-    // -------- Private Helper --------
+    // ---------- Private Methods ----------
     private void updateLanguageToggle(Locale locale) {
         boolean isDe = "de".equalsIgnoreCase(locale.getLanguage());
         view.setDeButtonDisabled(isDe);

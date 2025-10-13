@@ -192,7 +192,7 @@ public final class TurnManager {
     public List<String> getLastBossChoiceNotes()   { return lastBossChoiceNotes; }
 
 
-    // ---------- Private Helper ----------
+    // ---------- Private Methods ----------
     private void onPlayerActionEnd(GameContext ctx) {
         int pool = ctx.drainPendingLearnProgressFromPlayer();
         if (pool == 0) {

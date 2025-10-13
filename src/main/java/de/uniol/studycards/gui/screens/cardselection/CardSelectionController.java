@@ -11,23 +11,19 @@ import javafx.scene.layout.FlowPane;
 import java.util.*;
 
 public class CardSelectionController implements ICardSelectionView {
-    @FXML private FlowPane flowKeep;
-    @FXML private Button btnConfirmKeep;
-
     private CardSelectionPresenter presenter;
+
     private final Set<Integer> selectedIndices = new HashSet<>();
     private int total = 0;
+
+    @FXML private FlowPane flowKeep;
+    @FXML private Button btnConfirmKeep;
 
     @FXML
     private void initialize() {}
 
-    // ---------- ICardSelectionView ----------
-    @Override
-    public void setPresenter(CardSelectionPresenter presenter) {
-        this.presenter = presenter;
-        presenter.onInit();
-    }
 
+    // ---------- Action: Buttons ----------
     @FXML
     private void onOptionsClicked() {
         // TODO: Optionen öffnen
@@ -46,7 +42,14 @@ public class CardSelectionController implements ICardSelectionView {
         }
     }
 
+
     // ---------- ICardSelectionView ----------
+    @Override
+    public void setPresenter(CardSelectionPresenter presenter) {
+        this.presenter = presenter;
+        presenter.onInit();
+    }
+
     @Override
     public void showKeepableCards(List<PlayerCardVM> vms) {
         flowKeep.getChildren().clear();
@@ -76,7 +79,7 @@ public class CardSelectionController implements ICardSelectionView {
     }
 
 
-    // ---------- Private Helper ----------
+    // ---------- Private Methods ----------
     private void toggleSelect(Node tile, int idx) {
         if (selectedIndices.contains(idx)) {
             selectedIndices.remove(idx);

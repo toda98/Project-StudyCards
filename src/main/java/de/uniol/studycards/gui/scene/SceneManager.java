@@ -124,7 +124,7 @@ public final class SceneManager {
     }
 
 
-    // ---------- Private Helper ----------
+    // ---------- Private Methods ----------
     private void showInternal(SceneId id, String title) throws IOException {
         Supplier<Parent> supplier = builders.get(id);
         if (supplier == null) throw new IOException("Keine View registriert für " + id);

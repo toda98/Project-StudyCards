@@ -331,7 +331,7 @@ public class GameContext {
     }
 
 
-    // ---------- Private Helper ----------
+    // ---------- Private Methods ----------
     private static final class TempEnergyMod {
         final int delta;
         int remainingTurns;

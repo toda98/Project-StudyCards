@@ -312,7 +312,7 @@ public class ModuleService {
     public record ExamResult(boolean passed, int deltaStress, int deltaEnergy) {}
 
 
-    // ----------  Private Helper ----------
+    // ----------  Private Methods ----------
     private void initCaches() {
         try {
             for (Module m : repo.loadModulesForFieldOfStudy(fieldOfStudyId)) {

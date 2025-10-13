@@ -35,7 +35,6 @@
              </Label>
 
             <HBox alignment="CENTER" spacing="24">
-                <!-- Linker Kasten: Fachspezifisch -->
                 <VBox prefWidth="560" spacing="8">
                     <Label alignment="CENTER" contentDisplay="CENTER" prefHeight="31.0" prefWidth="560.0" text="Fachspezifische Skills">
                   <font>
@@ -51,7 +50,6 @@
                     </TableView>
                 </VBox>
 
-                <!-- Rechter Kasten: Überfachlich -->
                 <VBox prefWidth="560" spacing="8">
                     <Label alignment="CENTER" prefHeight="31.0" prefWidth="559.0" text="Überfachliche Skills">
                   <font>

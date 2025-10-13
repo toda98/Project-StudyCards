@@ -307,7 +307,7 @@ public final class SemesterManager {
     public TurnManager getTurnManager() { return turnManager; }
 
 
-    // ---------- Private Helpers ----------
+    // ---------- Private Methods ----------
     private void applyExamStartBonusesFromLecture(GameContext ctx) {
         List<String> enrolled = gameService.listEnrolledModuleIds(gameService.getCurrentPlayerId());
         if (enrolled == null || enrolled.isEmpty()) return;

@@ -25,11 +25,6 @@ public class ExamSelectionPresenter {
         this.view.setPresenter(this);
     }
 
-    public void setModules(List<ModuleExamVM> list) {
-        modules.clear();
-        if (list != null) modules.addAll(list);
-    }
-
     public void onInit() {
         modules.clear();
 
@@ -57,7 +52,7 @@ public class ExamSelectionPresenter {
     }
 
 
-    // ---------- Actions ----------
+    // ---------- Actions: Buttons ----------
     public void onSkipClicked() {
         appFacade.skipRetakeAndAdvanceSemester();
         sceneManager.showStudyModuleOverview();
@@ -91,6 +86,13 @@ public class ExamSelectionPresenter {
     }
     public void onOptionsClicked() { view.showInfo("Optionen (später)"); }
     public void onHelpClicked()    { view.showInfo("Hilfe (später)"); }
+
+
+    // ---------- Getter & Setter ----------
+    public void setModules(List<ModuleExamVM> list) {
+        modules.clear();
+        if (list != null) modules.addAll(list);
+    }
 
 
     // ---------- Private Methods ----------

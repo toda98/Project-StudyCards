@@ -406,7 +406,7 @@ public class CardStorage {
     }
 
 
-    // ---------- Private Helper ----------
+    // ---------- Private Methods ----------
     private static String placeholders(int n) { return String.join(",", Collections.nCopies(n, "?")); }
 
     private static class ChoiceRow {

@@ -59,7 +59,7 @@ public final class CardService {
     }
 
 
-    // ---------- Private Helper ----------
+    // ---------- Private Methods ----------
     private void applyMultipleImmediateEffects(Effect[] effects, GameContext ctx, String playerId, ModuleService moduleService, LearnSource src) {
         if (effects == null) return;
         for (Effect eff : effects) {

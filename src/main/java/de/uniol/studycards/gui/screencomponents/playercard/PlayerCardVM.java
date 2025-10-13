@@ -20,7 +20,6 @@ public class PlayerCardVM {
 
     private final List<ChoiceGroupDTO> choiceGroups;
 
-
     public PlayerCardVM(String cardId, String name, int energyCost, String description, String effectsText, String imageUrl) {
         this.cardId.set(cardId);
         this.name.set(name);
@@ -42,6 +41,7 @@ public class PlayerCardVM {
         this.choiceGroups = (choiceGroups == null) ? List.of() : List.copyOf(choiceGroups);
     }
 
+
     // ---------- For Live Updates ----------
     public StringProperty cardIdProperty() { return cardId; }
     public StringProperty nameProperty() { return name; }
@@ -49,6 +49,7 @@ public class PlayerCardVM {
     public StringProperty descriptionProperty() { return description; }
     public StringProperty effectsTextProperty() { return effectsText; }
     public StringProperty imageUrlProperty() { return imageUrl; }
+
 
     // ---------- Getter & Setter ----------
     public String getCardId() { return cardId.get(); }

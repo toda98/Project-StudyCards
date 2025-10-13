@@ -484,7 +484,7 @@ public class AppFacade {
     }
 
 
-    // ---------- Private Helper-Methods ----------
+    // ---------- Private Methods ----------
     private Optional<String> findDbI18nText(String key, Locale locale) {
         // später mit GameService/I18nStorage, sobald DB genutzt wird
         // return gameService.findI18nMessage(key, locale.getLanguage());

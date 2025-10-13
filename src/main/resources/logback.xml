@@ -18,7 +18,6 @@
         </encoder>
     </appender>
 
-    <!-- Root-Logger: alles ab DEBUG in Konsole + Datei -->
     <!-- TRACE < DEBUG < INFO < WARN < ERROR -->
     <root level="debug">
         <appender-ref ref="STDOUT"/>

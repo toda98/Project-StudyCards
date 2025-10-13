@@ -31,7 +31,6 @@
             </Label>
 
             <HBox spacing="24">
-                <!-- Linker Bereich (2/3): Modulauswahl -->
                 <VBox spacing="8" HBox.hgrow="ALWAYS">
                     <Label focusTraversable="false" text="Bitte wähle deine Module für das nächste Semester aus:">
                         <font><Font name="System Bold" size="21.0" /></font>
@@ -43,7 +42,6 @@
                     </ScrollPane>
                 </VBox>
 
-                <!-- Rechter Bereich (1/3): Filter -->
                 <VBox prefWidth="360" spacing="8">
                     <Label alignment="CENTER" focusTraversable="false" maxWidth="1.7976931348623157E308" text="Filter">
                         <font><Font name="System Bold" size="21.0" /></font>
@@ -51,7 +49,6 @@
                     <ScrollPane fitToWidth="true" focusTraversable="false" prefHeight="520">
                         <content>
                             <VBox fx:id="boxFilters" fillWidth="true" spacing="8">
-                                <!-- Einfache Platzhalter-Filter -->
                                 <TitledPane expanded="true" focusTraversable="false" text="Curriculumbereiche">
                                     <content>
                                         <VBox>

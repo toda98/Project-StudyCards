@@ -20,7 +20,6 @@ class EffectConditionTest {
         );
     }
 
-    /** Player-Stub mit frei definierbarem hasSkill-Verhalten */
     private static Player playerWithSkill(String skillIdToHave) {
         return new Player(
                 new ResourcePlayer(ResourceType.ENERGY, 10, 5),

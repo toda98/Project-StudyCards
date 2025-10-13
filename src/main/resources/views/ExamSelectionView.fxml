@@ -16,7 +16,6 @@
         <Insets bottom="16" left="16" right="16" top="16" />
     </padding>
 
-    <!-- Top: Optionen -->
     <top>
         <BorderPane>
             <right>
@@ -25,7 +24,6 @@
         </BorderPane>
     </top>
 
-    <!-- Center -->
     <center>
         <VBox prefHeight="615.0" prefWidth="1228.0" spacing="16">
             <Label fx:id="lblTitle" alignment="CENTER" maxWidth="1.7976931348623157E308" text="Prüfungswahl">
@@ -68,7 +66,6 @@
         </VBox>
     </center>
 
-    <!-- Bottom -->
     <bottom>
         <HBox spacing="8">
             <Region HBox.hgrow="ALWAYS" />

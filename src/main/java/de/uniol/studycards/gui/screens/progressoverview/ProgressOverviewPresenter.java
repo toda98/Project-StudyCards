@@ -13,7 +13,6 @@ import static de.uniol.studycards.gui.screens.progressoverview.ProgressOverviewC
 import static de.uniol.studycards.gui.screens.progressoverview.ProgressOverviewController.ModuleTile;
 
 public class ProgressOverviewPresenter {
-
     private final AppFacade appFacade;
     private final IProgressOverviewView view;
     private final SceneManager sceneManager;
@@ -75,6 +74,8 @@ public class ProgressOverviewPresenter {
         view.renderModuleDetails(null);
     }
 
+
+    // ---------- Actions: Buttons ----------
     public void onModuleSelectionChanged(String moduleId, boolean selected) {
         currentSelectedModuleId = selected ? moduleId : null;
 
@@ -159,6 +160,8 @@ public class ProgressOverviewPresenter {
         }
     }
 
+
+    // ---------- Records----------
     public record TotalLine(int earned, int required) {}
 
     public record ModuleDetail(

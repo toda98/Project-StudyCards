@@ -3,11 +3,13 @@ package de.uniol.studycards.gui.screens.playernameinput;
 import javafx.beans.property.StringProperty;
 
 public interface IPlayerNameInputView {
-    String getNameInput();
-    void clearInput();
+    void setPresenter(PlayerNameInputPresenter presenter);
+
     void showInfo(String message);
     void showError(String message);
-    void setPresenter(PlayerNameInputPresenter presenter);
+
+    String getNameInput();
+    void clearInput();
 
     StringProperty titleTextProperty();
     StringProperty nameInputPromptTextProperty();

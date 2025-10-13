@@ -8,7 +8,6 @@ import de.uniol.studycards.gui.scene.SceneManager;
 import java.util.*;
 
 public class SkillOverviewPresenter {
-
     private final AppFacade appFacade;
     private final ISkillOverviewView view;
     private final SceneManager sceneManager;
@@ -46,11 +45,8 @@ public class SkillOverviewPresenter {
         }
     }
 
-    public void refresh() {
-        onInit();
-        view.refreshTables();
-    }
 
+    // ---------- Actions: Buttons ----------
     public void onBackButton() {
         sceneManager.back();
     }
@@ -76,5 +72,11 @@ public class SkillOverviewPresenter {
         } catch (Exception e) {
             view.showError("Navigation fehlgeschlagen: " + e.getMessage());
         }
+    }
+
+
+    public void refresh() {
+        onInit();
+        view.refreshTables();
     }
 }

@@ -1468,7 +1468,7 @@ public class ConsoleTestMethods {
     }
 
 
-    // ---------- Private Helper ----------
+    // ---------- Private Methods ----------
     private static String prompt(String message) {
         System.out.print(message);
         if (!IN.hasNextLine()) throw new IllegalStateException("Keine Konsoleneingabe verfügbar");

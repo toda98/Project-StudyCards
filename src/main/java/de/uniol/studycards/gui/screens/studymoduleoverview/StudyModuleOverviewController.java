@@ -9,22 +9,20 @@ import javafx.scene.paint.Color;
 import java.util.*;
 
 public class StudyModuleOverviewController implements IStudyModuleOverviewView {
+    private StudyModuleOverviewPresenter presenter;
+
+    private final Set<String> selected = new LinkedHashSet<>();
 
     @FXML private VBox boxAreas;
     @FXML private VBox boxFilters;
-
     @FXML private CheckBox chkShowBase;
     @FXML private CheckBox chkShowAdvanced;
     @FXML private CheckBox chkShowSpecialization;
     @FXML private CheckBox chkShowProf;
     @FXML private CheckBox chkShowPrac;
     @FXML private CheckBox chkShowBam;
-
     @FXML private CheckBox chkHidePassed;
     @FXML private CheckBox chkHideFulfilledAreas;
-
-    private StudyModuleOverviewPresenter presenter;
-    private final Set<String> selected = new LinkedHashSet<>();
 
     @FXML
     private void initialize() {
@@ -40,6 +38,14 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
         if (chkHideFulfilledAreas != null) chkHideFulfilledAreas.selectedProperty().addListener((o, a, b) -> onFilterChanged());
     }
 
+
+    // ---------- Action: Buttons ----------
+    @FXML private void onOptionClicked()  { showInfo("Optionen sind noch nicht implementiert."); }
+    @FXML private void onBackClicked()    { if (presenter != null) presenter.onBack(); }
+    @FXML private void onHelpClicked()    { if (presenter != null) presenter.onHelp(); }
+    @FXML private void onConfirmClicked() {
+        if (presenter != null) presenter.onConfirm(new ArrayList<>(selected));
+    }
     private void onFilterChanged() {
         if (presenter != null) presenter.onFilterChanged(
                 chkShowBase.isSelected(),
@@ -54,16 +60,24 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
     }
 
 
-    // ---------- Buttons ----------
-    @FXML private void onOptionClicked()  { showInfo("Optionen sind noch nicht implementiert."); }
-    @FXML private void onBackClicked()    { if (presenter != null) presenter.onBack(); }
-    @FXML private void onHelpClicked()    { if (presenter != null) presenter.onHelp(); }
-    @FXML private void onConfirmClicked() {
-        if (presenter != null) presenter.onConfirm(new ArrayList<>(selected));
+    // ---------- IStudyModuleOverviewView ----------
+    @Override
+    public void setPresenter(StudyModuleOverviewPresenter presenter) {
+        this.presenter = presenter;
     }
 
+    @Override
+    public void showInfo(String message) {
+        Alert a = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
+        a.setHeaderText(null); a.showAndWait();
+    }
 
-    // ---------- IStudyModuleOverviewView ----------
+    @Override
+    public void showError(String message) {
+        Alert a = new Alert(Alert.AlertType.ERROR, message, ButtonType.OK);
+        a.setHeaderText("Hinweis"); a.showAndWait();
+    }
+
     @Override
     public void renderAreas(List<AreaBlock> blocks) {
         boxAreas.getChildren().clear();
@@ -140,23 +154,6 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
 
             boxAreas.getChildren().add(areaBox);
         }
-    }
-
-    @Override
-    public void showInfo(String message) {
-        Alert a = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
-        a.setHeaderText(null); a.showAndWait();
-    }
-
-    @Override
-    public void showError(String message) {
-        Alert a = new Alert(Alert.AlertType.ERROR, message, ButtonType.OK);
-        a.setHeaderText("Hinweis"); a.showAndWait();
-    }
-
-    @Override
-    public void setPresenter(StudyModuleOverviewPresenter presenter) {
-        this.presenter = presenter;
     }
 
 

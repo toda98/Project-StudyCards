@@ -9,21 +9,19 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 
 public class PlayerNameInputController implements IPlayerNameInputView {
+    private PlayerNameInputPresenter presenter;
+
+    private Runnable onDeClick;
+    private Runnable onEnClick;
 
     @FXML private Label lblTitle;
     @FXML private TextField txtPlayerName;
-
     @FXML private Button btnConfirm;
     @FXML private Button btnOptions;
     @FXML private Button btnBack;
     @FXML private Button btnHelp;
-
     @FXML private Button btnDe;
     @FXML private Button btnEn;
-
-    private PlayerNameInputPresenter presenter;
-    private Runnable onDeClick;
-    private Runnable onEnClick;
 
     @FXML
     private void initialize() {
@@ -33,7 +31,7 @@ public class PlayerNameInputController implements IPlayerNameInputView {
     }
 
 
-    // ---------- FXML Action ----------
+    // ---------- Action: Buttons ----------
     @FXML private void onOptionClicked() {
         showInfo("Optionen sind noch nicht implementiert.");
     }
@@ -47,13 +45,11 @@ public class PlayerNameInputController implements IPlayerNameInputView {
 
     // ---------- IPlayerNameInputView ----------
     @Override
-    public String getNameInput() {
-        return txtPlayerName != null ? txtPlayerName.getText() : null;
-    }
-
-    @Override
-    public void clearInput() {
-        if (txtPlayerName != null) txtPlayerName.clear();
+    public void setPresenter(PlayerNameInputPresenter presenter) {
+        this.presenter = presenter;
+        Platform.runLater(() -> {
+            if (this.presenter != null) this.presenter.onInit();
+        });
     }
 
     @Override
@@ -66,24 +62,27 @@ public class PlayerNameInputController implements IPlayerNameInputView {
         showAlert(Alert.AlertType.ERROR, "Eingabe ungültig", message);
     }
 
+    @Override
+    public String getNameInput() {
+        return txtPlayerName != null ? txtPlayerName.getText() : null;
+    }
+
+    @Override
+    public void clearInput() {
+        if (txtPlayerName != null) txtPlayerName.clear();
+    }
+
+    @Override public void onClickDe(Runnable r) { this.onDeClick = r; }
+    @Override public void onClickEn(Runnable r) { this.onEnClick = r; }
     @Override public void setDeButtonDisabled(boolean disabled) {
         btnDe.setDisable(disabled);
     }
-
     @Override public void setEnButtonDisabled(boolean disabled) {
         btnEn.setDisable(disabled);
     }
 
-    @Override
-    public void setPresenter(PlayerNameInputPresenter presenter) {
-        this.presenter = presenter;
-        Platform.runLater(() -> {
-            if (this.presenter != null) this.presenter.onInit();
-        });
-    }
 
-
-    // -------- For Live Updates --------
+    // ---------- For Live Updates ----------
     @Override public StringProperty titleTextProperty() { return lblTitle.textProperty(); }
     @Override public StringProperty nameInputPromptTextProperty() {
         return txtPlayerName.promptTextProperty();
@@ -95,11 +94,8 @@ public class PlayerNameInputController implements IPlayerNameInputView {
     @Override public StringProperty deButtonTextProperty() { return btnDe.textProperty(); }
     @Override public StringProperty enButtonTextProperty() { return btnEn.textProperty(); }
 
-    @Override public void onClickDe(Runnable r) { this.onDeClick = r; }
-    @Override public void onClickEn(Runnable r) { this.onEnClick = r; }
 
-
-    // -------- Private Methods --------
+    // ---------- Private Methods ----------
     private static void showAlert(Alert.AlertType type, String header, String content) {
         Alert a = new Alert(type);
         a.setHeaderText(header);
