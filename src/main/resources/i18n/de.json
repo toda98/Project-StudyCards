@@ -1,0 +1,47 @@
+{
+  "common": {
+    "lang": {
+      "de": "Deutsch",
+      "en": "Englisch"
+    },
+
+    "button": {
+      "confirm": "Bestätigen",
+      "options": "Optionen",
+      "help": "Hilfe"
+    },
+
+    "nav": {
+      "back": "Zurück",
+      "skip": "Überspringen"
+    }
+  },
+
+  "view": {
+    "playerNameInput": {
+      "title": "Bitte gib deinen Spielernamen ein:",
+      "promptText": "Spielername",
+      "confirm": "@:common.button.confirm",
+      "options": "@:common.button.options",
+      "back": "@:common.nav.back",
+      "help": "@:common.button.help"
+    }
+  },
+
+  "error": {
+    "playerName": {
+      "tooShort": "Bitte gib einen Spielernamen mit mindestens {min} Zeichen ein."
+    },
+
+    "navigation": {
+      "failed": "Navigation fehlgeschlagen: {msg}"
+    }
+
+  },
+
+  "help": {
+    "playerNameInput": {
+      "short": "Gib deinen Spielernamen ein und bestätige."
+    }
+  }
+}

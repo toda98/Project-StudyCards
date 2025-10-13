@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<VBox maxWidth="120.0" prefHeight="2.0" prefWidth="120.0" spacing="2.0" style="-fx-border-color: black;" styleClass="module-tile" xmlns="http://javafx.com/javafx/24.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniol.studycards.gui.screencomponents.module.ModuleTileController">
+    <Label fx:id="lblModuleId" alignment="CENTER" maxWidth="Infinity" styleClass="module-title" text="lblModuleId">
+      <VBox.margin>
+         <Insets bottom="3.0" />
+      </VBox.margin>
+      <font>
+         <Font name="System Bold" size="12.0" />
+      </font></Label>
+   <StackPane>
+      <children>
+          <ProgressBar fx:id="pb" prefWidth="160" />
+          <Label fx:id="lblProgress" alignment="CENTER" maxWidth="1.7976931348623157E308" text="lblProgress" />
+      </children>
+   </StackPane>
+   <padding>
+      <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+   </padding>
+</VBox>

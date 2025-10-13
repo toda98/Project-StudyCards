@@ -1,0 +1,11 @@
+.star {
+    -fx-font-size: 16px;
+}
+
+.star.clickable {
+    -fx-cursor: hand;
+}
+
+.star.filled {
+    -fx-font-weight: bold;
+}

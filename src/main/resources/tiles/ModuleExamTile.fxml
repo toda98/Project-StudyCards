@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+
+<HBox onMouseClicked="#onTileClicked" spacing="12" style="-fx-border-color: black;" styleClass="module-exam-tile"
+      xmlns="http://javafx.com/javafx/24.0.1" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="de.uniol.studycards.gui.screencomponents.moduleexam.ModuleExamTileController">
+
+    <padding>
+        <Insets bottom="8" left="12" right="12" top="8" />
+    </padding>
+
+    <Label fx:id="lblModule" styleClass="module-exam-label" text="mod123 - Beispielmodul" />
+</HBox>

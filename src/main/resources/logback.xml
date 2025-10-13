@@ -1,0 +1,26 @@
+<configuration>
+    <!-- Console-Appender -->
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <!-- Level | Klasse | Nachricht -->
+            <pattern>%-5level [%class{0}] - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- File-Appender -->
+    <appender name="FILE" class="ch.qos.logback.core.FileAppender">
+        <!-- Log-Datei (wird automatisch erstellt, wenn sie nicht existiert) -->
+        <file>logs/game.log</file>
+        <append>true</append>
+        <encoder>
+            <!-- Level | Klasse | Nachricht -->
+            <pattern>%-5level [%class{0}] - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- TRACE < DEBUG < INFO < WARN < ERROR -->
+    <root level="debug">
+        <appender-ref ref="STDOUT"/>
+        <appender-ref ref="FILE"/>
+    </root>
+</configuration>

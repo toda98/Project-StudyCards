@@ -1,0 +1,82 @@
+package de.uniol.studycards.gui.screens.skilloverview;
+
+import de.uniol.studycards.gui.common.AppFacade;
+import de.uniol.studycards.gui.dto.SkillDTO;
+import de.uniol.studycards.gui.scene.SceneId;
+import de.uniol.studycards.gui.scene.SceneManager;
+
+import java.util.*;
+
+public class SkillOverviewPresenter {
+    private final AppFacade appFacade;
+    private final ISkillOverviewView view;
+    private final SceneManager sceneManager;
+
+    public SkillOverviewPresenter(AppFacade appFacade,
+                                  ISkillOverviewView view,
+                                  SceneManager sceneManager) {
+        this.appFacade = Objects.requireNonNull(appFacade);
+        this.view = Objects.requireNonNull(view);
+        this.sceneManager = Objects.requireNonNull(sceneManager);
+    }
+
+    public void onInit() {
+        if (!appFacade.hasPlayerAndField()) {
+            view.showError("Kein Spieler oder Studienfach gesetzt. Bitte vorher konfigurieren.");
+            sceneManager.back();
+            return;
+        }
+
+        try {
+            List<SkillDTO> subject = appFacade.listSubjectSkillsForCurrentPlayer();
+            List<SkillDTO> inter   = appFacade.listInterdisciplinarySkillsForCurrentPlayer();
+
+            // Mapping DTO -> ViewRows (zeigt Format "03 | 10")
+            view.setSubjectItems(subject.stream()
+                    .map(d -> new SkillOverviewController.SkillRow(d.getId(), d.getName(), d.getCurrent(), d.getMax()))
+                    .toList());
+
+            view.setInterItems(inter.stream()
+                    .map(d -> new SkillOverviewController.SkillRow(d.getId(), d.getName(), d.getCurrent(), d.getMax()))
+                    .toList());
+
+        } catch (Exception ex) {
+            view.showError("Fehler beim Laden der Skills: " + ex.getMessage());
+        }
+    }
+
+
+    // ---------- Actions: Buttons ----------
+    public void onBackButton() {
+        sceneManager.back();
+    }
+
+    public void onHelpButton() {
+        view.showInfo("""
+                Diese Übersicht zeigt deine Skills in zwei Gruppen:
+                • Fachspezifische Skills (abhängig vom gewählten Studienfach)
+                • Überfachliche Skills (allgemein gültig)
+                
+                Die Punktwerte werden im Format „aktueller Wert / Maximum“ angezeigt.
+                Wenn du im Spiel Skills verbesserst, kannst du diese Ansicht aktualisieren (Fortsetzen/Nächster Schritt).
+                """);
+    }
+
+    public void onNextButton() {
+        try {
+            if (sceneManager.previousIs(SceneId.PROGRESS_OVERVIEW)) {
+                sceneManager.back();
+            } else {
+                sceneManager.navigateTo(SceneId.STUDY_MODULE_OVERVIEW, "Studienmodulübersicht");
+            }
+        } catch (Exception e) {
+            view.showError("Navigation fehlgeschlagen: " + e.getMessage());
+        }
+    }
+
+
+    public void refresh() {
+        onInit();
+        view.refreshTables();
+    }
+}
