@@ -18,7 +18,8 @@ public class EffectChoiceOption {
         this.effect = effect;
     }
 
-    // Getter & Setter
+
+    // ---------- Getter & Setter ----------
     public String getOptionId() { return optionId; }
     public double getProbability() { return probability; }
     public Effect getEffect() { return effect; }

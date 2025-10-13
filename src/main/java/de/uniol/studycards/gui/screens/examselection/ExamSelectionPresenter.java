@@ -1,13 +1,10 @@
 package de.uniol.studycards.gui.screens.examselection;
 
 import de.uniol.studycards.gui.common.AppFacade;
-import de.uniol.studycards.gui.dto.GameStatusDTO;
-import de.uniol.studycards.gui.dto.ModuleItemDTO;
 import de.uniol.studycards.gui.dto.enums.PhaseTransitionTypeDTO;
 import de.uniol.studycards.gui.dto.enums.RoundPhaseTypeDTO;
 import de.uniol.studycards.gui.scene.SceneManager;
 import de.uniol.studycards.gui.screencomponents.moduleexam.ModuleExamVM;
-import javafx.application.Platform;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -96,7 +93,7 @@ public class ExamSelectionPresenter {
     public void onHelpClicked()    { view.showInfo("Hilfe (später)"); }
 
 
-    // ---------- Private Helper ----------
+    // ---------- Private Methods ----------
     private void titleChanger() {
         PhaseTransitionTypeDTO transition = appFacade.getLastPhaseTransitionType();
 

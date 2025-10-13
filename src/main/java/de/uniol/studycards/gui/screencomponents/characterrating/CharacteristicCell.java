@@ -11,20 +11,32 @@ import javafx.scene.control.ListCell;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 
+/**
+ * ListCell for displaying and editing a {@link CharacteristicDTO}.
+ * Renders the characteristic name and a {@link StarRatingView}; user changes are forwarded
+ * to the {@link CharacterRatingPresenter}.
+ * Manages listeners per item to keep UI and model in sync without leaks.
+ */
 public final class CharacteristicCell extends ListCell<CharacteristicDTO> {
 
     private final CharacterRatingPresenter presenter;
 
-    // UI
+
+    // ---------- UI ----------
     private final Label nameLbl = new Label();
     private final StarRatingView stars = new StarRatingView(3);
     private final HBox root = new HBox(8, nameLbl, new HBox(), stars);
 
-    // Binding bookkeeping
+
+    // ---------- Binding bookkeeping ----------
     private CharacteristicDTO boundItem;
     private ChangeListener<Number> itemToUiListener;
     private final ChangeListener<Number> uiToPresenterListener;
 
+    /**
+     * Creates the cell, builds the UI (name + spacer + star rating),
+     * and wires star changes to the presenter.
+     */
     public CharacteristicCell(CharacterRatingPresenter presenter) {
         this.presenter = presenter;
 
@@ -48,6 +60,10 @@ public final class CharacteristicCell extends ListCell<CharacteristicDTO> {
         setGraphic(root);
     }
 
+    /**
+     * Binds/unbinds the cell to the given item, updates label text and star value,
+     * and installs per-item listeners to reflect model changes in the UI.
+     */
     @Override
     protected void updateItem(CharacteristicDTO item, boolean empty) {
         super.updateItem(item, empty);

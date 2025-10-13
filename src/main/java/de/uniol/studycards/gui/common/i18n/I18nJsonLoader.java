@@ -32,10 +32,11 @@ public final class I18nJsonLoader {
         }
     }
 
+
+    // ---------- Private Methods ----------
     /**
      * Recursively flattens a nested map structure into dot-notation keys.
      */
-    // ---------- Private Methods ----------
     private static void flatten(String prefix, Map<String, Object> src, Map<String, String> out) {
         String base = prefix.isEmpty() ? "" : prefix + ".";
         for (Map.Entry<String, Object> e : src.entrySet()) {

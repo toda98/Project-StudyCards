@@ -16,7 +16,8 @@ public class FieldOfStudyDTO {
         }
     }
 
-    // Getter & Setter
+
+    // ---------- Getter & Setter ----------
     public List<Item> getItems() {
         return items;
     }

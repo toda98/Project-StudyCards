@@ -15,6 +15,8 @@ public class ChoiceOptionDTO {
         return new ChoiceOptionDTO(null, probabilityPct);
     }
 
+
+    // ---------- Getter & Setter ----------
     public CardEffectLineDTO getEffect() { return effect; }
     public int getProbabilityPct() { return probabilityPct; }
     public boolean isNoEffect() { return noEffect; }

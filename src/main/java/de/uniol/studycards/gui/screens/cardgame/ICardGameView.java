@@ -1,7 +1,5 @@
 package de.uniol.studycards.gui.screens.cardgame;
 
-
-
 import de.uniol.studycards.gui.screencomponents.bosscard.BossCardVM;
 import de.uniol.studycards.gui.screencomponents.module.ModuleProgressVM;
 import de.uniol.studycards.gui.screencomponents.playercard.PlayerCardVM;

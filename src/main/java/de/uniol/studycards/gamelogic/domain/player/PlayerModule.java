@@ -21,10 +21,6 @@ public final class PlayerModule {
     private boolean minibossPassed;
     private boolean minibossSkillBonusPending;
 
-    /**
-     * Creates a player-module link with state ENROLLED and 0 progress.
-     * Required learning (max) is computed from module/meta via {@link ResourceModule}.
-     */
     public PlayerModule(String playerId, Module module, boolean hasMatchingSkill, GameParameters params) {
         this.playerId = playerId;
         this.moduleId = module.getModuleId();
@@ -56,7 +52,9 @@ public final class PlayerModule {
         }
     }
 
-    /** Recomputes required learning using the current module metadata and params. */
+    /**
+     * Recomputes required learning using the current module metadata and params.
+     */
     public void recomputeRequiredLearning(Module module, boolean hasMatchingSkill, GameParameters params) {
         learningResource.recomputeMax(module, hasMatchingSkill, params);
         if (learningResource.getCurrent() > 0 && state == ModuleState.ENROLLED) {
@@ -67,7 +65,6 @@ public final class PlayerModule {
     /**
      * Applies exam start progress granted by a miniboss win (always additive)
      * and marks miniboss flags (passed + bonus pending).
-     * <p>Idempotenz wird vom Aufrufer (Service) sichergestellt.</p>
      */
     public void markMinibossPassed(int preLearningPoints) {
         addLearning(OperatorType.ADDITION, preLearningPoints); // ← Operator explizit
@@ -75,7 +72,9 @@ public final class PlayerModule {
         this.minibossSkillBonusPending = true;
     }
 
-    /** True if current progress meets or exceeds the required learning. */
+    /**
+     * True if current progress meets or exceeds the required learning.
+     */
     public boolean meetsLearningRequirement() {
         return getLearningProgress() >= getLearningRequired();
     }
@@ -86,23 +85,26 @@ public final class PlayerModule {
         this.attempts++;
     }
 
-    // Getter & Setter
+    /**
+     * Registers/unregisters the module's exam for this player.
+     */
+    public void registerForExam() { this.examRegistered = true; }
+    public void unregisterExam()  { this.examRegistered = false; }
+    public boolean isExamRegistered() { return examRegistered; }
+
+    /**
+     * Miniboss status and pending extra reward flag used by the service on exam pass.
+     */
+    public boolean isMinibossPassed() { return minibossPassed; }
+    public boolean isMinibossSkillBonusPending() { return minibossSkillBonusPending; }
+    public void clearMinibossSkillBonusPending() { this.minibossSkillBonusPending = false; }
+
+
+    // ---------- Getter & Setter ----------
     public String getPlayerId() { return playerId; }
     public String getModuleId() { return moduleId; }
     public ModuleState getState() { return state; }
     public int getAttempts() { return attempts; }
     public int getLearningProgress() { return learningResource.getCurrent(); }
     public int getLearningRequired() { return learningResource.getMax(); }
-
-    /** Registers/unregisters the module's exam for this player. */
-    public void registerForExam() { this.examRegistered = true; }
-    public void unregisterExam()  { this.examRegistered = false; }
-    public boolean isExamRegistered() { return examRegistered; }
-
-    /** Miniboss status and pending extra reward flag used by the service on exam pass. */
-    public boolean isMinibossPassed() { return minibossPassed; }
-    public boolean isMinibossSkillBonusPending() { return minibossSkillBonusPending; }
-    public void clearMinibossSkillBonusPending() { this.minibossSkillBonusPending = false; }
-
-
 }

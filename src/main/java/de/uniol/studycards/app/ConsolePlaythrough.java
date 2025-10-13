@@ -1,7 +1,5 @@
 package de.uniol.studycards.app;
 
-import de.uniol.studycards.datastorage.storage.CurriculumStorage;
-import de.uniol.studycards.gamelogic.GameContext;
 import de.uniol.studycards.gamelogic.RoundPhaseType;
 import de.uniol.studycards.gamelogic.TurnResult;
 import de.uniol.studycards.gamelogic.common.EffectText;
@@ -18,8 +16,6 @@ import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.service.GameService;
-import de.uniol.studycards.gamelogic.SemesterManager;
-import de.uniol.studycards.gamelogic.TurnManager;
 
 import java.util.*;
 import java.util.concurrent.Callable;
@@ -27,6 +23,8 @@ import java.util.stream.Collectors;
 
 /**
  * Vollständiger Konsolen-Durchlauf für StudyCards.
+ * <p>
+ * Einige Methoden müssen überarbeitet werden, da sich in der GameLogic vieles geändert hat.
  */
 public final class ConsolePlaythrough {
 
@@ -45,7 +43,7 @@ public final class ConsolePlaythrough {
     }
 
     public void run() {
-        header("StudyCards – Console (Geführter Durchlauf)");
+        header("StudyCards – Console");
         setupNewGameGuided();
         runSemesterLoop();
     }
@@ -159,7 +157,7 @@ public final class ConsolePlaythrough {
     }
 
 
-    // ----------------------------- Darstellung -----------------------------
+    // ---------- Darstellung ----------
     private void showIndexed(List<PlayerCard> list) {
         for (int i = 0; i < list.size(); i++) {
             PlayerCard c = list.get(i);
@@ -174,7 +172,7 @@ public final class ConsolePlaythrough {
     }
 
 
-    // ----------------------------- Private Helpers -----------------------------
+    // ---------- Private Helpers ----------
     private List<String> parseIds(String input) {
         if (input == null || input.isBlank()) return List.of();
         return Arrays.stream(input.split(","))
@@ -210,12 +208,11 @@ public final class ConsolePlaythrough {
             try {
                 int v = Integer.parseInt(s);
 
-                // 0-basig passend?
                 if (v >= 0 && v < list.size()) {
                     if (used.add(v)) out.add(v);
                     continue;
                 }
-                // 1-basig passend?
+
                 int idx0 = v - 1;
                 if (idx0 >= 0 && idx0 < list.size()) {
                     if (used.add(idx0)) out.add(idx0);
@@ -252,10 +249,10 @@ public final class ConsolePlaythrough {
     }
 
     private void header(String s) { System.out.println("\n=== " + s + " ==="); }
-    private void sub(String s)    { System.out.println("\n-- " + s + " --"); }
-    private void info(String s)   { System.out.println("[i] " + s); }
-    private void ok(String s)     { System.out.println("[ok] " + s); }
-    private void warn(String s)   { System.out.println("[!] " + s); }
+    private void sub(String s) { System.out.println("\n-- " + s + " --"); }
+    private void info(String s) { System.out.println("[i] " + s); }
+    private void ok(String s) { System.out.println("[ok] " + s); }
+    private void warn(String s) { System.out.println("[!] " + s); }
 
     private static <T> T safe(Callable<T> op, T fallback) {
         try {
@@ -338,7 +335,7 @@ public final class ConsolePlaythrough {
         String lp = "", st = "", en = "";
         int cost = Math.max(0, c.getEnergyConsumption());
 
-        List<Effect> effs = (c.getCardEffect() != null) ? Arrays.asList(c.getCardEffect()) : List.<Effect>of();
+        List<Effect> effs = (c.getCardEffect() != null) ? Arrays.asList(c.getCardEffect()) : List.of();
         for (Effect e : effs) {
             if (e == null) continue;
             String sign = opToString(e.getOperatorType());
@@ -376,7 +373,7 @@ public final class ConsolePlaythrough {
 
     private PreviewSum computePreviewSumInOrder(List<PlayerCard> hand, List<Integer> indexOrder) {
         int energyCost = 0;
-        long lp = 0; // Lernprogress kann wachsen (Multiplikation), long zur Sicherheit
+        long lp = 0; // Lernprogress kann wachsen (Multiplikation)
         int stress = 0;
         int energyMaxDelta = 0;
 
@@ -392,8 +389,8 @@ public final class ConsolePlaythrough {
 
                 switch (e.getAffectedResourceType()) {
                     case LEARN_PROGRESS -> lp = applySeq(lp, op, v);   // sequentiell: +1, +2, *3 => 9
-                    case STRESS        -> stress = (int)applySeq(stress, op, v);
-                    case ENERGY        -> energyMaxDelta = (int)applySeq(energyMaxDelta, op, v); // additiv sinnvoll
+                    case STRESS -> stress = (int)applySeq(stress, op, v);
+                    case ENERGY -> energyMaxDelta = (int)applySeq(energyMaxDelta, op, v); // additiv sinnvoll
                     default -> {}
                 }
             }
@@ -404,11 +401,11 @@ public final class ConsolePlaythrough {
     private long applySeq(long cur, OperatorType op, int v) {
         if (op == null) op = OperatorType.ADDITION;
         return switch (op) {
-            case ADDITION       -> cur + v;
-            case SUBTRACTION    -> cur - v;
+            case ADDITION -> cur + v;
+            case SUBTRACTION -> cur - v;
             case MULTIPLICATION -> cur * v;
-            case DIVISION       -> (v == 0 ? cur : cur / v);
-            default             -> cur;
+            case DIVISION  -> (v == 0 ? cur : cur / v);
+            default -> cur;
         };
     }
 
@@ -550,8 +547,8 @@ public final class ConsolePlaythrough {
 
     private static final class StateSnap {
         final int energyCur, energyMax, stress;
-        final Map<String,Integer> vl;      // VL-Puffer (Lecture)
-        final Map<String,Integer> exam;    // Exam-Progress (registered modules only)
+        final Map<String,Integer> vl; // VL-Puffer (Lecture)
+        final Map<String,Integer> exam; // Exam-Progress (registered modules only)
         StateSnap(int eCur, int eMax, int st, Map<String,Integer> vl, Map<String,Integer> ex) {
             this.energyCur = eCur; this.energyMax = eMax; this.stress = st;
             this.vl = vl; this.exam = ex;
@@ -709,8 +706,8 @@ public final class ConsolePlaythrough {
             int val = e.getEffectValue();
             switch (e.getAffectedResourceType()) {
                 case LEARN_PROGRESS -> lp = sign + val;
-                case STRESS        -> st = sign + val;
-                case ENERGY        -> en = sign + val;
+                case STRESS -> st = sign + val;
+                case ENERGY -> en = sign + val;
                 default -> {}
             }
         }
@@ -732,8 +729,8 @@ public final class ConsolePlaythrough {
                 OperatorType op = (e.getOperatorType() != null) ? e.getOperatorType() : OperatorType.ADDITION;
                 switch (e.getAffectedResourceType()) {
                     case LEARN_PROGRESS -> lp = applySeq(lp, op, v);
-                    case STRESS        -> stress = (int)applySeq(stress, op, v);
-                    case ENERGY        -> energyMaxDelta = (int)applySeq(energyMaxDelta, op, v);
+                    case STRESS -> stress = (int)applySeq(stress, op, v);
+                    case ENERGY -> energyMaxDelta = (int)applySeq(energyMaxDelta, op, v);
                     default -> {}
                 }
             }

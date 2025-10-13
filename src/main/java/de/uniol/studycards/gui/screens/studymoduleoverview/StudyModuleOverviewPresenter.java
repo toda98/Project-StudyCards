@@ -25,7 +25,10 @@ public class StudyModuleOverviewPresenter {
     private final IStudyModuleOverviewView view;
     private final SceneManager sceneManager;
 
-    // Filterzustand
+    private List<AreaBlock> allBlocks = List.of();
+    private final Set<String> selected = new LinkedHashSet<>();
+
+    // -------- Filterzustand --------
     private boolean showBase = false;
     private boolean showAdvanced = false;
     private boolean showSpecialization = false;
@@ -34,10 +37,6 @@ public class StudyModuleOverviewPresenter {
     private boolean showBam = false;
     private boolean hidePassed = false;
     private boolean hideFulfilledAreas = false;
-
-    // Datenquelle
-    private List<AreaBlock> allBlocks = List.of();
-    private final Set<String> selected = new LinkedHashSet<>();
 
     public StudyModuleOverviewPresenter( AppFacade appFacade,
                                         IStudyModuleOverviewView view,

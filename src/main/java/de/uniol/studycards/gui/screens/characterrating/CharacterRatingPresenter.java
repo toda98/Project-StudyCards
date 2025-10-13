@@ -99,7 +99,7 @@ public class CharacterRatingPresenter {
     }
 
 
-    /* ---------- Helper ---------- */
+    // ---------- Private Methods ----------
     private void updateMiddleForTrait(String playerId, String traitId, String nameOrNull, String descOrNull) {
         if (nameOrNull != null || descOrNull != null) {
             view.showSelectedCharacteristic(nameOrNull, descOrNull);

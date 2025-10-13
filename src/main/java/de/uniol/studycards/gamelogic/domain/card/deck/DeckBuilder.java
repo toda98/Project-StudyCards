@@ -5,7 +5,6 @@ import de.uniol.studycards.gamelogic.domain.card.Card;
 
 import java.util.*;
 
-
 /**
  * Builder for {@link Deck} instances from a given card pool.
  * <p>

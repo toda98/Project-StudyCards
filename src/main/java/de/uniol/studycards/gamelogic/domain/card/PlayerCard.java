@@ -1,6 +1,7 @@
 package de.uniol.studycards.gamelogic.domain.card;
 
 import de.uniol.studycards.gamelogic.domain.effect.*;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -40,7 +41,8 @@ public class PlayerCard extends Card {
     public void addMetaEffect(EffectMeta m) { if (m != null) effectMetas.add(m); }
     public List<EffectMeta> getMetaEffects() { return Collections.unmodifiableList(effectMetas); }
 
-    // Getter & Setter
+
+    // ---------- Getter & Setter ----------
     public int getEnergyConsumption() { return energyConsumption; }
     public void setEnergyConsumption(int energyConsumption) { this.energyConsumption = energyConsumption; }
 

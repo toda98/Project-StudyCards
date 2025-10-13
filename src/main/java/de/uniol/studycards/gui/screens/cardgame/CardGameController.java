@@ -59,25 +59,25 @@ public class CardGameController implements ICardGameView {
     // ---------- ICardGameView ----------
     @Override
     public void bindModules(ObservableList<ModuleProgressVM> modules) {
-        renderModules(modules); // initial render
+        renderModules(modules);
         modules.addListener((ListChangeListener<ModuleProgressVM>) c -> renderModules(modules));
     }
 
     @Override
     public void bindHandCards(ObservableList<PlayerCardVM> hand) {
-        renderHand(hand); // initialer Render
+        renderHand(hand);
         hand.addListener((ListChangeListener<PlayerCardVM>) change -> renderHand(hand));
     }
 
     @Override
     public void bindSelectedCards(ObservableList<PlayerCardVM> selected) {
-        renderSelected(selected); // initialer Render
+        renderSelected(selected);
         selected.addListener((ListChangeListener<PlayerCardVM>) change -> renderSelected(selected));
     }
 
     @Override
     public void bindBossCards(ObservableList<BossCardVM> bosses) {
-        renderBosses(bosses); // initialer Render
+        renderBosses(bosses);
         bosses.addListener((ListChangeListener<BossCardVM>) change -> renderBosses(bosses));
     }
 
@@ -146,7 +146,6 @@ public class CardGameController implements ICardGameView {
 
     @Override
     public void showInfo(String message) {
-        // Minimal: Console; ersetze durch Dialog/Toast
         System.out.println("[INFO] " + message);
     }
 

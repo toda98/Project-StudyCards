@@ -1,6 +1,5 @@
 package de.uniol.studycards.app;
 
-import de.uniol.studycards.datastorage.storage.CurriculumStorage;
 import de.uniol.studycards.gamelogic.*;
 import de.uniol.studycards.gamelogic.common.GameParameters;
 import de.uniol.studycards.gamelogic.domain.card.BossCard;
@@ -27,6 +26,11 @@ import de.uniol.studycards.gamelogic.service.ModuleService;
 import java.sql.SQLException;
 import java.util.*;
 
+/**
+ * Klasse zum Testen verschiedener Logikkomponenten; wurde zu Beginn des Projekts häufig genutzt.
+ * <p>
+ * Einige Methoden müssen überarbeitet werden, da sich in der Game-Logik vieles geändert hat.
+ */
 public class ConsoleTestMethods {
 
     // Merkt sich die zuletzt gewählte Studiengang-ID für Folgemethoden
@@ -255,10 +259,10 @@ public class ConsoleTestMethods {
 
         String pick = prompt("Bitte gib die ID eines Studienfachs ein: ");
 
-        // Player erzeugen und **ID setzen**, damit CardService/ModuleService dieselbe ID sehen
+        // Player erzeugen und ID setzen, damit CardService/ModuleService dieselbe ID sehen
         CURRENT_PLAYER = gameService.createDefaultPlayerFromParams();
-        CURRENT_PLAYER.setPlayerId(playerId);               // <<< WICHTIG
-        CURRENT_PLAYER.setPlayerName("ConsoleTester");      // optional
+        CURRENT_PLAYER.setPlayerId(playerId);
+        CURRENT_PLAYER.setPlayerName("ConsoleTester");
 
         boolean ok = gameService.chooseFieldOfStudyById(pick);
         if (!ok) { System.out.println("Ungültige ID."); CURRENT_PLAYER = null; return; }
@@ -387,7 +391,7 @@ public class ConsoleTestMethods {
                 return;
             }
 
-            // Skill-Namen + optionaler Studiengangsfilter vorbereiten (allowedSkillIds effektiv final!)
+            // Skill-Namen + optionaler Studiengangsfilter vorbereiten
             final List<Skill> skillsForNames;
             final Set<String> allowedSkillIds;
 
@@ -416,7 +420,6 @@ public class ConsoleTestMethods {
                 List<CharTraitSkillBonus> rules =
                         new ArrayList<>(gameService.getBonusesForCharacteristic(t.getCharacteristicId()));
 
-                // Optional: auf Studiengangs-relevante Skill-IDs filtern
                 if (allowedSkillIds != null && !rules.isEmpty()) {
                     rules.removeIf(r -> !allowedSkillIds.contains(r.skillId));
                 }
@@ -545,7 +548,7 @@ public class ConsoleTestMethods {
                     }
 
                 } else {
-                    // ---- Ein Block pro Typ (wie bisher), 'benötigter KP' typweit korrekt (fixed oder min–max) ----
+                    // ---- Ein Block pro Typ, benötigter KP typweit korrekt (fixed oder min–max) ----
                     int moduleCount = tg.areas.values().stream().mapToInt(a -> a.mods.size()).sum();
                     int sumCp = tg.areas.values().stream().flatMap(a -> a.mods.stream()).mapToInt(m -> m.cp).sum();
 
@@ -771,7 +774,7 @@ public class ConsoleTestMethods {
                 return;
             }
 
-            // Aktives Modul setzen (nur Fallback; automatische Prüfungs-Registrierung *nur* in Prüfungsrunden)
+            // Aktives Modul setzen (nur Fallback; automatische Prüfungs-Registrierung nur in Prüfungsrunden)
             String moduleId = prompt("Aktive Modul-ID setzen (leer für 'ohne'): ").trim();
             if (!moduleId.isBlank()) {
                 ctx.setActiveModuleId(moduleId);
@@ -843,7 +846,7 @@ public class ConsoleTestMethods {
 
             String moduleId = prompt("Aktive Modul-ID setzen (leer für 'ohne'): ").trim();
             if (!moduleId.isBlank()) {
-                gameService.moduleRegisterForExam(playerId, moduleId, player); // erlaubt bei dir
+                gameService.moduleRegisterForExam(playerId, moduleId, player);
                 ctx.setActiveModuleId(moduleId);
                 System.out.println("Aktives Modul: " + moduleId + " (Prüfung registriert).");
             } else {
@@ -1158,7 +1161,7 @@ public class ConsoleTestMethods {
     }
 
     public static void methodPlayRandomBossCardDemo(GameService gameService) {
-        // Demo-Player & Studienfach/Modul setzen (stand-alone)
+        // Demo-Player & Studienfach/Modul setzen
         Player player = gameService.createAndInitPlayer("ConsoleDemo_Boss");
         String playerId = player.getPlayerId();
         boolean fosOk = gameService.chooseFieldOfStudyById("CS_BSC");
@@ -1189,7 +1192,7 @@ public class ConsoleTestMethods {
         System.out.println("Boss-Karte: " + card.getCardName() + " [" + card.getCardId() + "]");
         printImmediateEffects(card.getCardEffect(), "  ");
 
-        // Karte spielen (vereinheitlichte Sofort-Effekt-Logik)
+        // Karte spielen
         gameService.playBossCard(card, ctx, playerId);
 
         // Nachher-Snapshot + Ausgabe
@@ -1220,9 +1223,9 @@ public class ConsoleTestMethods {
         final Player player   = CURRENT_PLAYER;
 
         long seedSemester = 20240101L;
-        long seedVL1      = 111L;
-        long seedVL2      = 222L;
-        long seedExam     = 333L;
+        long seedVL1 = 111L;
+        long seedVL2 = 222L;
+        long seedExam = 333L;
 
         GameContext ctx = new GameContext(player, seedSemester);
         SemesterManager sm = new SemesterManager(gameService);
@@ -1238,7 +1241,7 @@ public class ConsoleTestMethods {
         System.out.println("\n=== Vorlesungsblock 1 ===");
         sm.startLectureBlock(ctx, seedVL1);
         runTurnsAutoPlay(gameService, tm, ctx, true);
-        tm.endPhase(ctx);              // <— Aufräumen empfohlen
+        tm.endPhase(ctx);
         sm.endLectureBlock(ctx);
         printModuleProgressSnapshot(gameService, playerId, player, ctx, semesterMods, "Snapshot nach VL-Block");
 
@@ -1252,7 +1255,7 @@ public class ConsoleTestMethods {
         } else {
             sm.startLectureBlock(ctx, seedVL2);
             runTurnsAutoPlay(gameService, tm, ctx, true);
-            tm.endPhase(ctx);          // <— Aufräumen empfohlen
+            tm.endPhase(ctx);
             sm.endLectureBlock(ctx);
             printModuleProgressSnapshot(gameService, playerId, player, ctx, semesterMods, "Snapshot nach VL-Block");
         }
@@ -1286,14 +1289,14 @@ public class ConsoleTestMethods {
         printExamProgressSnapshot(gameService, playerId, player, regs);
 
         runTurnsAutoPlay(gameService, tm, ctx, true);
-        tm.endPhase(ctx);              // <— Aufräumen empfohlen
+        tm.endPhase(ctx);
 
         printExamProgressSnapshot(gameService, playerId, player, regs);
 
         // Auswertung aller registrierten Prüfungen
         sm.evaluateAllRegisteredExams(ctx);
 
-        // Semester ++ (Retake-Flow ist TODO und wird hier übersprungen)
+        // Semester ++
         sm.incrementSemester(ctx);
 
         System.out.println("\n=== Ende Semester-Demo ===");
@@ -1463,8 +1466,6 @@ public class ConsoleTestMethods {
         System.out.println("VL-Snapshot: " + ctx.getLectureProgressSnapshot());
         tm.endPhase(ctx);
     }
-
-
 
 
     // ---------- Private Helper ----------
@@ -1752,10 +1753,10 @@ public class ConsoleTestMethods {
 
     private static void runTurnsAutoPlay(GameService gameService, TurnManager tm, GameContext ctx, boolean keepNone) {
         int rounds = switch (ctx.getRoundPhase()) {
-            case LECTURE_PERIOD      -> gameService.getGameParameters().getPhaseLectureRounds();
+            case LECTURE_PERIOD -> gameService.getGameParameters().getPhaseLectureRounds();
             case LECTURE_FREE_PERIOD -> gameService.getGameParameters().getPhaseLectureFreeRounds();
-            case EXAMINATION_PERIOD  -> gameService.getGameParameters().getPhaseExamRounds();
-            case REPEAT_EXAMINATION  -> gameService.getGameParameters().getPhaseRetakeExamRounds();
+            case EXAMINATION_PERIOD -> gameService.getGameParameters().getPhaseExamRounds();
+            case REPEAT_EXAMINATION -> gameService.getGameParameters().getPhaseRetakeExamRounds();
         };
         int maxTurns = rounds * gameService.getGameParameters().getPhaseTurnsPerRound();
 
@@ -1788,7 +1789,7 @@ public class ConsoleTestMethods {
         for (int i = 0; i < hand.size(); i++) {
             pairs.add(new int[]{ i, Math.max(0, hand.get(i).getEnergyConsumption()) });
         }
-        pairs.sort(Comparator.comparingInt(a -> a[1])); // billig zuerst
+        pairs.sort(Comparator.comparingInt(a -> a[1]));
         List<Integer> order = new ArrayList<>();
         int left = energyAvail;
         for (int[] p : pairs) {
@@ -1820,6 +1821,4 @@ public class ConsoleTestMethods {
             System.out.printf(" %s | EXAM: %d / %d%n", mid, pr[0], pr[1]);
         }
     }
-
-
 }

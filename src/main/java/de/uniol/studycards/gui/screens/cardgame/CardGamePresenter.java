@@ -189,7 +189,7 @@ public class CardGamePresenter {
     }
 
 
-    // ---------- Private Helper ----------
+    // ---------- Private Methods ----------
     private PlayerCardVM mapPlayerCardDTO(CardDTO dto) {
         String eff = buildEffectsText(dto);
         return new PlayerCardVM(dto.getCardId(), dto.getName(), dto.getEnergyCost(),

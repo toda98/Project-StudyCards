@@ -34,7 +34,8 @@ public class BossCard extends Card {
     public void addMetaEffect(EffectMeta m) { if (m != null) effectMetas.add(m); }
     public List<EffectMeta> getMetaEffects() { return Collections.unmodifiableList(effectMetas); }
 
-    // Getter & Setter
+
+    // ---------- Getter & Setter ----------
     public Effect[] getCardEffect() { return cardEffect; }
     public void setCardEffect(Effect[] cardEffect) { this.cardEffect = cardEffect; }
 }

@@ -8,8 +8,7 @@ import java.util.List;
  * and optional prerequisites that must be fulfilled before it can be taken.
  * Prerequisites can either be other modules or a minimum number of credits.
  *
- * <p>This class is immutable. All fields are set via the constructor and
- * collections are defensively copied.</p>
+ * <p>This class is immutable.</p>
  */
 public final class Module {
     private final String moduleId;
@@ -27,7 +26,7 @@ public final class Module {
         this.minCreditsRequired = minCreditsRequired;
     }
 
-    // Getter & Setter
+    // ---------- Getter & Setter ----------
     public String getModuleId() { return moduleId; }
     public String getName() { return name; }
     public int getCreditPoints() { return creditPoints; }

@@ -8,17 +8,31 @@ import javafx.scene.layout.Region;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 
+/**
+ * Controller for a compact Player Card tile.
+ * Binds a {@link PlayerCardVM} to FXML labels (name, energy cost, description, effects)
+ * and auto-adjusts label font sizes to keep text within a set line limit.
+ */
 public class PlayerCardTileController {
     @FXML private Label lblName, lblCost, lblDesc, lblEffects;
     @FXML private Region img;
 
     private PlayerCardVM vm;
 
+    /**
+     * Injects the view model and establishes bindings.
+     */
     public void setViewModel(PlayerCardVM vm) {
         this.vm = vm;
         bind();
     }
 
+
+    // ---------- Private Methods ----------
+    /**
+     * Wires label texts to the view model and configures auto-fit behavior
+     * for name/description labels.
+     */
     private void bind() {
         lblName.textProperty().bind(vm.nameProperty());
         lblCost.textProperty().bind(vm.energyCostProperty().asString());
@@ -29,6 +43,9 @@ public class PlayerCardTileController {
         setupLabelBehavior(lblDesc, 2, 9, 10);
     }
 
+    /**
+     * Enables wrapping and CLIP overrun, then triggers auto-fit on text/width/scene changes.
+     */
     private void setupLabelBehavior(Label label, int maxLines, double minPt, double maxPt) {
         label.setWrapText(true);
         label.setTextOverrun(OverrunStyle.CLIP);
@@ -44,6 +61,10 @@ public class PlayerCardTileController {
         });
     }
 
+    /**
+     * Iteratively shrinks font from {@code maxPt} to {@code minPt} until the text fits
+     * into {@code maxLines} at the label’s current width; uses CLIP as fallback.
+     */
     private void autoFit(Label label, int maxLines, double minPt, double maxPt) {
         double targetWidth = Math.max(1, label.getWidth());
         if (targetWidth <= 1) return;

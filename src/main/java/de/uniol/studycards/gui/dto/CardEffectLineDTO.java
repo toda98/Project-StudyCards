@@ -14,10 +14,6 @@ public class CardEffectLineDTO {
         this.value = value;
     }
 
-    public ResourceTypeDTO getResourceType() { return resourceType; }
-    public OperatorTypeDTO getOperator() { return operator; }
-    public int getValue() { return value; }
-
     @Override
     public String toString() {
         String opSymbol = switch (operator) {
@@ -29,4 +25,10 @@ public class CardEffectLineDTO {
         };
         return opSymbol + value + " " + resourceType.getLabel();
     }
+
+
+    // ---------- Getter & Setter ----------
+    public ResourceTypeDTO getResourceType() { return resourceType; }
+    public OperatorTypeDTO getOperator() { return operator; }
+    public int getValue() { return value; }
 }

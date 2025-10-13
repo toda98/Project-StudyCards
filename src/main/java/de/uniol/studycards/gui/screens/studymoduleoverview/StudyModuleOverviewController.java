@@ -63,13 +63,12 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
     }
 
 
-    // ---------- View-Interface ----------
+    // ---------- IStudyModuleOverviewView ----------
     @Override
     public void renderAreas(List<AreaBlock> blocks) {
         boxAreas.getChildren().clear();
 
         for (AreaBlock b : blocks) {
-            // Header (Name links, KP rechts)
             HBox header = new HBox();
             header.setPadding(new Insets(4, 8, 4, 8));
             header.setSpacing(8);
@@ -77,19 +76,16 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
             lblName.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
             Region spacer = new Region(); HBox.setHgrow(spacer, Priority.ALWAYS);
 
-            // FIX: Anzeige nutzt jetzt requiredDisplay (String)
             Label lblKP = new Label(String.format("%d | %s", b.earned, b.requiredDisplay));
             lblKP.setStyle("-fx-font-size: 16px; -fx-alignment: CENTER-RIGHT;");
             header.getChildren().addAll(lblName, spacer, lblKP);
 
-            // Grid/Flow für Module
             FlowPane flow = new FlowPane();
             flow.setHgap(8);
             flow.setVgap(8);
             flow.setPadding(new Insets(8, 8, 12, 8));
             flow.setPrefWrapLength(900);
 
-            // LOGIK: Erfüllung gegen requiredForTotal prüfen
             boolean areaFulfilled = (b.requiredForTotal > 0) && (b.earned >= b.requiredForTotal);
 
             for (ModuleTile t : b.tiles) {
@@ -163,18 +159,15 @@ public class StudyModuleOverviewController implements IStudyModuleOverviewView {
         this.presenter = presenter;
     }
 
-    /* ---------- VM für Render ---------- */
+
+    // ---------- VM für Render ----------
     public static final class AreaBlock {
         public final String areaId;
         public final String areaTitle;
         public final String curriculumTypeId;
-
         public final int earned;
-
-        // NEU: beides mitgeben
         public final int requiredForTotal;
         public final String requiredDisplay;
-
         public final List<ModuleTile> tiles;
 
         public AreaBlock(String areaId,

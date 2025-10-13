@@ -12,13 +12,16 @@ import de.uniol.studycards.gamelogic.domain.effect.EffectCondition;
 import de.uniol.studycards.gamelogic.domain.effect.EffectDelayed;
 import de.uniol.studycards.gamelogic.domain.effect.EffectEventTrigger;
 import de.uniol.studycards.gamelogic.domain.player.Player;
-import de.uniol.studycards.gamelogic.domain.resource.ResourcePlayer;
-import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
 
+/**
+ * Applies card effects in the game: validates play conditions, executes immediate effects,
+ * resolves random choice groups, schedules delayed effects, and fires event triggers.
+ * Stateless utility; relies on {@link GameContext} for state and RNG.
+ */
 public final class CardService {
 
     public boolean canPlay(PlayerCard card, GameContext ctx) {
@@ -91,7 +94,6 @@ public final class CardService {
                 int value = eff.getEffectValue();
                 if (value != 0) {
                     ctx.applyLearnProgressEffect(op, value, src);
-//                    System.out.println("[Trace] LEARN_PROGRESS accumulate (" + src + "): " + op + " " + value);
                 }
             }
 

@@ -5,7 +5,7 @@ import de.uniol.studycards.gamelogic.domain.player.Player;
 import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 
 /**
- * Atomic effect that modifies a resource using an operator and a value.
+ * Immediate effect that modifies a resource using an operator and a value.
  * An optional {@code effectTarget} can hint where the effect should apply; it may be {@code null}.
  */
 public class Effect {
@@ -25,7 +25,7 @@ public class Effect {
         player.applyToCurrentResource(affectedResourceType, operatorType, effectValue);
     }
 
-    // Getter & Setter
+    // ---------- Getter & Setter ----------
     public ResourceType getAffectedResourceType() { return affectedResourceType; }
     public OperatorType getOperatorType() { return operatorType; }
     public int getEffectValue() { return effectValue; }

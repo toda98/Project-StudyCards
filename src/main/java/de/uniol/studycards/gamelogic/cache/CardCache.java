@@ -8,7 +8,6 @@ import java.util.stream.Collectors;
 
 /**
  * Read-only in-memory cache of card items.
- * Returns unmodifiable views where appropriate.
  */
 public class CardCache<T extends Card> {
     private final List<T> allCards;
@@ -18,7 +17,7 @@ public class CardCache<T extends Card> {
     }
 
     public List<T> getAllCards() {
-        return Collections.unmodifiableList(allCards);
+        return allCards;
     }
 
     public List<T> getCardsByPhase(CardPhaseType phase) {

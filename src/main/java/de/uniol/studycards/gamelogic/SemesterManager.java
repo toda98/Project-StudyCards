@@ -10,13 +10,13 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Orchestriert einen kompletten Semesterzyklus:
- * VL-Block 1 -> Reset VL-Progress -> VL-Block 2 -> Prüfungswahl -> Prüfungsphase
- * -> (optional) Wiederholungsfluss (VL-frei + Retake-Exam) -> Semester++.
+ * Orchestrates a full semester cycle:
+ * Lecture Block 1 --> reset lecture progress --> Lecture Block 2 --> exam selection --> exam phase
+ * --> (optional) retake flow (lecture-free + retake exam) --> semester++.
  * <p>
- * UI-Interaktion (Kartenauswahl/-reihenfolge) bleibt Aufgabe der View/Presenter.
- * Diese Klasse kümmert sich um Phasenwechsel, VL-Zwischenspeicher, Miniboss-Boni
- * und Abschlussauswertungen.
+ * UI interactions (card selection/order) remain the responsibility of the View/Presenter.
+ * This class handles phase transitions, lecture-period buffering, miniboss bonuses,
+ * and final evaluations.
  */
 public final class SemesterManager {
 
@@ -336,7 +336,7 @@ public final class SemesterManager {
 
         if (allPrepared) {
             endLectureBlock(ctx);
-            System.out.println("[Flow] All modules prepared → exam selection required.");
+            System.out.println("[Flow] All modules prepared --> exam selection required.");
             return PhaseTransitionType.EXAM_SELECTION_REQUIRED;
         }
 
@@ -439,7 +439,7 @@ public final class SemesterManager {
             int have     = ctx.getLectureProgressSnapshot().getOrDefault(mid, 0);
             int delta    = Math.max(0, required - have);
             if (delta > 0) {
-                // addLectureProgress setzt absolut auf „voll“, weil nach Reset have==0 ist
+                // addLectureProgress setzt auf „voll“, weil nach Reset have==0 ist
                 ctx.addLectureProgress(mid, delta);
             }
         }

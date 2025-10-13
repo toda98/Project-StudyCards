@@ -8,14 +8,18 @@ public class SkillDTO {
     private final String id;
     private final String name;
     private final SkillType type;
+
+    //*For Live Updates in SkillOverviewView
     private final IntegerProperty current = new SimpleIntegerProperty();
-    private final IntegerProperty max     = new SimpleIntegerProperty();
+    private final IntegerProperty max = new SimpleIntegerProperty();
 
     public SkillDTO(String id, String name, SkillType type, int current, int max) {
         this.id = id; this.name = name; this.type = type;
         this.current.set(current); this.max.set(max);
     }
 
+
+    // ---------- Getter & Setter ----------
     public String getId() { return id; }
     public String getName() { return name; }
     public SkillType getType() { return type; }

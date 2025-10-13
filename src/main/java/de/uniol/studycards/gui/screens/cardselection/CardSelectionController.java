@@ -15,7 +15,7 @@ public class CardSelectionController implements ICardSelectionView {
     @FXML private Button btnConfirmKeep;
 
     private CardSelectionPresenter presenter;
-    private final Set<Integer> selectedIndices = new HashSet<>(); // Indizes relativ zur Unplayed-Liste
+    private final Set<Integer> selectedIndices = new HashSet<>();
     private int total = 0;
 
     @FXML
@@ -46,7 +46,7 @@ public class CardSelectionController implements ICardSelectionView {
         }
     }
 
-    // ICardSelectionView-Methoden
+    // ---------- ICardSelectionView ----------
     @Override
     public void showKeepableCards(List<PlayerCardVM> vms) {
         flowKeep.getChildren().clear();

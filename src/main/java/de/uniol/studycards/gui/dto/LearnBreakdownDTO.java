@@ -11,6 +11,8 @@ public class LearnBreakdownDTO {
         this.source = source;
     }
 
+
+    // ---------- Getter & Setter ----------
     public String getModuleId() { return moduleId; }
     public int getDelta() { return delta; }
     public String getSource() { return source; }

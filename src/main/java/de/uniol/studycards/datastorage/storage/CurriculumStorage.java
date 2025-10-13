@@ -13,7 +13,6 @@ import java.util.*;
  * such as required credits per area and the mapping of curriculum
  * types, areas, and modules. It is used to resolve dependencies
  * between study areas and their associated modules.</p>
- *
  */
 public class CurriculumStorage {
 

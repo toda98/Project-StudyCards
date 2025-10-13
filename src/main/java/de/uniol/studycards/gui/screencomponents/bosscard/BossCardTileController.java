@@ -8,6 +8,11 @@ import javafx.scene.layout.Region;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 
+/**
+ * Controller for a compact BossCardTile.
+ * Binds a {@link BossCardVM} to FXML labels and auto-adjusts label font sizes
+ * to keep name/description within a maximum number of lines.
+ */
 public class BossCardTileController {
     @FXML private Label lblName, lblDesc, lblEffects;
     @FXML private Region img;
@@ -45,6 +50,7 @@ public class BossCardTileController {
         });
     }
 
+    // ---------- Private Methods ----------
     private void autoFit(Label label, int maxLines, double minPt, double maxPt) {
         double targetWidth = Math.max(1, label.getWidth());
         if (targetWidth <= 1) return;
@@ -62,7 +68,7 @@ public class BossCardTileController {
             int lines = (int) Math.ceil(textHeight / Math.max(1, lineHeight));
 
             if (lines <= maxLines) {
-                // Größe akzeptiert; Label-Höhe auf Pref setzen (verhindert Abschneiden)
+                // Größe akzeptiert; Label-Höhe auf Pref setzen
                 label.setMinHeight(Region.USE_PREF_SIZE);
                 label.setPrefWidth(targetWidth);
                 return;

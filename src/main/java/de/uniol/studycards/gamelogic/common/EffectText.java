@@ -7,6 +7,9 @@ import de.uniol.studycards.gamelogic.domain.effect.EffectChoiceOption;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Diese Klasse ist nur für Konsolentests nützlich.
+ */
 public final class EffectText {
     private EffectText() {}
 

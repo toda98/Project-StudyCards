@@ -18,7 +18,8 @@ public class ResourcePlayer extends Resource {
         setMaxClamped(newMax);
     }
 
-    // Getter & Setter
+
+    // ---------- Getter & Setter ----------
     public ResourceType getResourceType() {
         return resourceType;
     }

@@ -9,6 +9,12 @@ import de.uniol.studycards.gui.dto.enums.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * Bridge between the domain {@link GameService} and the GUI.
+ * Uses {@link DtoMapper} to translate domain objects into DTOs,
+ * exposes DTO-based queries/commands for presenters, and keeps UI code free of game logic/DB access.
+ * Also provides light UI caching and small coordination hooks (e.g., resume callbacks).
+ */
 public class AppFacade {
     private final I18nService i18n;
 
@@ -37,6 +43,7 @@ public class AppFacade {
     }
 
     public I18nService i18n() { return i18n; }
+
 
     // ---------- Player Creation ----------
     public void createPlayerFromDto(PlayerDTO dto) {
@@ -144,14 +151,12 @@ public class AppFacade {
         cachedUnplayedForSelection = new ArrayList<>();
         cachedLastBossCards = new ArrayList<>();
 
-        // Einschreiben ohne Domänen-Player in der GUI
         gameService.enrollModulesForSemester(selectedModuleIds);
 
         // Vorlesungsblock starten und erste Runde beginnen
         gameService.startLectureBlock(1);
         gameService.beginTurn();
 
-        // UI-DTO refresh
         refreshPlayerSnapshot();
     }
 
@@ -189,7 +194,6 @@ public class AppFacade {
             playerDto.setEnergyMax(gameService.getEnergyMax());
             playerDto.setStressCur(gameService.getStressCur());
             playerDto.setStressMax(gameService.getStressMax());
-            // Feld ggf. aus GameService spiegeln (falls zwischenzeitlich gesetzt)
             String fosId = gameService.getCurrentFieldOfStudyId();
             if (fosId != null && (playerDto.getFieldOfStudyId() == null || !fosId.equals(playerDto.getFieldOfStudyId()))) {
                 playerDto.setFieldOfStudyId(fosId);
@@ -363,7 +367,6 @@ public class AppFacade {
     }
 
     public void stageUnplayedFromCurrentHand(List<Integer> selectedIndices) {
-        // Domain-Hand direkt aus der GameLogic (stabil vor Mutationen)
         List<CardDTO> hand = getCurrentHandCards();
         if (hand == null || hand.isEmpty()) {
             cachedUnplayedForSelection = new ArrayList<>();

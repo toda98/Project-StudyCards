@@ -8,13 +8,14 @@ public class PlayerDTO {
     private String name;
     private String fieldOfStudyId;
 
-    /* Needed for live updates in view */
+    // For Live Updates in CardGameView
     private final IntegerProperty energyCur = new SimpleIntegerProperty();
     private final IntegerProperty energyMax = new SimpleIntegerProperty();
     private final IntegerProperty stressCur = new SimpleIntegerProperty();
     private final IntegerProperty stressMax = new SimpleIntegerProperty();
 
-    // Getter & Setter
+
+    // ---------- Getter & Setter ----------
     public String getId() {
         return id;
     }

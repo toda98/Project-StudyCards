@@ -12,20 +12,20 @@ import java.util.Map;
 import java.util.Objects;
 
 public class PlayerNameInputPresenter {
-    private final AppFacade app;
+    private final AppFacade appFacade;
     private final IPlayerNameInputView view;
     private final SceneManager sceneManager;
 
-    public PlayerNameInputPresenter(AppFacade app,
+    public PlayerNameInputPresenter(AppFacade appFacade,
                                     IPlayerNameInputView view,
                                     SceneManager sceneManager) {
-        this.app = Objects.requireNonNull(app);
+        this.appFacade = Objects.requireNonNull(appFacade);
         this.view = Objects.requireNonNull(view);
         this.sceneManager = Objects.requireNonNull(sceneManager);
     }
 
     public void onInit() {
-        I18nService i18n = app.i18n();
+        I18nService i18n = appFacade.i18n();
 
         view.titleTextProperty().bind(i18n.bind("view.playerNameInput.title"));
         view.nameInputPromptTextProperty().bind(i18n.bind("view.playerNameInput.promptText"));
@@ -46,33 +46,32 @@ public class PlayerNameInputPresenter {
     public void onConfirmButton() {
         String name = trimOrNull(view.getNameInput());
         if (name == null || name.length() < 3) {
-            view.showError(app.i18n().tr("error.playerName.tooShort", Map.of("min", 3)));
+            view.showError(appFacade.i18n().tr("error.playerName.tooShort", Map.of("min", 3)));
             return;
         }
 
         // Spieler im GameService anlegen
         PlayerDTO dto = new PlayerDTO();
         dto.setName(name);
-        app.createPlayerFromDto(dto);
+        appFacade.createPlayerFromDto(dto);
 
         view.clearInput();
 
         try {
-            // Ziel-View-Titel auch i18n:
-            StringBinding title = app.i18n().bind("view.chooseFieldOfStudy.title");
+            StringBinding title = appFacade.i18n().bind("view.chooseFieldOfStudy.title");
             sceneManager.navigateTo(SceneId.CHOOSE_FIELD_OF_STUDY, title.get());
         } catch (Exception e) {
-            view.showError(app.i18n().tr("error.navigation.failed", Map.of("msg", e.getMessage())));
+            view.showError(appFacade.i18n().tr("error.navigation.failed", Map.of("msg", e.getMessage())));
         }
     }
 
     public void onBackButton() {
-        view.showInfo(app.i18n().tr("common.nav.back"));
+        view.showInfo(appFacade.i18n().tr("common.nav.back"));
         // TODO: Navigation (z.B. Hauptmenü), wenn vorhanden
     }
 
     public void onHelpButton() {
-        view.showInfo(app.i18n().tr("help.playerNameInput.short"));
+        view.showInfo(appFacade.i18n().tr("help.playerNameInput.short"));
     }
 
 

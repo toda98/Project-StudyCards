@@ -56,6 +56,7 @@ public class GameService {
         initCache();
     }
 
+
     // ---------- Init Player ----------
     public void initializeNewSession(Player player, long seed) {
         Objects.requireNonNull(player, "player");
@@ -292,14 +293,6 @@ public class GameService {
         return (s != null ? s.getMax() : 0);
     }
 
-    public void enrollModulesForSemester(String playerId, List<String> moduleIds, Player player) {
-        if (semesterManager == null) {
-            System.out.println("[Warn] SemesterManager not initialized – cannot enroll modules.");
-            return;
-        }
-        semesterManager.enrollModulesForSemester(playerId, moduleIds, player);
-    }
-
     public void enrollModulesForSemester(List<String> moduleIds) {
         if (semesterManager == null) {
             System.out.println("[Warn] SemesterManager not initialized – cannot enroll modules.");
@@ -441,7 +434,6 @@ public class GameService {
     }
 
 
-
     // ---------- ExamSelection ----------
     public PhaseTransitionType checkAndAdvancePhase() {
         GameContext ctx = getCurrentContext();
@@ -470,9 +462,9 @@ public class GameService {
     public List<String> getRetakeCandidateModuleIds(String playerId) {
         if (playerId == null || playerId.isBlank()) return List.of();
 
-        List<String> enrolled   = listEnrolledModuleIds(playerId);
+        List<String> enrolled = listEnrolledModuleIds(playerId);
         List<String> registered = listRegisteredModuleIds(playerId);
-        List<String> failed     = listFailedModuleIds(playerId);
+        List<String> failed = listFailedModuleIds(playerId);
 
         if (enrolled == null || enrolled.isEmpty()) return List.of();
         if (registered == null) registered = List.of();
@@ -711,12 +703,6 @@ public class GameService {
         return new AggregatedPreview(lp, stress, energyMaxDelta, energyCost);
     }
 
-    public void setSemesterModuleIds(List<String> moduleIds) {
-        if (ctx == null) throw new IllegalStateException("GameContext fehlt. initializeNewSession(...) zuerst aufrufen.");
-        if (moduleIds == null) moduleIds = List.of();
-        ctx.setSemesterModuleIds(new ArrayList<>(moduleIds));
-    }
-
     public int getLectureBlockIndex(){
         return ctx.getLectureBlockIndex();
     }
@@ -773,6 +759,7 @@ public class GameService {
 
     // ---------- Records ----------
     public record AggregatedPreview(long learnProgress, int stressDelta, int energyMaxDelta, int energyCost) {}
+
 
     public void moduleRegisterForExam(String playerId, String moduleId, Player player) {
         requireModuleServiceReady();
@@ -873,5 +860,17 @@ public class GameService {
         if (ctx == null) throw new IllegalStateException("GameContext fehlt. initNewGame zuerst aufrufen.");
         long seed = ctx.getSemesterSeed() * 17L + 9L;
         semesterManager.beginRepeatExamPhase(ctx, moduleIds, seed);
+    }
+    public void enrollModulesForSemester(String playerId, List<String> moduleIds, Player player) {
+        if (semesterManager == null) {
+            System.out.println("[Warn] SemesterManager not initialized – cannot enroll modules.");
+            return;
+        }
+        semesterManager.enrollModulesForSemester(playerId, moduleIds, player);
+    }
+    public void setSemesterModuleIds(List<String> moduleIds) {
+        if (ctx == null) throw new IllegalStateException("GameContext fehlt. initializeNewSession(...) zuerst aufrufen.");
+        if (moduleIds == null) moduleIds = List.of();
+        ctx.setSemesterModuleIds(new ArrayList<>(moduleIds));
     }
 }

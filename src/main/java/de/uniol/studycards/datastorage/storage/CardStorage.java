@@ -12,8 +12,7 @@ import java.util.*;
 
 /**
  * Read-only storage for card data. Loads base card rows and attaches effects
- * and choice groups from mapping tables. The provided {@link Connection} is used
- * as-is; transaction boundaries (commit/rollback) are the caller's responsibility.
+ * and choice groups from mapping tables.
  */
 public class CardStorage {
 
@@ -22,10 +21,6 @@ public class CardStorage {
      * Filters {@code card_type = 'PLAYERCARD'} and orders by {@code card_id}.
      * <p><em>Note:</em> A DB value of {@code BOTH} is mapped to
      * {@code [LECTURE, EXAM]}; {@code energy_cost} NULL is treated as 0.</p>
-     *
-     * @param connection open JDBC connection (not closed here)
-     * @return list of basic {@link PlayerCard} instances
-     * @throws SQLException if the query fails
      */
     public List<PlayerCard> loadPlayerCardsBasic(Connection connection) throws SQLException {
         String sql = """
@@ -63,11 +58,11 @@ public class CardStorage {
 
     public List<BossCard> loadBossCardsBasic(Connection connection) throws SQLException {
         String sql = """
-        SELECT card_id, name, description, card_phase
-        FROM card
-        WHERE card_type = 'BOSSCARD'
-        ORDER BY card_id
-    """;
+            SELECT card_id, name, description, card_phase
+            FROM card
+            WHERE card_type = 'BOSSCARD'
+            ORDER BY card_id
+        """;
 
         List<BossCard> result = new ArrayList<>();
         try (PreparedStatement ps = connection.prepareStatement(sql);
@@ -90,14 +85,9 @@ public class CardStorage {
         return result;
     }
 
-    /** Builds a comma-separated {@code ?}-placeholder list for IN-clauses. */
-    private static String placeholders(int n) { return String.join(",", Collections.nCopies(n, "?")); }
-
     /**
      * Loads {@link Effect} rows by ID and returns them keyed by effect_id.
      * Returns an empty map if {@code effectIds} is null/empty.
-     *
-     * @throws SQLException if the query fails
      */
     private Map<String, Effect> loadEffectsByIds(Connection c, List<String> effectIds) throws SQLException {
         if (effectIds == null || effectIds.isEmpty()) return Collections.emptyMap();
@@ -138,10 +128,6 @@ public class CardStorage {
     /**
      * Loads effects for the given cards and attaches them in sequence order.
      * Uses {@code card_effect_map} joined with {@code effect}. Missing targets are ignored.
-     *
-     * @param connection open JDBC connection (not closed here)
-     * @param playerCards cards to enrich; must be non-null
-     * @throws SQLException if the query fails
      */
     public void loadAndAttachEffectsPlayer(Connection connection, List<PlayerCard> playerCards) throws SQLException {
         if (playerCards == null || playerCards.isEmpty()) return;
@@ -150,21 +136,21 @@ public class CardStorage {
         for (PlayerCard pc : playerCards) byId.put(pc.getCardId(), pc);
 
         String sql = """
-        SELECT ce.card_id,
-               ce.effect_sequence,
-               ce.effect_chance,
-               e.resource_type,
-               e.operator,
-               e.amount,
-               e.effect_target,
-               e.selector_module,
-               e.module_id,
-               e.effect_kind_id
-        FROM card_effect_map ce
-        JOIN effect e ON e.effect_id = ce.effect_id
-        WHERE ce.card_id IN (%s)
-        ORDER BY ce.card_id, ce.effect_sequence
-    """.formatted(placeholders(playerCards.size()));
+            SELECT ce.card_id,
+                   ce.effect_sequence,
+                   ce.effect_chance,
+                   e.resource_type,
+                   e.operator,
+                   e.amount,
+                   e.effect_target,
+                   e.selector_module,
+                   e.module_id,
+                   e.effect_kind_id
+            FROM card_effect_map ce
+            JOIN effect e ON e.effect_id = ce.effect_id
+            WHERE ce.card_id IN (%s)
+            ORDER BY ce.card_id, ce.effect_sequence
+        """.formatted(placeholders(playerCards.size()));
 
         Map<String, List<Effect>> resEffectsByCard = new HashMap<>();
         for (String id : byId.keySet()) resEffectsByCard.put(id, new ArrayList<>());
@@ -238,7 +224,6 @@ public class CardStorage {
         }
     }
 
-
     public void loadAndAttachEffectsBoss(Connection connection, List<BossCard> bossCards) throws SQLException {
         if (bossCards == null || bossCards.isEmpty()) return;
 
@@ -246,20 +231,20 @@ public class CardStorage {
         for (BossCard bc : bossCards) byId.put(bc.getCardId(), bc);
 
         String sql = """
-        SELECT ce.card_id,
-               ce.effect_sequence,
-               e.resource_type,
-               e.operator,
-               e.amount,
-               e.effect_target,
-               e.selector_module,
-               e.module_id,
-               e.effect_kind_id
-        FROM card_effect_map ce
-        JOIN effect e ON e.effect_id = ce.effect_id
-        WHERE ce.card_id IN (%s)
-        ORDER BY ce.card_id, ce.effect_sequence
-    """.formatted(placeholders(bossCards.size()));
+            SELECT ce.card_id,
+                   ce.effect_sequence,
+                   e.resource_type,
+                   e.operator,
+                   e.amount,
+                   e.effect_target,
+                   e.selector_module,
+                   e.module_id,
+                   e.effect_kind_id
+            FROM card_effect_map ce
+            JOIN effect e ON e.effect_id = ce.effect_id
+            WHERE ce.card_id IN (%s)
+            ORDER BY ce.card_id, ce.effect_sequence
+        """.formatted(placeholders(bossCards.size()));
 
         Map<String, List<Effect>> resEffectsByCard = new HashMap<>();
         for (String id : byId.keySet()) resEffectsByCard.put(id, new ArrayList<>());
@@ -272,7 +257,7 @@ public class CardStorage {
                 while (rs.next()) {
                     final String cardId = rs.getString("card_id");
 
-                    String resStr  = rs.getString("resource_type");     // NULL -> MetaEffect
+                    String resStr  = rs.getString("resource_type"); // NULL -> MetaEffect
                     String opStr   = rs.getString("operator");
                     String tgtStr  = rs.getString("effect_target");
                     String kindStr = rs.getString("effect_kind_id");
@@ -332,15 +317,9 @@ public class CardStorage {
         }
     }
 
-
-
     /**
      * Loads choice groups and options for the given cards and attaches them.
-     * Effects referenced by options are resolved via {@link #loadEffectsByIds(Connection, List)}.
-     *
-     * @param connection open JDBC connection (not closed here)
-     * @param playerCards cards to enrich; must be non-null
-     * @throws SQLException if any query fails
+     * Effects referenced by options are resolved.
      */
     public void loadAndAttachChoiceGroupsPlayer(Connection connection, List<PlayerCard> playerCards) throws SQLException {
         if (playerCards.isEmpty()) return;
@@ -351,11 +330,11 @@ public class CardStorage {
         }
 
         String sqlGroups = """
-        SELECT choice_group_id, card_id, pick_mode
-        FROM effect_choice_group
-        WHERE card_id IN (%s)
-        ORDER BY card_id, choice_group_id
-    """.formatted(placeholders(playerCards.size()));
+            SELECT choice_group_id, card_id, pick_mode
+            FROM effect_choice_group
+            WHERE card_id IN (%s)
+            ORDER BY card_id, choice_group_id
+        """.formatted(placeholders(playerCards.size()));
 
         Map<String, EffectChoiceGroup> groupsById = new LinkedHashMap<>();
 
@@ -383,11 +362,11 @@ public class CardStorage {
         if (groupsById.isEmpty()) return;
 
         String sqlOptions = """
-        SELECT choice_option_id, choice_group_id, probability, effect_id
-        FROM effect_choice_option_map
-        WHERE choice_group_id IN (%s)
-        ORDER BY choice_group_id, choice_option_id
-    """.formatted(placeholders(groupsById.size()));
+            SELECT choice_option_id, choice_group_id, probability, effect_id
+            FROM effect_choice_option_map
+            WHERE choice_group_id IN (%s)
+            ORDER BY choice_group_id, choice_option_id
+        """.formatted(placeholders(groupsById.size()));
 
         List<ChoiceRow> rows = new ArrayList<>();
         Set<String> effectIds = new LinkedHashSet<>();
@@ -426,9 +405,10 @@ public class CardStorage {
 
     }
 
-    // Hilfsklassen
 
-    /** Internal row holder for choice options. */
+    // ---------- Private Helper ----------
+    private static String placeholders(int n) { return String.join(",", Collections.nCopies(n, "?")); }
+
     private static class ChoiceRow {
         final String optionId;
         final String groupId;
@@ -443,11 +423,6 @@ public class CardStorage {
         }
     }
 
-    /**
-     * Maps DB operator strings to {@link OperatorType}.
-     *
-     * @throws IllegalArgumentException if the operator string is unknown
-     */
     private static OperatorType mapOperator(String dbOperator) {
         if (dbOperator == null) return null;
         String s = dbOperator.trim();
@@ -457,7 +432,6 @@ public class CardStorage {
         if ("MULTIPLICATION".equalsIgnoreCase(s)) return OperatorType.MULTIPLICATION;
         if ("DIVISION".equalsIgnoreCase(s)) return OperatorType.DIVISION;
 
-        // Jetzt ignorieren bis komplexe Effeke implementiert wird
         if ("SET".equalsIgnoreCase(s)) return null;
 
         if ("Addition".equalsIgnoreCase(s)) return OperatorType.ADDITION;

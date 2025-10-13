@@ -4,6 +4,11 @@ import javafx.fxml.FXMLLoader;
 import java.io.IOException;
 import java.util.function.Consumer;
 
+/**
+ * Helper for loading FXML views.
+ * Uses a {@link FXMLLoader} to load a resource and optionally exposes the loader
+ * (e.g., to access the controller or resources) via a callback.
+ */
 public final class FxLoader {
     private FxLoader() {}
 

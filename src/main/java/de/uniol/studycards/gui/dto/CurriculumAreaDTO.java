@@ -30,7 +30,8 @@ public class CurriculumAreaDTO {
         this.requiredForTotal = required;
     }
 
-    // Getter & Setter
+
+    // ---------- Getter & Setter ----------
     public String getAreaId() { return areaId; }
     public void setAreaId(String areaId) { this.areaId = areaId; }
 

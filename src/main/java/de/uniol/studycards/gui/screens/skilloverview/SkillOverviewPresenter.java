@@ -46,7 +46,6 @@ public class SkillOverviewPresenter {
         }
     }
 
-    // Nachdem Skills durch Modul erhöht wurden
     public void refresh() {
         onInit();
         view.refreshTables();

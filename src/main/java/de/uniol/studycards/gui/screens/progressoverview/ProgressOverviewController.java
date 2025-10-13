@@ -14,8 +14,6 @@ import java.util.List;
 import java.util.Set;
 
 public class ProgressOverviewController implements IProgressOverviewView {
-
-    /* FXML */
     @FXML private Label lblSelectedHeader;
     @FXML private FlowPane flowSelectedModules;
     @FXML private ScrollPane spSelectedModules;
@@ -78,12 +76,12 @@ public class ProgressOverviewController implements IProgressOverviewView {
         }
     }
 
-    /* ---------- Buttons ---------- */
-    @FXML private void onOptionClicked()        { showInfo("Optionen sind noch nicht implementiert."); }
-    @FXML private void onBackClicked()          { if (presenter != null) presenter.onBack(); }
-    @FXML private void onGlossaryClicked()      { if (presenter != null) presenter.onGlossary(); }
-    @FXML private void onHelpClicked()          { if (presenter != null) presenter.onHelp(); }
-    @FXML private void onSkillsClicked()        { if (presenter != null) presenter.onSkills(); }
+    // ---------- Buttons ----------
+    @FXML private void onOptionClicked() { showInfo("Optionen sind noch nicht implementiert."); }
+    @FXML private void onBackClicked() { if (presenter != null) presenter.onBack(); }
+    @FXML private void onGlossaryClicked() { if (presenter != null) presenter.onGlossary(); }
+    @FXML private void onHelpClicked() { if (presenter != null) presenter.onHelp(); }
+    @FXML private void onSkillsClicked() { if (presenter != null) presenter.onSkills(); }
     @FXML private void onStartSemesterClicked() { if (presenter != null) presenter.onStartSemester(); }
 
     @Override

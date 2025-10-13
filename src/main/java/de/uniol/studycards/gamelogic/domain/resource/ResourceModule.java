@@ -11,15 +11,8 @@ import de.uniol.studycards.gamelogic.common.GameParameters;
 public class ResourceModule extends Resource {
     private final String moduleId;
 
-    /**
-     * Creates a module progress resource with computed max and start = 0.
-     * If no matching skill is present, the missing-skill penalty applies.
-     */
     public ResourceModule(Module module, boolean hasMatchingSkill, GameParameters params) {
-        super(
-                calculateMax(module, hasMatchingSkill, params), // dynamic max
-                0
-        );
+        super(calculateMax(module, hasMatchingSkill, params),0);
         this.moduleId = module.getModuleId();
     }
 
@@ -35,11 +28,15 @@ public class ResourceModule extends Resource {
         return (int) Math.round((kp * factor + skillBonus) * multiplier);
     }
 
-    /** Recomputes the required learning (max) and clamps current if needed. */
+    /**
+     * Recomputes the required learning (max) and clamps current if needed.
+     */
     public void recomputeMax(Module module, boolean hasMatchingSkill, GameParameters params) {
         int newMax = calculateMax(module, hasMatchingSkill, params);
         setMaxClamped(newMax);
     }
 
+
+    // ---------- Getter & Setter ----------
     public String getModuleId() { return moduleId; }
 }

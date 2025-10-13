@@ -61,33 +61,6 @@ public class ModuleService {
         initCaches();
     }
 
-    private void initCaches() {
-        try {
-            for (Module m : repo.loadModulesForFieldOfStudy(fieldOfStudyId)) {
-                moduleById.put(m.getModuleId(), m);
-            }
-            skillRewardsByModule.putAll(repo.loadSkillRewardsPerModule());
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to load module data", e);
-        }
-    }
-
-    private boolean hasMatchingSkill(Player player, String moduleId) {
-        Map<String, Integer> rewards = skillRewardsByModule.getOrDefault(moduleId, Map.of());
-        if (rewards.isEmpty()) {
-            return true;
-        }
-        if (player == null || player.getSkillSet() == null) return false;
-
-        for (String skillId : rewards.keySet()) {
-            Skill s = player.getSkillById(skillId);
-            if (s != null && s.getSkillCurrentValue() > 0) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     public boolean canEnroll(String playerId, String moduleId) {
         Module m = moduleById.get(moduleId);
         if (m == null) return false;
@@ -185,42 +158,6 @@ public class ModuleService {
         }
     }
 
-
-    private int applyDiminishingReturns(Player player, String skillId, int baseReward) {
-        Skill s = player.getSkillById(skillId);
-        int cur, cap;
-
-        if (s != null) {
-            cur = s.getSkillCurrentValue();
-            cap = s.getSkillMaxValue();
-        } else {
-            ensureSkillsLoaded();
-            Skill meta = skillById.get(skillId);
-            if (meta == null) return Math.min(baseReward, 3);
-            cap = meta.getSkillMaxValue();
-            cur = 0;
-        }
-
-        if (cap <= 0) return 0;
-
-        int awardCap;
-        if (cap == 10) {
-            if (cur >= 9) return 0;        // 9..10 -> 0
-            else if (cur >= 8) awardCap = 1;
-            else if (cur >= 3) awardCap = 2;
-            else awardCap = 3;
-        } else {
-            int tLow   = Math.max(1, (int)Math.floor(0.2 * cap));
-            int tMid   = Math.max(tLow+1, (int)Math.floor(0.6 * cap));
-            int tHigh  = Math.max(tMid+1, (int)Math.floor(0.8 * cap));
-            if (cur >= cap - 1) return 0;  // ~90%..100% -> 0
-            else if (cur >= tHigh) awardCap = 1;
-            else if (cur >  tLow)  awardCap = 2;
-            else awardCap = 3;
-        }
-        return Math.min(baseReward, awardCap);
-    }
-
     public ModuleState getState(String playerId, String moduleId) {
         PlayerModule pm = getPlayerModule(playerId, moduleId);
         return pm == null ? ModuleState.LOCKED : pm.getState();
@@ -234,39 +171,14 @@ public class ModuleService {
         return fieldOfStudyId;
     }
 
-    private PlayerModule getPlayerModule(String playerId, String moduleId) {
-        return pmByPlayer.getOrDefault(playerId, Map.of()).get(moduleId);
-    }
-
-    private PlayerModule getOrCreate(String playerId, String moduleId, Player player) {
-        return pmByPlayer
-            .computeIfAbsent(playerId, k -> new HashMap<>())
-            .computeIfAbsent(moduleId, mid -> {
-                Module module = moduleById.get(mid);
-                if (module == null) throw new IllegalArgumentException("Unknown moduleId: " + mid);
-                boolean match = hasMatchingSkill(player, mid);
-                return new PlayerModule(playerId, module, match, params);
-            });
-    }
-
     public int getAttemptsOrZero(String playerId, String moduleId) {
         PlayerModule pm = getPlayerModule(playerId, moduleId);
         return (pm == null) ? 0 : pm.getAttempts();
     }
 
-    private int computeMinibossRequiredLearning(PlayerModule pm) {
-        double f = Math.max(0.0, params.getModuleMinibossPrelearningFactor());
-        return (int) Math.round(pm.getLearningRequired() * f);
-    }
-
     public int getMinibossRequiredLearning(String playerId, String moduleId, Player player) {
         PlayerModule pm = getOrCreate(playerId, moduleId, player);
         return computeMinibossRequiredLearning(pm);
-    }
-
-    private int computeExamStartBonusFromMiniboss(PlayerModule pm) {
-        double f = Math.max(0.0, params.getModuleMinibossExamStartBonusFactor());
-        return (int) Math.round(pm.getLearningRequired() * f);
     }
 
     public int grantMinibossExamStartBonus(String playerId, String moduleId, Player player) {
@@ -287,46 +199,9 @@ public class ModuleService {
         pm.recomputeRequiredLearning(module, matching, params);
     }
 
-    public record ExamContext(int stress, int energy, int skillBonus, int difficulty, double rng) {}
-
-    public record ExamResult(boolean passed, int deltaStress, int deltaEnergy) {}
-
     public int[] getProgressAndRequired(String playerId, String moduleId, Player player) {
         PlayerModule pm = getOrCreate(playerId, moduleId, player);
         return new int[]{ pm.getLearningProgress(), pm.getLearningRequired() };
-    }
-
-    private void ensureSkillsLoaded() {
-        if (skillById != null) return;
-        try {
-            skillById = new HashMap<>();
-            for (Skill s : repo.loadAllSkills()) {
-                skillById.put(s.getSkillId(), s);
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to load skills", e);
-        }
-    }
-
-    private Skill ensureSkillOnPlayer(Player player, String skillId) {
-        Skill s = player.getSkillById(skillId);
-        if (s != null) return s;
-
-        ensureSkillsLoaded();
-        Skill tpl = skillById.get(skillId);
-        if (tpl == null) return null;
-
-        Skill fresh = new Skill(tpl.getSkillId(), tpl.getSkillName(), tpl.getSkillMaxValue(), 0, tpl.getType());
-
-        Skill[] cur = player.getSkillSet();
-        if (cur == null) {
-            player.setSkillSet(new Skill[]{ fresh });
-        } else {
-            Skill[] next = Arrays.copyOf(cur, cur.length + 1);
-            next[cur.length] = fresh;
-            player.setSkillSet(next);
-        }
-        return fresh;
     }
 
     public int remainingToPass(String playerId, String moduleId, Player player) {
@@ -405,7 +280,7 @@ public class ModuleService {
         Map<String,Integer> bd = new LinkedHashMap<>();
         if (ctx == null || playerId == null || player == null || pool == 0) return bd;
 
-        // Targets leer? -> nichts zu tun (Konsistenz zu bisherigem Verhalten)
+        // Targets leer? -> nichts zu tun
         if (targets == null || targets.isEmpty()) return bd;
 
         final Random r = (rng != null ? rng : new Random());
@@ -431,10 +306,136 @@ public class ModuleService {
     }
 
 
+    // ---------- Records ----------
+    public record ExamContext(int stress, int energy, int skillBonus, int difficulty, double rng) {}
+
+    public record ExamResult(boolean passed, int deltaStress, int deltaEnergy) {}
+
+
     // ----------  Private Helper ----------
+    private void initCaches() {
+        try {
+            for (Module m : repo.loadModulesForFieldOfStudy(fieldOfStudyId)) {
+                moduleById.put(m.getModuleId(), m);
+            }
+            skillRewardsByModule.putAll(repo.loadSkillRewardsPerModule());
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to load module data", e);
+        }
+    }
+
+    private boolean hasMatchingSkill(Player player, String moduleId) {
+        Map<String, Integer> rewards = skillRewardsByModule.getOrDefault(moduleId, Map.of());
+        if (rewards.isEmpty()) {
+            return true;
+        }
+        if (player == null || player.getSkillSet() == null) return false;
+
+        for (String skillId : rewards.keySet()) {
+            Skill s = player.getSkillById(skillId);
+            if (s != null && s.getSkillCurrentValue() > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private int pickChunk(int pool, int remaining, Random rng) {
         int cap = Math.min(maxRandomChunk, Math.min(remaining, pool));
         return 1 + rng.nextInt(Math.max(1, cap));
+    }
+
+    private int applyDiminishingReturns(Player player, String skillId, int baseReward) {
+        Skill s = player.getSkillById(skillId);
+        int cur, cap;
+
+        if (s != null) {
+            cur = s.getSkillCurrentValue();
+            cap = s.getSkillMaxValue();
+        } else {
+            ensureSkillsLoaded();
+            Skill meta = skillById.get(skillId);
+            if (meta == null) return Math.min(baseReward, 3);
+            cap = meta.getSkillMaxValue();
+            cur = 0;
+        }
+
+        if (cap <= 0) return 0;
+
+        int awardCap;
+        if (cap == 10) {
+            if (cur >= 9) return 0;        // 9..10 -> 0
+            else if (cur >= 8) awardCap = 1;
+            else if (cur >= 3) awardCap = 2;
+            else awardCap = 3;
+        } else {
+            int tLow   = Math.max(1, (int)Math.floor(0.2 * cap));
+            int tMid   = Math.max(tLow+1, (int)Math.floor(0.6 * cap));
+            int tHigh  = Math.max(tMid+1, (int)Math.floor(0.8 * cap));
+            if (cur >= cap - 1) return 0;  // ~90%..100% -> 0
+            else if (cur >= tHigh) awardCap = 1;
+            else if (cur >  tLow)  awardCap = 2;
+            else awardCap = 3;
+        }
+        return Math.min(baseReward, awardCap);
+    }
+
+    private void ensureSkillsLoaded() {
+        if (skillById != null) return;
+        try {
+            skillById = new HashMap<>();
+            for (Skill s : repo.loadAllSkills()) {
+                skillById.put(s.getSkillId(), s);
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to load skills", e);
+        }
+    }
+
+    private Skill ensureSkillOnPlayer(Player player, String skillId) {
+        Skill s = player.getSkillById(skillId);
+        if (s != null) return s;
+
+        ensureSkillsLoaded();
+        Skill tpl = skillById.get(skillId);
+        if (tpl == null) return null;
+
+        Skill fresh = new Skill(tpl.getSkillId(), tpl.getSkillName(), tpl.getSkillMaxValue(), 0, tpl.getType());
+
+        Skill[] cur = player.getSkillSet();
+        if (cur == null) {
+            player.setSkillSet(new Skill[]{ fresh });
+        } else {
+            Skill[] next = Arrays.copyOf(cur, cur.length + 1);
+            next[cur.length] = fresh;
+            player.setSkillSet(next);
+        }
+        return fresh;
+    }
+
+    private int computeExamStartBonusFromMiniboss(PlayerModule pm) {
+        double f = Math.max(0.0, params.getModuleMinibossExamStartBonusFactor());
+        return (int) Math.round(pm.getLearningRequired() * f);
+    }
+
+    private int computeMinibossRequiredLearning(PlayerModule pm) {
+        double f = Math.max(0.0, params.getModuleMinibossPrelearningFactor());
+        return (int) Math.round(pm.getLearningRequired() * f);
+    }
+
+    private PlayerModule getOrCreate(String playerId, String moduleId, Player player) {
+        return pmByPlayer
+                .computeIfAbsent(playerId, k -> new HashMap<>())
+                .computeIfAbsent(moduleId, mid -> {
+                    Module module = moduleById.get(mid);
+                    if (module == null) throw new IllegalArgumentException("Unknown moduleId: " + mid);
+                    boolean match = hasMatchingSkill(player, mid);
+                    return new PlayerModule(playerId, module, match, params);
+                });
+    }
+
+    private PlayerModule getPlayerModule(String playerId, String moduleId) {
+        return pmByPlayer.getOrDefault(playerId, Map.of()).get(moduleId);
     }
 
     private Map<String,Integer> distributeLecturePoolPositive(GameContext ctx,
@@ -504,7 +505,7 @@ public class ModuleService {
             }
 
             int chunk = pickChunk(debt, before, r);
-            int effective = ctx.takeLectureProgress(mid, chunk); // neue API
+            int effective = ctx.takeLectureProgress(mid, chunk);
             if (effective <= 0) {
                 candidates.remove(mid);
                 continue;

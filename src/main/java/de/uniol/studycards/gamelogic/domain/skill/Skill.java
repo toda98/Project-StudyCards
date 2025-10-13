@@ -19,12 +19,6 @@ public class Skill {
     /**
      * Creates a skill with the given identifiers and bounds.
      * The initial {@code currentValue} is accepted as-is (no clamping).
-     *
-     * @param id            stable skill identifier
-     * @param name          display name
-     * @param maxValue      inclusive upper bound for the value
-     * @param currentValue  initial value (caller must ensure {@code 0 <= currentValue <= maxValue})
-     * @param type          skill category
      */
     public Skill(String id, String name, int maxValue, int currentValue, SkillType type) {
         this.skillId = id;
@@ -41,7 +35,8 @@ public class Skill {
         skillCurrentValue = clampToRange(skillCurrentValue + addedValue, 0, skillMaxValue);
     }
 
-    // Getter & Setter
+
+    // ---------- Getter & Setter ----------
     public String getSkillId() { return skillId; }
     public String getSkillName() { return skillName; }
     public int getSkillMaxValue() { return skillMaxValue; }

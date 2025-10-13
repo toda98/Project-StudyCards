@@ -8,9 +8,6 @@ public interface IFieldOfStudyView {
     void setItems(List<FieldOfStudyDTO.Item> items);
     String getSelectedId();
     void clearSelection();
-
-
-    // ---------- Standard ----------
     void setPresenter(FieldOfStudyPresenter presenter);
     void showInfo(String message);
     void showError(String message);

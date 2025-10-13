@@ -14,18 +14,20 @@ import java.util.Map;
 
 public class CharacterRatingController implements ICharacterRatingView {
 
-    // Linke Spalte
+    // ---------- Linke Spalte ----------
     @FXML private ListView<CharacteristicDTO> listTraits;
 
-    // Mittlere Spalte
+    // ---------- Mittlere Spalte ----------
     @FXML private Label lblTraitTitle;
     @FXML private TextArea txtTraitDescription;
     @FXML private ListView<String> listTraitEffects;
 
-    // Rechte Spalte
+    // ---------- Rechte Spalte ----------
     @FXML private ListView<String> listSummaryEffects;
     @FXML private ListView<String> listSummarySkills;
 
+
+    // ---------- For Live Updates ----------
     private final ObservableList<CharacteristicDTO> traitData = FXCollections.observableArrayList();
     private final ObservableList<String> traitEffectsData = FXCollections.observableArrayList();
     private final ObservableList<String> summaryEffectsData = FXCollections.observableArrayList();

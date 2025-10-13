@@ -33,7 +33,7 @@ public class PlayerNameInputController implements IPlayerNameInputView {
     }
 
 
-    /* -------- FXML Action -------- */
+    // ---------- FXML Action ----------
     @FXML private void onOptionClicked() {
         showInfo("Optionen sind noch nicht implementiert.");
     }
@@ -45,7 +45,7 @@ public class PlayerNameInputController implements IPlayerNameInputView {
     @FXML private void onEnClicked() { if (onEnClick != null) onEnClick.run(); }
 
 
-    /* -------- View-Interface -------- */
+    // ---------- IPlayerNameInputView ----------
     @Override
     public String getNameInput() {
         return txtPlayerName != null ? txtPlayerName.getText() : null;
@@ -83,7 +83,7 @@ public class PlayerNameInputController implements IPlayerNameInputView {
     }
 
 
-    // -------- View-Interface: i18n-Bindings --------
+    // -------- For Live Updates --------
     @Override public StringProperty titleTextProperty() { return lblTitle.textProperty(); }
     @Override public StringProperty nameInputPromptTextProperty() {
         return txtPlayerName.promptTextProperty();
@@ -99,7 +99,7 @@ public class PlayerNameInputController implements IPlayerNameInputView {
     @Override public void onClickEn(Runnable r) { this.onEnClick = r; }
 
 
-    // -------- Private Helper --------
+    // -------- Private Methods --------
     private static void showAlert(Alert.AlertType type, String header, String content) {
         Alert a = new Alert(type);
         a.setHeaderText(header);

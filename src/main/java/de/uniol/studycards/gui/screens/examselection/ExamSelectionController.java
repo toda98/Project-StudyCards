@@ -18,11 +18,10 @@ public class ExamSelectionController implements IExamSelectionView {
 
     @FXML private Label lblTitle;
     @FXML private Label lblHint;
-    @FXML private VBox  boxModules;   // Container für dynamische Modulzeilen
+    @FXML private VBox  boxModules;
     @FXML private Button btnSkip;
     @FXML private Button btnConfirm;
 
-    // lokale Liste (gebunden an UI)
     private final List<ModuleExamVM> currentModules = new ArrayList<>();
 
     @FXML
@@ -30,7 +29,7 @@ public class ExamSelectionController implements IExamSelectionView {
         // Presenter wird vom SceneManager gesetzt, onInit dort aufrufen
     }
 
-    // IView
+    // ---------- IExamSelectionViewView ----------
     @Override
     public void setPresenter(ExamSelectionPresenter presenter) {
         this.presenter = presenter;
@@ -74,7 +73,8 @@ public class ExamSelectionController implements IExamSelectionView {
     @Override
     public void showError(String msg) { System.err.println("[ERROR] " + msg); }
 
-    // Buttons
+
+    // ---------- Buttons ----------
     @FXML
     private void onSkipClicked() {
         if (presenter != null) presenter.onSkipClicked();
@@ -96,7 +96,7 @@ public class ExamSelectionController implements IExamSelectionView {
     }
 
 
-    // ---------- Private Helper ----------
+    // ---------- Private Methods ----------
     private Node emptyPlaceholder(String text) {
         Label l = new Label(text);
         l.setStyle("-fx-text-fill: gray;");

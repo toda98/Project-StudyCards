@@ -29,7 +29,8 @@ public abstract class Resource {
         this.current = clampToRange(this.current + value, 0, max);
     }
 
-    // Getter & Setter Methods
+
+    // ---------- Getter & Setter ----------
     public int getMax() { return max; }
     public int getCurrent() { return current; }
 }

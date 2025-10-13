@@ -10,9 +10,9 @@ import de.uniol.studycards.gamelogic.domain.resource.ResourceType;
 import java.util.*;
 
 /**
- * Execution context für eine laufende Session.
- * Hält Player, RNG, aktuelle RoundPhase, aktives Modul, Semesterzähler
- * und optional einen Vorlesungszeit-Zwischenspeicher.
+ * Execution context for a running session.
+ * Holds the Player, RNG, current RoundPhase, active module, semester counter,
+ * and an optional lecture-period buffer.
  */
 public class GameContext {
     private final Player player;
@@ -349,8 +349,4 @@ public class GameContext {
             this.remainingTurns = Math.max(0, remainingTurns);
         }
     }
-
-
-    // ---------- For ConsoleTestMethods ----------
-
 }
