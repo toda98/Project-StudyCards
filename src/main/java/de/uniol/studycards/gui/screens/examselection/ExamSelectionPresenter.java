@@ -101,16 +101,16 @@ public class ExamSelectionPresenter {
 
         switch (transition) {
             case RETAKE_SELECTION_REQUIRED -> {
-                titleText = RoundPhaseTypeDTO.REPEAT_EXAMINATION.getDisplayName();
-                hintText  = "Welche Wiederholungsprüfungen willst du ablegen?";
+                titleText = "Wiederholungsprüfungsauswahl";
+                hintText  = "Welche Wiederholungsprüfungen willst du teilnehmen?";
             }
             case EXAM_SELECTION_REQUIRED -> {
-                titleText = RoundPhaseTypeDTO.EXAMINATION_PERIOD.getDisplayName();
+                titleText = "Prüfungswahl";
                 hintText  = "An welchen Prüfungen willst du teilnehmen?";
             }
             default -> {
                 // Fallback: reguläre Prüfungswahl anzeigen
-                titleText = RoundPhaseTypeDTO.EXAMINATION_PERIOD.getDisplayName();
+                titleText = "Prüfungswahl";
                 hintText  = "An welchen Prüfungen willst du teilnehmen?";
             }
         }
