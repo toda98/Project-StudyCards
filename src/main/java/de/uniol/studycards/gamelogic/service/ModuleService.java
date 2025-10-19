@@ -331,7 +331,7 @@ public class ModuleService {
         return false;
     }
 
-    private int pickChunk(int pool, int remaining, Random rng) {
+    private int pickRandomChunk(int pool, int remaining, Random rng) {
         int cap = Math.min(maxRandomChunk, Math.min(remaining, pool));
         return 1 + rng.nextInt(Math.max(1, cap));
     }
@@ -457,7 +457,7 @@ public class ModuleService {
                 continue;
             }
 
-            int chunk = pickChunk(pool, remaining, r);
+            int chunk = pickRandomChunk(pool, remaining, r);
             // capped & overflow: nur den Anteil anwenden, der noch fehlt
             int applied = Math.min(chunk, remaining);
 
@@ -495,7 +495,7 @@ public class ModuleService {
                 continue;
             }
 
-            int chunk = pickChunk(debt, before, r);
+            int chunk = pickRandomChunk(debt, before, r);
             int effective = ctx.takeLectureBuffer(mid, chunk);
             if (effective <= 0) {
                 candidates.remove(mid);
@@ -536,7 +536,7 @@ public class ModuleService {
                 continue;
             }
 
-            int chunk = pickChunk(pool, remaining, r);
+            int chunk = pickRandomChunk(pool, remaining, r);
             int applied = addModuleLearningCapped(playerId, mid, player, chunk);
             if (applied <= 0) { candidates.remove(mid); continue; }
 
@@ -575,7 +575,7 @@ public class ModuleService {
                 continue;
             }
 
-            int chunk = pickChunk(debt, before, r);
+            int chunk = pickRandomChunk(debt, before, r);
             addModuleLearning(playerId, mid, player, OperatorType.SUBTRACTION, chunk);
             int after = getProgressAndRequired(playerId, mid, player)[0];
             int effective = Math.max(0, before - after);
@@ -608,7 +608,7 @@ public class ModuleService {
                 int remaining = remainingToPass(playerId, mid, player);
                 if (remaining <= 0) { candidates.remove(mid); continue; }
 
-                int chunk = pickChunk(pool, remaining, r);
+                int chunk = pickRandomChunk(pool, remaining, r);
                 int applied = addModuleLearningCapped(playerId, mid, player, chunk);
                 if (applied <= 0) { candidates.remove(mid); continue; }
 
@@ -626,7 +626,7 @@ public class ModuleService {
                 int before = getProgressAndRequired(playerId, mid, player)[0];
                 if (before <= 0) { candidates.remove(mid); continue; }
 
-                int chunk = pickChunk(debt, before, r);
+                int chunk = pickRandomChunk(debt, before, r);
                 addModuleLearning(playerId, mid, player, OperatorType.SUBTRACTION, chunk);
                 int after = getProgressAndRequired(playerId, mid, player)[0];
                 int effective = Math.max(0, before - after);
