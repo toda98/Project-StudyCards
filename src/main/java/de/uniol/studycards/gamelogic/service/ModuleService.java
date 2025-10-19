@@ -61,6 +61,17 @@ public class ModuleService {
         initCaches();
     }
 
+    public String getFieldOfStudyId() {
+        return fieldOfStudyId;
+    }
+    public boolean isLockPreparedModulesInLecture() {
+        return lockPreparedModulesInLecture;
+    }
+    public void setLockPreparedModulesInLecture(boolean lockPreparedModulesInLecture) {
+        this.lockPreparedModulesInLecture = lockPreparedModulesInLecture;
+    }
+
+    // ---------- Einschreibung ----------
     public boolean canEnroll(String playerId, String moduleId) {
         Module m = moduleById.get(moduleId);
         if (m == null) return false;
@@ -75,7 +86,6 @@ public class ModuleService {
         }
         return true;
     }
-
     public void enroll(String playerId, String moduleId, Player player) {
         if (!canEnroll(playerId, moduleId)) throw new IllegalStateException("Prerequisites not met");
         pmByPlayer
@@ -87,28 +97,39 @@ public class ModuleService {
                 });
     }
 
+
+    // ---------- Lernfortschritt per Modul ----------
     public void addModuleLearning(String playerId, String moduleId, Player player, OperatorType op, int value) {
         PlayerModule pm = getOrCreate(playerId, moduleId, player);
         pm.addLearning(op, value);
     }
+    public int addModuleLearningCapped(String playerId, String moduleId, Player player, int value) {
+        if (value <= 0) return 0;
+        PlayerModule pm = getOrCreate(playerId, moduleId, player);
+        int remaining  = Math.max(0, pm.getLearningRequired() - pm.getLearningProgress());
+        int apply = Math.min(remaining, value);
+        if (apply > 0) {
+            pm.addLearning(OperatorType.ADDITION, apply);
+        }
+        return apply;
+    }
 
+
+    // ---------- Prüfungen (Registrieren & Auswerten) ----------
     public boolean isExamRegisteredAndOpen(String playerId, String moduleId) {
         PlayerModule pm = getPlayerModule(playerId, moduleId);
         return pm != null
                 && pm.getState() != ModuleState.PASSED
                 && pm.isExamRegistered();
     }
-
     public void registerForExam(String playerId, String moduleId, Player player) {
         PlayerModule pm = getOrCreate(playerId, moduleId, player);
         pm.registerForExam();
     }
-
     public void unregisterExam(String playerId, String moduleId) {
         PlayerModule pm = getPlayerModule(playerId, moduleId);
         if (pm != null) pm.unregisterExam();
     }
-
     public ExamResult evaluateExamResult(
             String playerId, String moduleId, ExamContext ctx, Player player,
             Map<String,Integer> traitBaselines) {
@@ -158,77 +179,37 @@ public class ModuleService {
         }
     }
 
+
+    // ---------- Modulstatus ----------
     public ModuleState getState(String playerId, String moduleId) {
         PlayerModule pm = getPlayerModule(playerId, moduleId);
         return pm == null ? ModuleState.LOCKED : pm.getState();
     }
-
-    public int getEarnedCredits(String playerId) {
-        return earnedCreditsByPlayer.getOrDefault(playerId, 0);
-    }
-
-    public String getFieldOfStudyId() {
-        return fieldOfStudyId;
-    }
-
-    public int getAttemptsOrZero(String playerId, String moduleId) {
-        PlayerModule pm = getPlayerModule(playerId, moduleId);
-        return (pm == null) ? 0 : pm.getAttempts();
-    }
-
-    public int getMinibossRequiredLearning(String playerId, String moduleId, Player player) {
+    public boolean isComplete(String playerId, String moduleId, Player player) {
         PlayerModule pm = getOrCreate(playerId, moduleId, player);
-        return computeMinibossRequiredLearning(pm);
+        return pm.meetsLearningRequirement() || pm.getState() == ModuleState.PASSED;
     }
-
-    public int grantMinibossExamStartBonus(String playerId, String moduleId, Player player) {
-        PlayerModule pm = getOrCreate(playerId, moduleId, player);
-        if (pm.isMinibossPassed()) return 0;
-        int bonus = computeExamStartBonusFromMiniboss(pm);
-        pm.markMinibossPassed(bonus);
-        return bonus;
-    }
-
-    public int[] getProgressAndRequired(String playerId, String moduleId, Player player) {
-        PlayerModule pm = getOrCreate(playerId, moduleId, player);
-        return new int[]{ pm.getLearningProgress(), pm.getLearningRequired() };
-    }
-
     public int remainingToPass(String playerId, String moduleId, Player player) {
         PlayerModule pm = getOrCreate(playerId, moduleId, player);
         int need = pm.getLearningRequired();
         int cur  = pm.getLearningProgress();
         return Math.max(0, need - cur);
     }
-
-    public boolean isComplete(String playerId, String moduleId, Player player) {
+    public int[] getProgressAndRequired(String playerId, String moduleId, Player player) {
         PlayerModule pm = getOrCreate(playerId, moduleId, player);
-        return pm.meetsLearningRequirement() || pm.getState() == ModuleState.PASSED;
+        return new int[]{ pm.getLearningProgress(), pm.getLearningRequired() };
+    }
+    public int getAttemptsOrZero(String playerId, String moduleId) {
+        PlayerModule pm = getPlayerModule(playerId, moduleId);
+        return (pm == null) ? 0 : pm.getAttempts();
+    }
+    public int getEarnedCredits(String playerId) {
+        return earnedCreditsByPlayer.getOrDefault(playerId, 0);
     }
 
-    public int addModuleLearningCapped(String playerId, String moduleId, Player player, int value) {
-        if (value <= 0) return 0;
-        PlayerModule pm = getOrCreate(playerId, moduleId, player);
-        int remaining  = Math.max(0, pm.getLearningRequired() - pm.getLearningProgress());
-        int apply = Math.min(remaining, value);
-        if (apply > 0) {
-            pm.addLearning(OperatorType.ADDITION, apply);
-        }
-        return apply;
-    }
-
-    public List<String> listRegisteredModuleIds(String playerId) {
-        Map<String, PlayerModule> map = pmByPlayer.get(playerId);
-        if (map == null || map.isEmpty()) return List.of();
-
-        List<String> ids = new ArrayList<>();
-        for (Map.Entry<String, PlayerModule> e : map.entrySet()) {
-            PlayerModule pm = e.getValue();
-            if (pm != null && pm.getState() != ModuleState.PASSED && pm.isExamRegistered()) {
-                ids.add(e.getKey());
-            }
-        }
-        return ids;
+    public Map<String,Integer> getSkillRewardsForModule(String moduleId) {
+        Map<String,Integer> m = skillRewardsByModule.getOrDefault(moduleId, Map.of());
+        return Map.copyOf(m);
     }
 
     public List<String> listEnrolledModuleIds(String playerId) {
@@ -244,6 +225,19 @@ public class ModuleService {
         }
         return ids;
     }
+    public List<String> listRegisteredModuleIds(String playerId) {
+        Map<String, PlayerModule> map = pmByPlayer.get(playerId);
+        if (map == null || map.isEmpty()) return List.of();
+
+        List<String> ids = new ArrayList<>();
+        for (Map.Entry<String, PlayerModule> e : map.entrySet()) {
+            PlayerModule pm = e.getValue();
+            if (pm != null && pm.getState() != ModuleState.PASSED && pm.isExamRegistered()) {
+                ids.add(e.getKey());
+            }
+        }
+        return ids;
+    }
 
     public boolean areAllRegisteredModulesComplete(String playerId, Player player) {
         List<String> regs = listRegisteredModuleIds(playerId);
@@ -254,11 +248,22 @@ public class ModuleService {
         return true;
     }
 
-    public Map<String,Integer> getSkillRewardsForModule(String moduleId) {
-        Map<String,Integer> m = skillRewardsByModule.getOrDefault(moduleId, Map.of());
-        return Map.copyOf(m);
+
+    // ---------- Miniboss für Vorbereitung & Startbonus ----------
+    public int getMinibossRequiredLearning(String playerId, String moduleId, Player player) {
+        PlayerModule pm = getOrCreate(playerId, moduleId, player);
+        return computeMinibossRequiredLearning(pm);
+    }
+    public int grantMinibossExamStartBonus(String playerId, String moduleId, Player player) {
+        PlayerModule pm = getOrCreate(playerId, moduleId, player);
+        if (pm.isMinibossPassed()) return 0;
+        int bonus = computeExamStartBonusFromMiniboss(pm);
+        pm.markMinibossPassed(bonus);
+        return bonus;
     }
 
+
+    // ---------- Lernfortschritt Verteilung ----------
     public Map<String,Integer> distributeLearnPool(GameContext ctx,
                                                    String playerId,
                                                    Player player,
@@ -289,14 +294,6 @@ public class ModuleService {
                 return distributeExamPoolNegative(ctx, playerId, player, Math.abs(pool), targets, r);
             }
         }
-    }
-
-    public boolean isLockPreparedModulesInLecture() {
-        return lockPreparedModulesInLecture;
-    }
-
-    public void setLockPreparedModulesInLecture(boolean lockPreparedModulesInLecture) {
-        this.lockPreparedModulesInLecture = lockPreparedModulesInLecture;
     }
 
 
