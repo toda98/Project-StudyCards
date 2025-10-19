@@ -87,7 +87,7 @@ public class ModuleService {
                 });
     }
 
-    public void applyLearning(String playerId, String moduleId, Player player, OperatorType op, int value) {
+    public void addModuleLearning(String playerId, String moduleId, Player player, OperatorType op, int value) {
         PlayerModule pm = getOrCreate(playerId, moduleId, player);
         pm.addLearning(op, value);
     }
@@ -189,16 +189,6 @@ public class ModuleService {
         return bonus;
     }
 
-    public void recomputeRequiredLearningIfSkillProfileChanged(String playerId, String moduleId, Player player) {
-        PlayerModule pm = getPlayerModule(playerId, moduleId);
-        if (pm == null) return;
-        Module module = moduleById.get(moduleId);
-        if (module == null) return;
-
-        boolean matching = hasMatchingSkill(player, moduleId);
-        pm.recomputeRequiredLearning(module, matching, params);
-    }
-
     public int[] getProgressAndRequired(String playerId, String moduleId, Player player) {
         PlayerModule pm = getOrCreate(playerId, moduleId, player);
         return new int[]{ pm.getLearningProgress(), pm.getLearningRequired() };
@@ -216,7 +206,7 @@ public class ModuleService {
         return pm.meetsLearningRequirement() || pm.getState() == ModuleState.PASSED;
     }
 
-    public int applyCappedAddition(String playerId, String moduleId, Player player, int value) {
+    public int addModuleLearningCapped(String playerId, String moduleId, Player player, int value) {
         if (value <= 0) return 0;
         PlayerModule pm = getOrCreate(playerId, moduleId, player);
         int remaining  = Math.max(0, pm.getLearningRequired() - pm.getLearningProgress());
@@ -292,8 +282,12 @@ public class ModuleService {
                 return distributeLecturePoolNegative(ctx, Math.abs(pool), targets, r);
             }
         } else {
-            // Exam-like (EXAMINATION_PERIOD / REPEAT_EXAMINATION)
-            return distributeExamPool(ctx, playerId, player, pool, targets, r);
+            // Exam-like
+            if (pool > 0) {
+                return distributeExamPoolPositive(ctx, playerId, player, pool, targets, r);
+            } else {
+                return distributeExamPoolNegative(ctx, playerId, player, Math.abs(pool), targets, r);
+            }
         }
     }
 
@@ -361,22 +355,22 @@ public class ModuleService {
         }
 
         if (cap <= 0) return 0;
+        if (cur >= cap) return 0;
+
+        // Schwellenwerte für Diminishing-Returns
+        int tLow = Math.max(1, (int) Math.floor(0.2 * cap)); // >20% -> größte Stufe
+        int tMid = Math.max(tLow + 1, (int) Math.floor(0.6 * cap)); // // >60% -> mittlere Stufe
+        int tHigh = Math.max(tMid + 1, (int) Math.floor(0.8 * cap)); // >80% -> kleinste Stufe
 
         int awardCap;
-        if (cap == 10) {
-            if (cur >= 9) return 0;        // 9..10 -> 0
-            else if (cur >= 8) awardCap = 1;
-            else if (cur >= 3) awardCap = 2;
-            else awardCap = 3;
+        if (cur >= tHigh) {
+            awardCap = 1; // nahe am Cap -> nur kleine Zuwächse
+        } else if (cur > tLow) {
+            awardCap = 2; // mittlerer Bereich
         } else {
-            int tLow   = Math.max(1, (int)Math.floor(0.2 * cap));
-            int tMid   = Math.max(tLow+1, (int)Math.floor(0.6 * cap));
-            int tHigh  = Math.max(tMid+1, (int)Math.floor(0.8 * cap));
-            if (cur >= cap - 1) return 0;  // ~90%..100% -> 0
-            else if (cur >= tHigh) awardCap = 1;
-            else if (cur >  tLow)  awardCap = 2;
-            else awardCap = 3;
+            awardCap = 3; // niedriger Bereich -> größte Zuwächse
         }
+
         return Math.min(baseReward, awardCap);
     }
 
@@ -458,7 +452,7 @@ public class ModuleService {
             }
 
             // Bereits gepufferter VL-Fortschritt und Rest bis zur Schwelle
-            int buffered = ctx.getLectureProgressSnapshot().getOrDefault(mid, 0);
+            int buffered = ctx.getLectureBufferSnapshot().getOrDefault(mid, 0);
             int required = getMinibossRequiredLearning(playerId, mid, player);
             int remaining = Math.max(0, required - buffered);
             if (remaining <= 0) {
@@ -471,7 +465,7 @@ public class ModuleService {
             int applied = Math.min(chunk, remaining);
 
             if (applied > 0) {
-                ctx.addLectureProgress(mid, applied);
+                ctx.addLectureBuffer(mid, applied);
                 bd.merge(mid, applied, Integer::sum);
                 pool -= applied;
             }
@@ -492,20 +486,20 @@ public class ModuleService {
         while (debt > 0 && !candidates.isEmpty()) {
             String mid = candidates.get(r.nextInt(candidates.size()));
 
-            // Miniboss-cleared Module im VL-Puffer nicht mehr anfassen (wie bisher)
+            // Miniboss-cleared Module im VL-Puffer skippen
             if (lockPreparedModulesInLecture && ctx.isLectureMinibossCleared(mid)) {
                 candidates.remove(mid);
                 continue;
             }
 
-            int before = ctx.getLectureProgressSnapshot().getOrDefault(mid, 0);
+            int before = ctx.getLectureBufferSnapshot().getOrDefault(mid, 0);
             if (before <= 0) {
                 candidates.remove(mid);
                 continue;
             }
 
             int chunk = pickChunk(debt, before, r);
-            int effective = ctx.takeLectureProgress(mid, chunk);
+            int effective = ctx.takeLectureBuffer(mid, chunk);
             if (effective <= 0) {
                 candidates.remove(mid);
                 continue;
@@ -520,69 +514,78 @@ public class ModuleService {
         return bd;
     }
 
-    private Map<String,Integer> distributeExamPool(GameContext ctx,
-                                                   String playerId,
-                                                   Player player,
-                                                   int pool,
-                                                   List<String> targets,
-                                                   Random r) {
+    private Map<String,Integer> distributeExamPoolPositive(GameContext ctx,
+                                                           String playerId,
+                                                           Player player,
+                                                           int pool,
+                                                           List<String> targets,
+                                                           Random r) {
         Map<String,Integer> breakdown = new LinkedHashMap<>();
-        if (targets == null || targets.isEmpty() || pool == 0) return breakdown;
+        if (pool <= 0 || targets == null || targets.isEmpty()) return breakdown;
 
-        if (pool > 0) {
-            // POSITIVE Verteilung (capped bis "required")
-            List<String> candidates = new ArrayList<>(targets);
-            while (pool > 0 && !candidates.isEmpty()) {
-                String mid = candidates.get(r.nextInt(candidates.size()));
-                if (isComplete(playerId, mid, player)) {
-                    candidates.remove(mid);
-                    continue;
-                }
+        List<String> candidates = new ArrayList<>(targets);
+        while (pool > 0 && !candidates.isEmpty()) {
+            String mid = candidates.get(r.nextInt(candidates.size()));
 
-                int remaining = remainingToPass(playerId, mid, player);
-                if (remaining <= 0) {
-                    candidates.remove(mid);
-                    continue;
-                }
-
-                int chunk = pickChunk(pool, remaining, r);
-                int applied = applyCappedAddition(playerId, mid, player, chunk);
-                if (applied <= 0) { candidates.remove(mid); continue; }
-
-                breakdown.merge(mid, applied, Integer::sum);
-                pool -= applied;
-
-                if (isComplete(playerId, mid, player)) {
-                    candidates.remove(mid);
-                }
+            // Abgeschlossene Module überspringen
+            if (isComplete(playerId, mid, player)) {
+                candidates.remove(mid);
+                continue;
             }
-        } else {
-            // NEGATIVE Verteilung (capped bis "required")
-            int debt = Math.abs(pool);
-            List<String> candidates = new ArrayList<>(targets);
-            while (debt > 0 && !candidates.isEmpty()) {
-                String mid = candidates.get(r.nextInt(candidates.size()));
 
-                if (isComplete(playerId, mid, player)) {
-                    candidates.remove(mid);
-                    continue;
-                }
-
-                int before = getProgressAndRequired(playerId, mid, player)[0];
-                if (before <= 0) {
-                    candidates.remove(mid);
-                    continue;
-                }
-
-                int chunk = pickChunk(debt, before, r);
-                applyLearning(playerId, mid, player, OperatorType.SUBTRACTION, chunk);
-                int after = getProgressAndRequired(playerId, mid, player)[0];
-                int effective = Math.max(0, before - after);
-                if (effective == 0) { candidates.remove(mid); continue; }
-
-                breakdown.merge(mid, -effective, Integer::sum);
-                debt -= effective;
+            int remaining = remainingToPass(playerId, mid, player);
+            if (remaining <= 0) {
+                candidates.remove(mid);
+                continue;
             }
+
+            int chunk = pickChunk(pool, remaining, r);
+            int applied = addModuleLearningCapped(playerId, mid, player, chunk);
+            if (applied <= 0) { candidates.remove(mid); continue; }
+
+            breakdown.merge(mid, applied, Integer::sum);
+            pool -= applied;
+
+            if (isComplete(playerId, mid, player)) {
+                candidates.remove(mid);
+            }
+        }
+        return breakdown;
+    }
+
+    private Map<String,Integer> distributeExamPoolNegative(GameContext ctx,
+                                                           String playerId,
+                                                           Player player,
+                                                           int debt,
+                                                           List<String> targets,
+                                                           Random r) {
+        Map<String,Integer> breakdown = new LinkedHashMap<>();
+        if (debt <= 0 || targets == null || targets.isEmpty()) return breakdown;
+
+        List<String> candidates = new ArrayList<>(targets);
+        while (debt > 0 && !candidates.isEmpty()) {
+            String mid = candidates.get(r.nextInt(candidates.size()));
+
+            // Abgeschlossene Module überspringen
+            if (isComplete(playerId, mid, player)) {
+                candidates.remove(mid);
+                continue;
+            }
+
+            int before = getProgressAndRequired(playerId, mid, player)[0];
+            if (before <= 0) {
+                candidates.remove(mid);
+                continue;
+            }
+
+            int chunk = pickChunk(debt, before, r);
+            addModuleLearning(playerId, mid, player, OperatorType.SUBTRACTION, chunk);
+            int after = getProgressAndRequired(playerId, mid, player)[0];
+            int effective = Math.max(0, before - after);
+            if (effective == 0) { candidates.remove(mid); continue; }
+
+            breakdown.merge(mid, -effective, Integer::sum);
+            debt -= effective;
         }
         return breakdown;
     }
@@ -609,7 +612,7 @@ public class ModuleService {
                 if (remaining <= 0) { candidates.remove(mid); continue; }
 
                 int chunk = pickChunk(pool, remaining, r);
-                int applied = applyCappedAddition(playerId, mid, player, chunk);
+                int applied = addModuleLearningCapped(playerId, mid, player, chunk);
                 if (applied <= 0) { candidates.remove(mid); continue; }
 
                 breakdown.merge(mid, applied, Integer::sum);
@@ -627,7 +630,7 @@ public class ModuleService {
                 if (before <= 0) { candidates.remove(mid); continue; }
 
                 int chunk = pickChunk(debt, before, r);
-                applyLearning(playerId, mid, player, OperatorType.SUBTRACTION, chunk);
+                addModuleLearning(playerId, mid, player, OperatorType.SUBTRACTION, chunk);
                 int after = getProgressAndRequired(playerId, mid, player)[0];
                 int effective = Math.max(0, before - after);
                 if (effective == 0) { candidates.remove(mid); continue; }

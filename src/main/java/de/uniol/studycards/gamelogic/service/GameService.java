@@ -343,13 +343,13 @@ public class GameService {
         lastBossBreakdownCache   = new LinkedHashMap<>(turnManager.getLastBossLearnBreakdown());
 
         // Turn-End: temporäre Mods ticken/ablaufen lassen
-        ctx.expireEnergyModsAtTurnEnd();
-        ctx.tickAndExpireStressModsAtTurnEnd();
+        ctx.expireEnergyMaxModsAtTurnEnd();
+        ctx.tickAndExpireStressTicksAtTurnEnd();
         return tr;
     }
 
     public Map<String,Integer> getLectureProgressSnapshot() {
-        return (ctx != null ? ctx.getLectureProgressSnapshot() : Map.of());
+        return (ctx != null ? ctx.getLectureBufferSnapshot() : Map.of());
     }
 
     public Map<String,Integer> getLectureMinibossRequiredByModule() {
@@ -427,8 +427,8 @@ public class GameService {
 
             turnManager.commitEarlyTurnEndWithoutKeep(ctx);
 
-            ctx.expireEnergyModsAtTurnEnd();
-            ctx.tickAndExpireStressModsAtTurnEnd();
+            ctx.expireEnergyMaxModsAtTurnEnd();
+            ctx.tickAndExpireStressTicksAtTurnEnd();
         }
         return done;
     }
@@ -800,7 +800,7 @@ public class GameService {
 
     public boolean areAllSemesterModulesPrepared(String playerId, Player player, List<String> moduleIds, GameContext ctx) {
         if (moduleIds == null || moduleIds.isEmpty()) return false;
-        Map<String,Integer> vl = (ctx != null) ? ctx.getLectureProgressSnapshot() : Map.of();
+        Map<String,Integer> vl = (ctx != null) ? ctx.getLectureBufferSnapshot() : Map.of();
 
         for (String mid : moduleIds) {
             if (!ctx.isLectureMinibossCleared(mid)) {
@@ -826,7 +826,7 @@ public class GameService {
     public void moduleApplyLearning(String playerId, String moduleId, Player player,
                                     OperatorType op, int value) {
         requireModuleServiceReady();
-        moduleService.applyLearning(playerId, moduleId, player, op, value);
+        moduleService.addModuleLearning(playerId, moduleId, player, op, value);
     }
 
 

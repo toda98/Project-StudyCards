@@ -75,7 +75,7 @@ class ModuleServiceMinibossTest {
 
         svc.registerForExam(pid, mid, player);
         int bonus = svc.grantMinibossExamStartBonus(pid, mid, player);
-        svc.applyLearning(pid, mid, player, OperatorType.ADDITION, 90);
+        svc.addModuleLearning(pid, mid, player, OperatorType.ADDITION, 90);
 
         ModuleService.ExamResult res = svc.evaluateExamResult(
                 pid, mid, new ModuleService.ExamContext(0,0,0,0,0.0), player, Map.of()
