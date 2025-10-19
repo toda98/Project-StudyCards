@@ -60,7 +60,7 @@ public class PlayerNameInputPresenter {
         view.clearInput();
 
         try {
-            StringBinding title = appFacade.i18n().bind("view.chooseFieldOfStudy.title");
+            StringBinding title = appFacade.i18n().bind("view.chooseFieldOfStudy.windowTitle");
             sceneManager.navigateTo(SceneId.CHOOSE_FIELD_OF_STUDY, title.get());
         } catch (Exception e) {
             view.showError(appFacade.i18n().tr("error.navigation.failed", Map.of("msg", e.getMessage())));
