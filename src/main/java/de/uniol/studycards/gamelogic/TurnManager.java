@@ -94,7 +94,7 @@ public final class TurnManager {
     public void beginTurn(GameContext ctx) {
         turnCounter++;
         ctx.notifyStartOfTurn(turnCounter);
-        ctx.applyTurnStartStressMods();
+        ctx.applyTurnStartStressTicks();
         refillEnergy(ctx);
 
         playerActionFinalizedThisTurn = false;
@@ -213,7 +213,7 @@ public final class TurnManager {
             for (Map.Entry<String, Integer> e : bd.entrySet()) {
                 String mid = e.getKey();
                 int need = gameService.moduleGetMinibossRequiredLearning(pid, mid, p);
-                int have = ctx.getLectureProgressSnapshot().getOrDefault(mid, 0);
+                int have = ctx.getLectureBufferSnapshot().getOrDefault(mid, 0);
                 if (have >= need && need > 0) {
                     ctx.markLectureMinibossCleared(mid);
                 }
@@ -367,8 +367,8 @@ public final class TurnManager {
         onBossActionEnd(ctx);
         boolean phaseEnded = onTurnEnd(ctx);
         // Turn-Ende: temporäre Mods ticken/ablaufen lassen
-        ctx.expireEnergyModsAtTurnEnd();
-        ctx.tickAndExpireStressModsAtTurnEnd();
+        ctx.expireEnergyMaxModsAtTurnEnd();
+        ctx.tickAndExpireStressTicksAtTurnEnd();
         return new TurnResult(phaseEnded);
     }
 

@@ -84,7 +84,7 @@ public final class CardService {
                     default -> 0;
                 };
                 if (delta != 0) {
-                    ctx.applyTempEnergyMaxDeltaForOneTurn(delta);
+                    ctx.scheduleEnergyMaxModForOneTurn(delta);
                 }
             }
 
