@@ -39,12 +39,12 @@ public final class I18nService {
     /**
      * Resolves a localized string for the given key using the current Locale.
      */
-    public String tr(String key) { return tr(key, Map.of()); }
+    public String translate(String key) { return translate(key, Map.of()); }
 
     /**
      * Resolves a localized string for the given key with template parameters using the current Locale.
      */
-    public String tr(String key, Map<String, ?> params) {
+    public String translate(String key, Map<String, ?> params) {
         String raw = Optional.ofNullable(resolve(key, locale.get()))
                 .or(() -> Optional.ofNullable(resolve(key, FALLBACK)))
                 .orElse(key);
@@ -54,8 +54,8 @@ public final class I18nService {
     /**
      * Creates a StringBinding that resolves the given key and updates when the Locale changes.
      */
-    public StringBinding bind(String key) {
-        return Bindings.createStringBinding(() -> tr(key), locale);
+    public StringBinding bindMessage(String key) {
+        return Bindings.createStringBinding(() -> translate(key), locale);
     }
 
 
