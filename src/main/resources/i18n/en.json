@@ -25,6 +25,10 @@
       "options": "@:common.button.options",
       "back": "@:common.nav.back",
       "help": "@:common.button.help"
+    },
+
+    "chooseFieldOfStudy": {
+      "windowTitle": "Field of Study Selection"
     }
   },
 

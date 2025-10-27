@@ -41,14 +41,14 @@ public class GameContext {
     private final List<String> lastBossChoiceNotes = new ArrayList<>();
 
     private int currentTurnNo = 0;
-    private final List<TempEnergyMod> tempEMods = new ArrayList<>();
-    private final List<TempEnergyMod> pendingNextPhaseEnergyMods = new ArrayList<>();
-    private final List<TempEnergyMod> pendingNextSemesterEnergyMods = new ArrayList<>();
+    private final List<EnergyMaxMod> energyMaxMods = new ArrayList<>();
+    private final List<EnergyMaxMod> pendingNextPhaseEnergyMaxMods = new ArrayList<>();
+    private final List<EnergyMaxMod> pendingNextSemesterEnergyMaxMods = new ArrayList<>();
 
     private int pendingNextPhaseStress = 0;
-    private final List<TempStressMod> tempSMods = new ArrayList<>();
-    private final List<TempStressMod> pendingNextPhaseStressMods = new ArrayList<>();
-    private final List<TempStressMod> pendingNextSemesterStressMods = new ArrayList<>();
+    private final List<StressTickMod> stressTickMods = new ArrayList<>();
+    private final List<StressTickMod> pendingNextPhaseStressMods = new ArrayList<>();
+    private final List<StressTickMod> pendingNextSemesterStressMods = new ArrayList<>();
 
     public GameContext(Player player, long seed) {
         this.player = player;
@@ -63,14 +63,15 @@ public class GameContext {
         };
     }
 
-    public void enableLectureProgressMode(boolean enabled) { this.lectureProgressMode = enabled; }
 
-    public void addLectureProgress(String moduleId, int delta) {
+    // ---------- Vorlesungs-Puffer ----------
+    public void setLectureBufferModeEnabled(boolean enabled) { this.lectureProgressMode = enabled; }
+
+    public void addLectureBuffer(String moduleId, int delta) {
         if (!lectureProgressMode || moduleId == null || delta <= 0) return;
         lectureProgress.merge(moduleId, Math.max(0, delta), Integer::sum);
     }
-
-    public int takeLectureProgress(String moduleId, int amount) {
+    public int takeLectureBuffer(String moduleId, int amount) {
         if (!lectureProgressMode || moduleId == null || amount <= 0) return 0;
         int before = lectureProgress.getOrDefault(moduleId, 0);
         int effective = Math.min(amount, before);
@@ -78,26 +79,41 @@ public class GameContext {
         lectureProgress.put(moduleId, before - effective);
         return effective;
     }
+    public void resetLectureBuffer() { lectureProgress.clear(); }
 
-    public void resetLectureProgress() { lectureProgress.clear(); }
+    public Map<String,Integer> getLectureBufferSnapshot() { return Map.copyOf(lectureProgress); }
 
-    public Map<String,Integer> getLectureProgressSnapshot() { return Map.copyOf(lectureProgress); }
-
-    public void applyTempEnergyMaxDeltaForOneTurn(int delta) {
-        scheduleEnergyMaxDeltaForTurns(delta, 1);
+    public boolean isLectureMinibossCleared(String moduleId) {
+        return moduleId != null && lectureMinibossCleared.contains(moduleId);
+    }
+    public void markLectureMinibossCleared(String moduleId) {
+        if (moduleId != null) lectureMinibossCleared.add(moduleId);
+    }
+    public Set<String> getLectureMinibossCleared() {
+        return Collections.unmodifiableSet(lectureMinibossCleared);
+    }
+    public void clearLectureMinibossCleared() {
+        lectureMinibossCleared.clear();
     }
 
-    public void expireEnergyModsAtTurnEnd() { maybeExpireTempEnergyAtEndOfTurn(); }
 
-    public void tickAndExpireStressModsAtTurnEnd() { tickAndExpireStressModsAtEndOfTurn(); }
-
-    public void maybeExpireTempEnergyAtEndOfTurn() {
-        if (tempEMods.isEmpty()) return;
+    // ---------- Energie - temporäre Max-Wert-Mods ----------
+    public void scheduleEnergyMaxModForOneTurn(int delta) {
+        scheduleEnergyMaxModForTurns(delta, 1);
+    }
+    public void scheduleEnergyMaxModForTurns(int delta, int turns) {
+        if (delta == 0 || turns <= 0) return;
+        ResourcePlayer e = player.get(ResourceType.ENERGY);
+        e.addToMax(delta); // sofort aktivieren
+        energyMaxMods.add(new EnergyMaxMod(delta, turns + 1)); // turns = verbleibende Züge
+    }
+    public void expireEnergyMaxModsAtTurnEnd() {
+        if (energyMaxMods.isEmpty()) return;
 
         ResourcePlayer e = player.get(ResourceType.ENERGY);
-        Iterator<TempEnergyMod> it = tempEMods.iterator();
+        Iterator<EnergyMaxMod> it = energyMaxMods.iterator();
         while (it.hasNext()) {
-            TempEnergyMod m = it.next();
+            EnergyMaxMod m = it.next();
             m.remainingTurns -= 1;
             if (m.remainingTurns <= 0) {
                 e.addToMax(-m.delta); // revert
@@ -106,82 +122,75 @@ public class GameContext {
         }
     }
 
-    public void enqueueEnergyModForNextPhase(int delta, int turns) {
+    public void enqueueEnergyMaxModForNextPhase(int delta, int turns) {
         if (delta == 0 || turns <= 0) return;
-        pendingNextPhaseEnergyMods.add(new TempEnergyMod(delta, turns));
+        pendingNextPhaseEnergyMaxMods.add(new EnergyMaxMod(delta, turns));
     }
-
-    public void activatePendingPhaseEnergyMods() {
-        if (pendingNextPhaseEnergyMods.isEmpty()) return;
-        for (TempEnergyMod m : pendingNextPhaseEnergyMods) {
-            scheduleEnergyMaxDeltaForTurns(m.delta, m.remainingTurns);
+    public void activateEnergyMaxModsForPhase() {
+        if (pendingNextPhaseEnergyMaxMods.isEmpty()) return;
+        for (EnergyMaxMod m : pendingNextPhaseEnergyMaxMods) {
+            scheduleEnergyMaxModForTurns(m.delta, m.remainingTurns);
         }
-        pendingNextPhaseEnergyMods.clear();
+        pendingNextPhaseEnergyMaxMods.clear();
     }
 
-    public void enqueueEnergyModForNextSemester(int delta, int turns) {
+    public void enqueueEnergyMaxModForNextSemester(int delta, int turns) {
         if (delta == 0 || turns <= 0) return;
-        pendingNextSemesterEnergyMods.add(new TempEnergyMod(delta, turns));
+        pendingNextSemesterEnergyMaxMods.add(new EnergyMaxMod(delta, turns));
     }
-
-    public void activatePendingNextSemesterEnergyMods() {
-        if (pendingNextSemesterEnergyMods.isEmpty()) return;
-        for (TempEnergyMod m : pendingNextSemesterEnergyMods) {
-            scheduleEnergyMaxDeltaForTurns(m.delta, m.remainingTurns);
+    public void activateEnergyMaxModsForNextSemester() {
+        if (pendingNextSemesterEnergyMaxMods.isEmpty()) return;
+        for (EnergyMaxMod m : pendingNextSemesterEnergyMaxMods) {
+            scheduleEnergyMaxModForTurns(m.delta, m.remainingTurns);
         }
-        pendingNextSemesterEnergyMods.clear();
+        pendingNextSemesterEnergyMaxMods.clear();
     }
 
-    public void scheduleStressPerTurnForTurns(int amount, int turns) {
+
+    // ---------- Stress - Sofort-Stress & Ticks ----------
+    public void scheduleStressTicksForTurns(int amount, int turns) {
         if (amount == 0 || turns <= 0) return;
-        tempSMods.add(new TempStressMod(amount, turns));
+        stressTickMods.add(new StressTickMod(amount, turns));
     }
-
-    public void enqueueStressForNextPhase(int delta) {
-        if (delta != 0) pendingNextPhaseStress += delta;
-    }
-
-    public void enqueueStressPerTurnForNextPhase(int amount, int turns) {
-        if (amount == 0 || turns <= 0) return;
-        pendingNextPhaseStressMods.add(new TempStressMod(amount, turns));
-    }
-
-    public void enqueueStressPerTurnForNextSemester(int amount, int turns) {
-        if (amount == 0 || turns <= 0) return;
-        pendingNextSemesterStressMods.add(new TempStressMod(amount, turns));
-    }
-
-    public void activatePendingPhaseStressPerTurn() {
-        if (pendingNextPhaseStressMods.isEmpty()) return;
-        tempSMods.addAll(pendingNextPhaseStressMods);
-        pendingNextPhaseStressMods.clear();
-    }
-
-    public void activatePendingNextSemesterStressPerTurn() {
-        if (pendingNextSemesterStressMods.isEmpty()) return;
-        tempSMods.addAll(pendingNextSemesterStressMods);
-        pendingNextSemesterStressMods.clear();
-    }
-
-    public void applyTurnStartStressMods() {
-        if (tempSMods.isEmpty()) return;
-        for (TempStressMod m : tempSMods) {
+    public void applyTurnStartStressTicks() {
+        if (stressTickMods.isEmpty()) return;
+        for (StressTickMod m : stressTickMods) {
             player.applyToCurrentResource(ResourceType.STRESS, OperatorType.ADDITION, m.amount);
         }
     }
-
-    public void tickAndExpireStressModsAtEndOfTurn() {
-        if (tempSMods.isEmpty()) return;
-        tempSMods.removeIf(m -> (--m.remainingTurns) <= 0);
+    public void tickAndExpireStressTicksAtTurnEnd() {
+        if (stressTickMods.isEmpty()) return;
+        stressTickMods.removeIf(m -> (--m.remainingTurns) <= 0);
     }
 
-    public void activatePendingPhaseStress() {
+    public void enqueueStressInstantForNextPhase(int delta) {
+        if (delta != 0) pendingNextPhaseStress += delta;
+    }
+    public void applyEnqueuedStressInstantForPhase() {
         if (pendingNextPhaseStress == 0) return;
         player.applyToCurrentResource(ResourceType.STRESS, OperatorType.ADDITION, pendingNextPhaseStress);
         pendingNextPhaseStress = 0;
     }
+    public void enqueueStressTicksForNextPhase(int amount, int turns) {
+        if (amount == 0 || turns <= 0) return;
+        pendingNextPhaseStressMods.add(new StressTickMod(amount, turns));
+    }
+    public void activateStressTicksForPhase() {
+        if (pendingNextPhaseStressMods.isEmpty()) return;
+        stressTickMods.addAll(pendingNextPhaseStressMods);
+        pendingNextPhaseStressMods.clear();
+    }
 
-    public void applyHalfOfPendingPhaseStressAtSemesterStart() {
+    public void enqueueStressTicksForNextSemester(int amount, int turns) {
+        if (amount == 0 || turns <= 0) return;
+        pendingNextSemesterStressMods.add(new StressTickMod(amount, turns));
+    }
+    public void activateStressTicksForNextSemester() {
+        if (pendingNextSemesterStressMods.isEmpty()) return;
+        stressTickMods.addAll(pendingNextSemesterStressMods);
+        pendingNextSemesterStressMods.clear();
+    }
+    public void applyHalfOfEnqueuedStressInstantAtSemesterStart() {
         if (pendingNextPhaseStress == 0) return;
         int half = pendingNextPhaseStress / 2;
         if (half != 0) {
@@ -190,6 +199,8 @@ public class GameContext {
         pendingNextPhaseStress = 0;
     }
 
+
+    // ---------- Lernfortschritt ----------
     public void applyLearnProgressEffect(OperatorType op, int value, LearnSource src) {
         if (op == null || value == 0 || src == null) return;
 
@@ -217,7 +228,6 @@ public class GameContext {
             }
         }
     }
-
     public int drainPendingLearnProgressFromPlayer() {
         int total = accumulatedLearnProgressPlayer;
         accumulatedLearnProgressPlayer = 0;
@@ -229,28 +239,30 @@ public class GameContext {
         return total;
     }
 
+
+    // ---------- Choice-Notes (für UI/Breakdown) ----------
     public void addChoiceNote(boolean fromBoss, String note) {
         if (note == null || note.isBlank()) return;
         (fromBoss ? lastBossChoiceNotes : lastPlayerChoiceNotes).add(note);
     }
-
     public List<String> drainPlayerChoiceNotes() {
         List<String> out = new ArrayList<>(lastPlayerChoiceNotes);
         lastPlayerChoiceNotes.clear();
         return out;
     }
-
     public List<String> drainBossChoiceNotes() {
         List<String> out = new ArrayList<>(lastBossChoiceNotes);
         lastBossChoiceNotes.clear();
         return out;
     }
 
-    public void scheduleEnergyMaxDeltaForTurns(int delta, int turns) {
-        if (delta == 0 || turns <= 0) return;
-        ResourcePlayer e = player.get(ResourceType.ENERGY);
-        e.addToMax(delta); // sofort aktivieren
-        tempEMods.add(new TempEnergyMod(delta, turns + 1)); // turns = verbleibende Züge
+
+    // ---------- Phasen-/Semester-Resets ----------
+    public void notifyStartOfTurn(int turnNo) {
+        this.currentTurnNo = turnNo;
+    }
+    public void phaseReset() {
+        this.currentTurnNo = 0;
     }
 
 
@@ -264,13 +276,6 @@ public class GameContext {
     public void fireEvent(EffectEventTrigger trig) {
         System.out.println("Triggered event: " + trig); // TODO
     }
-
-
-    // ---------- Phasen-/Semester-Resets ----------
-    public void phaseReset() {
-        this.currentTurnNo = 0;
-    }
-
 
 
     // ---------- Getter & Setter ----------
@@ -312,39 +317,20 @@ public class GameContext {
         this.allSemesterModulesPreparedThisSemester = v;
     }
 
-    public void markLectureMinibossCleared(String moduleId) {
-        if (moduleId != null) lectureMinibossCleared.add(moduleId);
-    }
-    public boolean isLectureMinibossCleared(String moduleId) {
-        return moduleId != null && lectureMinibossCleared.contains(moduleId);
-    }
 
-    public Set<String> getLectureMinibossCleared() {
-        return Collections.unmodifiableSet(lectureMinibossCleared);
-    }
-    public void clearLectureMinibossCleared() {
-        lectureMinibossCleared.clear();
-    }
-
-    public void notifyStartOfTurn(int turnNo) {
-        this.currentTurnNo = turnNo;
-    }
-
-
-    // ---------- Private Methods ----------
-    private static final class TempEnergyMod {
+    // ---------- Private Class ----------
+    private static final class EnergyMaxMod {
         final int delta;
         int remainingTurns;
-        TempEnergyMod(int delta, int remainingTurns) {
+        EnergyMaxMod(int delta, int remainingTurns) {
             this.delta = delta;
             this.remainingTurns = Math.max(0, remainingTurns);
         }
     }
-
-    private static final class TempStressMod {
+    private static final class StressTickMod {
         final int amount;
         int remainingTurns;
-        TempStressMod(int amount, int remainingTurns) {
+        StressTickMod(int amount, int remainingTurns) {
             this.amount = amount;
             this.remainingTurns = Math.max(0, remainingTurns);
         }

@@ -27,14 +27,14 @@ public class PlayerNameInputPresenter {
     public void onInit() {
         I18nService i18n = appFacade.i18n();
 
-        view.titleTextProperty().bind(i18n.bind("view.playerNameInput.title"));
-        view.nameInputPromptTextProperty().bind(i18n.bind("view.playerNameInput.promptText"));
-        view.confirmButtonTextProperty().bind(i18n.bind("common.button.confirm"));
-        view.optionsButtonTextProperty().bind(i18n.bind("common.button.options"));
-        view.backButtonTextProperty().bind(i18n.bind("common.nav.back"));
-        view.helpButtonTextProperty().bind(i18n.bind("common.button.help"));
-        view.deButtonTextProperty().bind(i18n.bind("common.lang.de"));
-        view.enButtonTextProperty().bind(i18n.bind("common.lang.en"));
+        view.titleTextProperty().bind(i18n.bindMessage("view.playerNameInput.title"));
+        view.nameInputPromptTextProperty().bind(i18n.bindMessage("view.playerNameInput.promptText"));
+        view.confirmButtonTextProperty().bind(i18n.bindMessage("common.button.confirm"));
+        view.optionsButtonTextProperty().bind(i18n.bindMessage("common.button.options"));
+        view.backButtonTextProperty().bind(i18n.bindMessage("common.nav.back"));
+        view.helpButtonTextProperty().bind(i18n.bindMessage("common.button.help"));
+        view.deButtonTextProperty().bind(i18n.bindMessage("common.lang.de"));
+        view.enButtonTextProperty().bind(i18n.bindMessage("common.lang.en"));
 
         view.onClickDe(() -> i18n.setLocale(Locale.GERMAN));
         view.onClickEn(() -> i18n.setLocale(Locale.ENGLISH));
@@ -48,7 +48,7 @@ public class PlayerNameInputPresenter {
     public void onConfirmButton() {
         String name = trimOrNull(view.getNameInput());
         if (name == null || name.length() < 3) {
-            view.showError(appFacade.i18n().tr("error.playerName.tooShort", Map.of("min", 3)));
+            view.showError(appFacade.i18n().translate("error.playerName.tooShort", Map.of("min", 3)));
             return;
         }
 
@@ -60,20 +60,20 @@ public class PlayerNameInputPresenter {
         view.clearInput();
 
         try {
-            StringBinding title = appFacade.i18n().bind("view.chooseFieldOfStudy.title");
+            StringBinding title = appFacade.i18n().bindMessage("view.chooseFieldOfStudy.windowTitle");
             sceneManager.navigateTo(SceneId.CHOOSE_FIELD_OF_STUDY, title.get());
         } catch (Exception e) {
-            view.showError(appFacade.i18n().tr("error.navigation.failed", Map.of("msg", e.getMessage())));
+            view.showError(appFacade.i18n().translate("error.navigation.failed", Map.of("msg", e.getMessage())));
         }
     }
 
     public void onBackButton() {
-        view.showInfo(appFacade.i18n().tr("common.nav.back"));
+        view.showInfo(appFacade.i18n().translate("common.nav.back"));
         // TODO: Navigation (z.B. Hauptmenü), wenn vorhanden
     }
 
     public void onHelpButton() {
-        view.showInfo(appFacade.i18n().tr("help.playerNameInput.short"));
+        view.showInfo(appFacade.i18n().translate("help.playerNameInput.short"));
     }
 
 

@@ -28,14 +28,6 @@ public class ResourceModule extends Resource {
         return (int) Math.round((kp * factor + skillBonus) * multiplier);
     }
 
-    /**
-     * Recomputes the required learning (max) and clamps current if needed.
-     */
-    public void recomputeMax(Module module, boolean hasMatchingSkill, GameParameters params) {
-        int newMax = calculateMax(module, hasMatchingSkill, params);
-        setMaxClamped(newMax);
-    }
-
 
     // ---------- Getter & Setter ----------
     public String getModuleId() { return moduleId; }

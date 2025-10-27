@@ -48,7 +48,7 @@ class GameContextTest {
         GameContext ctx = new GameContext(newPlayer(), 1L);
         ctx.setSemesterModuleIds(List.of("m1", "m2", "m3"));
 
-        ctx.enableLectureProgressMode(true);
+        ctx.setLectureBufferModeEnabled(true);
 
         int pool = 10;
         List<String> targets = ctx.getSemesterModuleIds();
@@ -58,19 +58,19 @@ class GameContextTest {
         while (pool > 0 && !targets.isEmpty()) {
             String mid = targets.get(rng.nextInt(targets.size()));
             int chunk = Math.min(1 + rng.nextInt(Math.min(4, pool)), pool);
-            ctx.addLectureProgress(mid, chunk);
+            ctx.addLectureBuffer(mid, chunk);
             applied += chunk;
             pool -= chunk;
         }
 
-        Map<String,Integer> snap = ctx.getLectureProgressSnapshot();
+        Map<String,Integer> snap = ctx.getLectureBufferSnapshot();
         assertFalse(snap.isEmpty(), "Lecture buffer should not be empty after distribution");
         int sum = snap.values().stream().mapToInt(Integer::intValue).sum();
         assertEquals(applied, sum, "Sum of VL-buffer entries must equal applied total");
 
         // Reset löscht Puffer
-        ctx.resetLectureProgress();
-        assertTrue(ctx.getLectureProgressSnapshot().isEmpty(), "Lecture buffer should be empty after reset");
+        ctx.resetLectureBuffer();
+        assertTrue(ctx.getLectureBufferSnapshot().isEmpty(), "Lecture buffer should be empty after reset");
     }
 
     @Test
@@ -115,7 +115,7 @@ class GameContextTest {
     void lectureBufferWriteAndReset() {
         GameContext ctx = new GameContext(newPlayer(), 1L);
         ctx.setSemesterModuleIds(List.of("m1","m2"));
-        ctx.enableLectureProgressMode(true);
+        ctx.setLectureBufferModeEnabled(true);
 
         // Punkte direkt in den Puffer schreiben
         Random r = ctx.getRng();
@@ -123,16 +123,16 @@ class GameContextTest {
         while (pool > 0) {
             String mid = ctx.getSemesterModuleIds().get(r.nextInt(ctx.getSemesterModuleIds().size()));
             int chunk = Math.min(1 + r.nextInt(Math.min(4, pool)), pool);
-            ctx.addLectureProgress(mid, chunk);
+            ctx.addLectureBuffer(mid, chunk);
             applied += chunk;
             pool -= chunk;
         }
 
-        Map<String,Integer> snap = ctx.getLectureProgressSnapshot();
+        Map<String,Integer> snap = ctx.getLectureBufferSnapshot();
         int sum = snap.values().stream().mapToInt(Integer::intValue).sum();
         assertEquals(applied, sum);
-        ctx.resetLectureProgress();
-        assertTrue(ctx.getLectureProgressSnapshot().isEmpty());
+        ctx.resetLectureBuffer();
+        assertTrue(ctx.getLectureBufferSnapshot().isEmpty());
     }
 
     @Test
