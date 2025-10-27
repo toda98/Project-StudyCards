@@ -19,12 +19,17 @@
 
   "view": {
     "playerNameInput": {
+      "windowTitle": "Eingabe des Spielernamen",
       "title": "Bitte gib deinen Spielernamen ein:",
       "promptText": "Spielername",
       "confirm": "@:common.button.confirm",
       "options": "@:common.button.options",
       "back": "@:common.nav.back",
       "help": "@:common.button.help"
+    },
+
+    "chooseFieldOfStudy": {
+      "windowTitle": "Studienfachauswahl"
     }
   },
 

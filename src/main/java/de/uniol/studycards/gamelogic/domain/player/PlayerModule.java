@@ -53,16 +53,6 @@ public final class PlayerModule {
     }
 
     /**
-     * Recomputes required learning using the current module metadata and params.
-     */
-    public void recomputeRequiredLearning(Module module, boolean hasMatchingSkill, GameParameters params) {
-        learningResource.recomputeMax(module, hasMatchingSkill, params);
-        if (learningResource.getCurrent() > 0 && state == ModuleState.ENROLLED) {
-            state = ModuleState.IN_PROGRESS;
-        }
-    }
-
-    /**
      * Applies exam start progress granted by a miniboss win (always additive)
      * and marks miniboss flags (passed + bonus pending).
      */

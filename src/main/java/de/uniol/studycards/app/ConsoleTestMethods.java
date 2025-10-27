@@ -1317,17 +1317,17 @@ public class ConsoleTestMethods {
         sm.startLectureBlock(ctx, 101L);
         runTurnsAutoPlay(gameService, tm, ctx, true);
         sm.endLectureBlock(ctx);
-        System.out.println("Snapshot nach VL1: " + ctx.getLectureProgressSnapshot());
+        System.out.println("Snapshot nach VL1: " + ctx.getLectureBufferSnapshot());
 
         // Reset
         sm.resetLectureProgress(ctx);
-        System.out.println("Nach Reset: " + ctx.getLectureProgressSnapshot());
+        System.out.println("Nach Reset: " + ctx.getLectureBufferSnapshot());
 
         // VL2
         sm.startLectureBlock(ctx, 202L);
         runTurnsAutoPlay(gameService, tm, ctx, true);
         sm.endLectureBlock(ctx);
-        System.out.println("Snapshot nach VL2: " + ctx.getLectureProgressSnapshot());
+        System.out.println("Snapshot nach VL2: " + ctx.getLectureBufferSnapshot());
 
         // Dummy-Registrierung für sichtbaren Effekt (optional)
         while (true) {
@@ -1435,7 +1435,7 @@ public class ConsoleTestMethods {
         TurnManager tm = new TurnManager(gameService);
 
         // VL-Block starten und Lecture-Mode explizit aktivieren
-        ctx.enableLectureProgressMode(true);
+        ctx.setLectureBufferModeEnabled(true);
         tm.startRound(ctx, 5151L);
 
         // eingeschriebene/offene Module bestimmen (hier: vorhandene PlayerModule außer PASSED)
@@ -1463,7 +1463,7 @@ public class ConsoleTestMethods {
                     + " über " + enrolled.size() + " Module | breakdown=" + bd);
         }
 
-        System.out.println("VL-Snapshot: " + ctx.getLectureProgressSnapshot());
+        System.out.println("VL-Snapshot: " + ctx.getLectureBufferSnapshot());
         tm.endPhase(ctx);
     }
 
@@ -1800,7 +1800,7 @@ public class ConsoleTestMethods {
 
     private static void printModuleProgressSnapshot(GameService gameService, String playerId, Player player, GameContext ctx, List<String> moduleIds, String label) {
         System.out.println("\n--- " + label + " ---");
-        Map<String,Integer> vlSnap = ctx.getLectureProgressSnapshot();
+        Map<String,Integer> vlSnap = ctx.getLectureBufferSnapshot();
         for (String mid : moduleIds) {
             int[] examPR = gameService.moduleProgressAndRequired(playerId, mid, player); // [progress, required] für Prüfung
             int miniReq  = gameService.moduleGetMinibossRequiredLearning(playerId, mid, player);
