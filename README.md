@@ -50,43 +50,34 @@ Project_StudyCards
 ---
 
 ## Start in IntelliJ (Run Configuration)
-Um das Spiel starten zu können, wird Maven genutzt. Gehe so vor:
+Zum Starten des Spiels wird Maven verwendet. Vorgehen:
 
-1. Run → Edit Configurations… → Maven → neue Configuration hinzufügen
-2. Name vergeben (z. B. StudyCards (run))
-3. Working directory: Projekt-Root (Ordner mit deinem top-level pom.xml)
-4. Command line: clean javafx:run
-5. Java options: den Haken bei “inherit from settings” entfernen
-6. JRE: openjdk-24 auswählen
-7. Apply → OK → Run
+1. IntelliJ installieren
+2. Repository klonen <br>
+   1. GitLab (Stand 16.10.2025): <br>
+      https://gitlab.gwdg.de/tommy.dang/project-studycards.git 
+   2. GitHub (aktueller Stand): <br>
+      https://github.com/toda98/Project-StudyCards.git
+3. Project SDK setzen: File → Project Structure → Project
+4. Unter SDK Oracle OpenJDK 25 auswählen, danach Apply und OK
+5. Die Datei studycards.db im Projekt-Root suchen → Rechtsklick → Copy Path/Reference… → Absolute Path kopieren
+6. In den Klassen de.uniol.studycards.app.ClientApp und de.uniol.studycards.app.MainApp den Wert dbFilePath auf den absoluten Pfad setzen
+7. Run Configuration öffnen: In der Toolbar auf das Dropdown (z. B. Current File) klicken → Edit Configurations…
+8. Neue Konfiguration anlegen: + → Maven
+9. Name vergeben, z. B. Run ClientApp (Maven)
+10. Im Feld Run eintragen: clean javafx:run
+11. Apply und OK
+12. Zum Ausführen immer die Konfiguration Run ClientApp (Maven) (bzw. den gewählten Namen) nutzen.
+    Beim ersten Start kann es länger dauern, da Abhängigkeiten heruntergeladen werden.
+
+> Hinweis: Die Spieldaten werden read-only aus einer SQLite-Datei gelesen. <br>
+> Die DB ist bereits enthalten und heißt studycards.db.
 
 ---
 
-## Start in IntelliJ (Run Configuration)
+## Datenbank
 
-Es werden Spieldaten aus einer SQLite-Datei gelesen (read-only).
-
-- DB ist hier zu finden: [PLACEHOLDER]
-
-<br>
-
-### A) In der Anwendung (Code-Pfad konfigurieren)
-Der Pfad zur DB wird aktuell im Code gesetzt. Trage den Dateipfad in folgenden Klassen ein: <br>
-
-- de.uniol.studycards.app.ClientApp
-- de.uniol.studycards.app.MainApp
-
-Dort die Variable dbFilePath auf den korrekten Pfad der SQLite-Datei setzen, z. B.:
-- private static final String dbFilePath = "data/studycards.db"; 
-
-<br>
-
-### B) (Optional) In IntelliJ Datenquelle hinzufügen
-
-Damit du die DB bequem inspizieren kannst:
-
-1. View → Tool Windows → Database → Data Source → SQLite
-2. File: Pfad zur DB-Datei wählen → OK
+Zum Anschauen der Datenbank SQLiteStudio installieren und dort studycards.db öffnen.
 
 ---
 
